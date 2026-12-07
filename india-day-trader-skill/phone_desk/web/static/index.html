@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>India Trade Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #eef3f8;
+  --panel: #ffffff;
+  --line: #d5dee9;
+  --text: #1b2433;
+  --muted: #5c6b7c;
+  --teal: #0c9a6a;
+  --teal-dim: rgba(12,154,106,0.12);
+  --rose: #d13b55;
+  --rose-dim: rgba(209,59,85,0.10);
+  --sky: #1769d3;
+  --sky-dim: rgba(23,105,211,0.10);
+  --amber: #b87512;
+  --amber-dim: rgba(184,117,18,0.12);
+  --ink: #0f172a;
+  --radius: 14px;
+  --shadow: 0 10px 30px rgba(15,23,42,0.06);
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  font-family: "DM Sans", system-ui, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(900px 420px at 8% -8%, rgba(23,105,211,0.08), transparent 55%),
+    radial-gradient(700px 380px at 92% 0%, rgba(12,154,106,0.06), transparent 50%),
+    linear-gradient(180deg, #eef3f8 0%, #f3f6fa 42%, #f7f9fc 100%);
+  min-height: 100%;
+}
+body { padding: 18px 16px 80px; }
+.wrap { max-width: 1100px; margin: 0 auto; }
+.hero {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 12px; margin-bottom: 18px;
+}
+.brand {
+  font-size: clamp(1.55rem, 4vw, 2.1rem); font-weight: 700; letter-spacing: -0.03em; color: var(--ink);
+}
+.hero-sub { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+.status-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+  background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+}
+.chip.on { background: var(--teal-dim); color: var(--teal); border-color: transparent; }
+.chip.warn { background: var(--amber-dim); color: var(--amber); border-color: transparent; }
+.chip.live { background: var(--sky-dim); color: var(--sky); border-color: transparent; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.tabs {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px;
+}
+.tab {
+  border: 1px solid var(--line); background: rgba(255,255,255,0.72);
+  border-radius: 12px; padding: 12px 10px; cursor: pointer; text-align: center;
+  font-weight: 600; color: var(--muted); transition: .15s ease;
+}
+.tab:hover { border-color: #b8c7d9; color: var(--text); }
+.tab.active {
+  background: var(--ink); color: #fff; border-color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px;
+}
+.panel h3 {
+  margin: 0 0 4px; font-size: 1.05rem; letter-spacing: -0.02em;
+}
+.muted { color: var(--muted); font-size: 0.86rem; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row.spread { justify-content: space-between; }
+.btn {
+  border: 1px solid var(--line); background: #fff; color: var(--text);
+  border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 0.88rem;
+  cursor: pointer; font-family: inherit;
+}
+.btn:hover { border-color: #aebfd3; }
+.btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.teal { background: var(--teal); color: #fff; border-color: var(--teal); }
+.btn.rose { background: var(--rose); color: #fff; border-color: var(--rose); }
+.btn:disabled { opacity: 0.55; cursor: wait; }
+.select, .input {
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+  font: inherit; background: #fff; min-width: 0;
+}
+.input { flex: 1; }
+.grid { display: grid; gap: 10px; }
+.grid.cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.card {
+  border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+  background: linear-gradient(180deg, #fff, #fafbfd);
+}
+.card .sym {
+  font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 1rem;
+}
+.card .meta { margin-top: 6px; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+.badge {
+  display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: .04em;
+  padding: 3px 7px; border-radius: 6px; text-transform: uppercase;
+}
+.badge.buy, .badge.entry, .badge.entry_zone, .badge.near_entry { background: var(--teal-dim); color: var(--teal); }
+.badge.forming, .badge.scanner_watch { background: var(--sky-dim); color: var(--sky); }
+.badge.active { background: var(--amber-dim); color: var(--amber); }
+.badge.exit, .badge.sell { background: var(--rose-dim); color: var(--rose); }
+.badge.ce { background: var(--teal-dim); color: var(--teal); }
+.badge.pe { background: var(--rose-dim); color: var(--rose); }
+.metrics {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 10px 0;
+}
+.metric {
+  background: #f5f8fb; border-radius: 10px; padding: 10px;
+}
+.metric .k { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.metric .v { font-family: "IBM Plex Mono", monospace; font-weight: 600; margin-top: 2px; font-size: 0.95rem; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .04em; }
+.mono { font-family: "IBM Plex Mono", monospace; }
+.empty {
+  padding: 22px; text-align: center; color: var(--muted); border: 1px dashed var(--line);
+  border-radius: 12px; background: #fafbfd;
+}
+.toast-stack {
+  position: fixed; right: 14px; bottom: 14px; z-index: 50;
+  display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 28px));
+}
+.toast {
+  background: var(--ink); color: #fff; border-radius: 12px; padding: 12px 14px;
+  box-shadow: 0 12px 30px rgba(15,23,42,0.25); font-size: 0.88rem; line-height: 1.35;
+  animation: slide .2s ease;
+}
+.toast.warn { background: #7a4a08; }
+.toast.err { background: #8f2438; }
+@keyframes slide { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.hidden { display: none !important; }
+.seg-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.seg-tab {
+  border: 1px solid var(--line); background: #fff; border-radius: 999px;
+  padding: 6px 12px; font-size: 0.8rem; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.seg-tab.active { background: var(--sky-dim); color: var(--sky); border-color: transparent; }
+.alert-feed {
+  max-height: 160px; overflow: auto; font-size: 0.84rem;
+}
+.alert-feed div { padding: 6px 0; border-bottom: 1px solid var(--line); }
+details.mb { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+details.mb summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+@media (max-width: 640px) {
+  body { padding: 12px 10px 70px; }
+  .tabs { gap: 6px; }
+  .tab { padding: 11px 6px; font-size: 0.86rem; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="brand">India Trade Desk</div>
+      <div class="hero-sub">Equity · Index CE/PE · Scanner — live MegaBull paper</div>
+    </div>
+    <div class="status-row">
+      <span class="chip" id="chipQuotes"><span class="dot"></span> Quotes —</span>
+      <span class="chip" id="chipMb"><span class="dot"></span> MegaBull —</span>
+      <span class="chip live" id="chipRefresh"><span class="dot"></span> Auto 20s</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-page="equity">Equity</button>
+    <button class="tab" data-page="options">Index Option</button>
+    <button class="tab" data-page="scanner">Scanner</button>
+  </nav>
+
+  <!-- EQUITY -->
+  <section id="page-equity">
+    <div class="panel">
+      <div class="row spread">
+        <div>
+          <h3>Equity watchlists</h3>
+          <div class="muted">Buy · Sell · In progress · Completed · MegaBull auto ×100 on ENTRY_ZONE</div>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnEqRefresh">Refresh + alerts</button>
+          <a class="btn teal" href="https://trade.megabull.in/positions" target="_blank" rel="noopener">MegaBull</a>
+        </div>
+      </div>
+      <div class="metrics" id="eqCounts"></div>
+      <div class="seg-tabs" id="eqSegTabs"></div>
+      <div class="grid cards" id="eqCards"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Alerts</h3>
+      <div class="muted" style="margin-bottom:8px">ENTRY_ZONE auto-buys ×100 on MegaBull when enabled</div>
+      <div class="alert-feed" id="eqAlerts"><div class="muted">Waiting for first poll…</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="row spread">
+        <div>
+          <h3>MegaBull equity</h3>
+          <div class="muted">Open legs · config</div>
+        </div>
+        <button class="btn" id="btnMbTestEq">Test connection</button>
+      </div>
+      <div class="metrics" id="eqMbMetrics"></div>
+      <div class="table-wrap" id="eqPositions"></div>
+      <details class="mb">
+        <summary>MegaBull settings</summary>
+        <div class="row" style="margin-top:10px">
+          <input class="input" id="mbKey" type="password" placeholder="API key (trade.megabull.in → Profile)" />
+          <label class="muted"><input type="checkbox" id="mbAutoEq" checked /> Auto equity ENTRY_ZONE</label>
+          <input class="input" id="mbEqQty" type="number" min="1" value="100" style="max-width:100px" />
+          <button class="btn primary" id="btnMbSave">Save</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- OPTIONS -->
+  <section id="page-options" class="hidden">
+    <div class="panel">
+      <div class="row spread">
+        <div>
+          <h3>CE / PE tickets</h3>
+          <div class="muted">Structure S/R SL · R:R ≥ 1:3 · auto 1-lot MegaBull</div>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="btnRunStrategy">Run CE/PE → MegaBull</button>
+          <a class="btn teal" href="https://trade.megabull.in/positions" target="_blank" rel="noopener">Positions</a>
+        </div>
+      </div>
+      <div class="metrics" id="optMeta"></div>
+      <div class="grid cards" id="optIdeas"></div>
+      <div id="optExecs" class="muted" style="margin-top:10px"></div>
+    </div>
+
+    <div class="panel">
+      <div class="row spread">
+        <div>
+          <h3>Index options scanner</h3>
+          <div class="muted">ORB / momentum setups · separate from strategy tickets</div>
+        </div>
+        <div class="row">
+          <select class="select" id="optScanMode"></select>
+          <button class="btn" id="btnOptScan">Scan</button>
+        </div>
+      </div>
+      <div class="grid cards" id="optScanCards"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Open MegaBull positions</h3>
+      <div class="table-wrap" id="optPositions"></div>
+      <details class="mb">
+        <summary>Options MegaBull auto</summary>
+        <div class="row" style="margin-top:10px">
+          <label class="muted"><input type="checkbox" id="mbAutoOpt" checked /> Auto-send CE/PE</label>
+          <button class="btn primary" id="btnMbSaveOpt">Save</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- SCANNER -->
+  <section id="page-scanner" class="hidden">
+    <div class="panel">
+      <div class="row spread">
+        <div>
+          <h3>Equity scanner</h3>
+          <div class="muted">Ideas only — copy into Equity watchlist when ready</div>
+        </div>
+        <div class="row">
+          <select class="select" id="scanMode"></select>
+          <button class="btn primary" id="btnScanRun">Run → Scanner WL</button>
+        </div>
+      </div>
+      <div class="row" style="margin:10px 0">
+        <button class="btn" id="btnScanPush">Copy to Equity watchlist</button>
+        <button class="btn rose" id="btnScanClear">Clear scanner WL</button>
+      </div>
+      <div id="scanWhy" class="muted" style="margin-bottom:10px"></div>
+      <div class="grid cards" id="scanCards"></div>
+    </div>
+  </section>
+</div>
+
+<div class="toast-stack" id="toasts"></div>
+
+<script>
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const state = {
+  page: "equity",
+  eqSeg: "ENTRY",
+  boards: null,
+  mb: null,
+  alerts: [],
+};
+
+function toast(msg, kind="") {
+  const el = document.createElement("div");
+  el.className = "toast " + kind;
+  el.textContent = msg;
+  $("#toasts").appendChild(el);
+  setTimeout(() => el.remove(), 5500);
+}
+
+async function api(path, opts={}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+    ...opts,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || res.statusText || "Request failed");
+  return data;
+}
+
+function money(v) {
+  if (v == null || v === "" || Number.isNaN(+v)) return "—";
+  return "₹" + Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}
+
+function badge(status) {
+  const s = String(status || "").toLowerCase();
+  return `<span class="badge ${s}">${status || "—"}</span>`;
+}
+
+function setPage(page) {
+  state.page = page;
+  $$(".tab").forEach(t => t.classList.toggle("active", t.dataset.page === page));
+  ["equity","options","scanner"].forEach(p => {
+    $(`#page-${p}`).classList.toggle("hidden", p !== page);
+  });
+  if (page === "equity") loadEquity();
+  if (page === "options") loadOptions();
+  if (page === "scanner") loadScanner();
+}
+
+$$(".tab").forEach(t => t.addEventListener("click", () => setPage(t.dataset.page)));
+
+function renderEqCounts(b) {
+  const counts = [
+    ["Forming", (b.forming||[]).length],
+    ["Entry", (b.entry||[]).length],
+    ["Active", (b.active||[]).length],
+    ["Exit", (b.exit||[]).length],
+    ["Sell WL", (b.sell||[]).length],
+  ];
+  $("#eqCounts").innerHTML = counts.map(([k,v]) =>
+    `<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`
+  ).join("");
+}
+
+function cardsForSeg(b, seg) {
+  if (seg === "FORMING") return b.forming || [];
+  if (seg === "ENTRY") return b.entry || [];
+  if (seg === "ACTIVE") return b.active || [];
+  if (seg === "EXIT") return b.exit || [];
+  if (seg === "SELL") return b.sell || [];
+  return b.watchlist || [];
+}
+
+function renderEqSegTabs(b) {
+  const tabs = [
+    ["ENTRY", "Entry zone"],
+    ["FORMING", "Watchlist Buy"],
+    ["ACTIVE", "In progress"],
+    ["EXIT", "Exit signals"],
+    ["SELL", "Watchlist Sell"],
+    ["ALL", "All"],
+  ];
+  $("#eqSegTabs").innerHTML = tabs.map(([id, label]) =>
+    `<button class="seg-tab ${state.eqSeg===id?"active":""}" data-seg="${id}">${label}</button>`
+  ).join("");
+  $$("#eqSegTabs .seg-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.eqSeg = btn.dataset.seg;
+      renderEqSegTabs(b);
+      renderEqCards(b);
+    });
+  });
+}
+
+function eqCard(c) {
+  const status = c.status || c.stage || c.segment || "—";
+  const side = c.side || "BUY";
+  return `<div class="card">
+    <div class="row spread">
+      <span class="sym">${c.symbol || "—"}</span>
+      ${badge(status)}
+    </div>
+    <div class="meta">
+      <div>${side} · LTP ${money(c.ltp)}</div>
+      <div>Entry ${money(c.entry_level ?? c.entry)} · SL ${money(c.stop)} · TGT ${money(c.target)}</div>
+      <div>${c.watch_note || c.reason || c.note || c.live_exit || ""}</div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      ${status === "ENTRY_ZONE" || status === "NEAR_ENTRY" || c.segment === "ENTRY"
+        ? `<button class="btn teal btn-arm" data-sym="${c.symbol}">Start (In progress)</button>` : ""}
+    </div>
+  </div>`;
+}
+
+function renderEqCards(b) {
+  const list = cardsForSeg(b, state.eqSeg);
+  const box = $("#eqCards");
+  if (!list.length) {
+    box.innerHTML = `<div class="empty">No names in this list yet.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(eqCard).join("");
+  $$(".btn-arm", box).forEach(btn => {
+    btn.addEventListener("click", async () => {
+      try {
+        const card = list.find(x => x.symbol === btn.dataset.sym) || { symbol: btn.dataset.sym };
+        await api("/api/equity/arm", { method: "POST", body: JSON.stringify({ symbol: btn.dataset.sym, card }) });
+        toast(`Armed ${btn.dataset.sym}`);
+        loadEquity();
+      } catch (e) { toast(e.message, "err"); }
+    });
+  });
+}
+
+function renderPositions(target, positions, filterType) {
+  let rows = positions || [];
+  if (filterType === "EQUITY") rows = rows.filter(p => p.instrument_type === "EQUITY");
+  if (filterType === "OPTION") rows = rows.filter(p => p.instrument_type !== "EQUITY");
+  if (!rows.length) {
+    $(target).innerHTML = `<div class="empty">No open positions</div>`;
+    return;
+  }
+  $(target).innerHTML = `<table>
+    <thead><tr><th>Symbol</th><th>Side</th><th>Entry</th><th>SL</th><th>TGT</th><th>LTP</th><th>P&L</th><th></th></tr></thead>
+    <tbody>${rows.map(p => `<tr>
+      <td class="mono">${p.symbol || p.trading_symbol || p.underlying}</td>
+      <td>${p.side || "BUY"} × ${p.qty || p.lots || 1}</td>
+      <td class="mono">${money(p.fill_premium ?? p.entry)}</td>
+      <td class="mono">${money(p.premium_stop ?? p.stop)}</td>
+      <td class="mono">${money(p.premium_target ?? p.target)}</td>
+      <td class="mono">${money(p.ltp ?? p.last_premium)}</td>
+      <td class="mono">${money(p.unrealized_pnl)}</td>
+      <td><button class="btn rose btn-close" data-id="${p.position_id}">Close</button></td>
+    </tr>`).join("")}</tbody></table>`;
+  $$(`${target} .btn-close`).forEach(btn => {
+    btn.addEventListener("click", async () => {
+      try {
+        await api("/api/megabull/close", { method: "POST", body: JSON.stringify({ position_id: btn.dataset.id }) });
+        toast("Closed " + btn.dataset.id);
+        loadMegaBull();
+      } catch (e) { toast(e.message, "err"); }
+    });
+  });
+}
+
+async function loadMegaBull() {
+  const data = await api("/api/megabull/summary");
+  state.mb = data;
+  const cfg = data.config || {};
+  const s = data.summary || {};
+  $("#chipMb").className = "chip " + (cfg.has_api_key ? "on" : "warn");
+  $("#chipMb").innerHTML = `<span class="dot"></span> MegaBull ${cfg.has_api_key ? "ON" : "NO KEY"}`;
+  $("#eqMbMetrics").innerHTML = [
+    ["Open", s.open_positions ?? 0],
+    ["Cash", money(s.cash)],
+    ["Unreal", money(s.unrealized_pnl)],
+    ["Realized", money(s.realized_pnl)],
+  ].map(([k,v]) => `<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+  $("#mbAutoEq").checked = !!cfg.auto_execute_equity;
+  $("#mbAutoOpt").checked = !!cfg.auto_execute;
+  $("#mbEqQty").value = cfg.equity_qty || 100;
+  if (cfg.api_key_masked) $("#mbKey").placeholder = cfg.api_key_masked;
+  renderPositions("#eqPositions", s.positions || [], "EQUITY");
+  renderPositions("#optPositions", s.positions || [], "OPTION");
+}
+
+async function loadEquity() {
+  const b = await api("/api/equity/boards");
+  state.boards = b;
+  renderEqCounts(b);
+  renderEqSegTabs(b);
+  renderEqCards(b);
+  $("#chipQuotes").className = "chip live";
+  $("#chipQuotes").innerHTML = `<span class="dot"></span> ${b.quotes_source || "quotes"} · ${(b.quotes_updated_at || "—").toString().slice(11,19) || "—"}`;
+  await loadMegaBull();
+}
+
+function optIdeaCard(idea) {
+  return `<div class="card">
+    <div class="row spread">
+      <span class="sym">${idea.underlying || "—"} ${idea.strike || ""} ${idea.side || ""}</span>
+      ${badge(idea.side || "CE")}
+    </div>
+    <div class="meta">
+      <div>Premium entry ${money(idea.premium_entry)} · SL ${money(idea.premium_stop)} · TGT ${money(idea.premium_target)}</div>
+      <div>Spot ${money(idea.spot)} · Expiry ${idea.expiry || "—"} · ${idea.premium_source || idea.action || ""}</div>
+      <div>${idea.reason || idea.strategy || idea.note || ""}</div>
+      ${idea.filled ? `<div style="color:var(--teal);font-weight:600">Filled on MegaBull</div>` : ""}
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn teal btn-send-opt" data-sid="${idea.signal_id || ""}">Send → MegaBull</button>
+    </div>
+  </div>`;
+}
+
+async function loadOptions() {
+  await loadMegaBull();
+  const data = await api("/api/options/strategy");
+  const ideas = data.ideas || [];
+  const boards = data.boards || [];
+  $("#optMeta").innerHTML = [
+    ["As of", (data.asof_ist || "—").replace(" IST","")],
+    ["Ideas", ideas.length],
+    ["Boards", boards.length],
+    ["Min R:R", data.min_rr || "1:3"],
+  ].map(([k,v]) => `<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+  const box = $("#optIdeas");
+  if (!ideas.length) {
+    box.innerHTML = `<div class="empty">No CE/PE calls yet — tap Run CE/PE → MegaBull.</div>`;
+  } else {
+    box.innerHTML = ideas.map(optIdeaCard).join("");
+    $$(".btn-send-opt", box).forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const idea = ideas.find(i => i.signal_id === btn.dataset.sid) || ideas[0];
+        try {
+          const r = await api("/api/megabull/execute", { method: "POST", body: JSON.stringify({ idea, force: true }) });
+          if (r.ok) toast(`MegaBull ${(r.order||{}).symbol || "filled"}`);
+          else toast(r.error || "Execute failed", "err");
+          loadOptions();
+        } catch (e) { toast(e.message, "err"); }
+      });
+    });
+  }
+  const execs = data.paper_executions || [];
+  $("#optExecs").innerHTML = execs.length
+    ? execs.map(e => e.ok
+      ? `✓ ${e.symbol || e.signal_id} @ ${money(e.fill_premium)}`
+      : `✗ ${e.signal_id || ""} ${e.error || ""}`).join(" · ")
+    : "";
+
+  // scan catalog
+  if (!$("#optScanMode").options.length) {
+    try {
+      const cat = await api("/api/options/scans");
+      const catalog = cat.catalog || {};
+      $("#optScanMode").innerHTML = Object.entries(catalog).map(([k,v]) =>
+        `<option value="${k}">${v.label || k}</option>`
+      ).join("");
+    } catch (_) {}
+  }
+  try {
+    const wl = await api("/api/options/watchlist");
+    const items = wl.items || wl.ideas || [];
+    $("#optScanCards").innerHTML = items.length
+      ? items.map(optIdeaCard).join("")
+      : `<div class="empty">Run an options scan to populate.</div>`;
+  } catch (_) {
+    $("#optScanCards").innerHTML = `<div class="empty">No scanner results yet.</div>`;
+  }
+}
+
+async function loadScanner() {
+  if (!$("#scanMode").options.length) {
+    const cat = await api("/api/scanner/catalog");
+    const catalog = cat.catalog || {};
+    $("#scanMode").innerHTML = Object.entries(catalog).map(([k,v]) =>
+      `<option value="${k}">${v.label || k}</option>`
+    ).join("");
+    const first = Object.values(catalog)[0];
+    $("#scanWhy").textContent = first?.why || "";
+    $("#scanMode").addEventListener("change", () => {
+      const m = catalog[$("#scanMode").value];
+      $("#scanWhy").textContent = m?.why || "";
+    });
+  }
+  const wl = await api("/api/scanner/watchlist");
+  const items = wl.items || [];
+  $("#scanCards").innerHTML = items.length
+    ? items.map(h => `<div class="card">
+        <div class="row spread"><span class="sym">${h.symbol}</span>${badge(h.stage || "SCANNER")}</div>
+        <div class="meta">
+          <div>₹${h.price} · Day ${h.day_ret_pct}% · Week ${h.week_ret_pct}%</div>
+          <div>${(h.reasons||[]).join(" · ")}</div>
+        </div>
+      </div>`).join("")
+    : `<div class="empty">Scanner watchlist empty — pick a screen and run.</div>`;
+}
+
+$("#btnEqRefresh").addEventListener("click", async () => {
+  const btn = $("#btnEqRefresh");
+  btn.disabled = true;
+  try {
+    const r = await api("/api/equity/refresh", { method: "POST" });
+    (r.alerts || []).forEach(a => toast(a));
+    state.boards = r.boards;
+    renderEqCounts(r.boards);
+    renderEqSegTabs(r.boards);
+    renderEqCards(r.boards);
+    await loadMegaBull();
+    if (!(r.alerts||[]).length) toast("Refreshed — no new alerts");
+  } catch (e) { toast(e.message, "err"); }
+  finally { btn.disabled = false; }
+});
+
+$("#btnMbSave").addEventListener("click", async () => {
+  try {
+    const body = {
+      auto_execute_equity: $("#mbAutoEq").checked,
+      equity_qty: +$("#mbEqQty").value || 100,
+      platform: "megabull",
+      enabled: true,
+    };
+    const key = $("#mbKey").value.trim();
+    if (key) body.api_key = key;
+    await api("/api/megabull/config", { method: "POST", body: JSON.stringify(body) });
+    $("#mbKey").value = "";
+    toast("MegaBull equity settings saved");
+    loadMegaBull();
+  } catch (e) { toast(e.message, "err"); }
+});
+
+$("#btnMbSaveOpt").addEventListener("click", async () => {
+  try {
+    await api("/api/megabull/config", {
+      method: "POST",
+      body: JSON.stringify({ auto_execute: $("#mbAutoOpt").checked, platform: "megabull", enabled: true }),
+    });
+    toast("Options auto-exec saved");
+  } catch (e) { toast(e.message, "err"); }
+});
+
+$("#btnMbTestEq").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/megabull/test", { method: "POST" });
+    toast(r.ok ? (r.message || "MegaBull OK") : (r.error || r.message || "Failed"), r.ok ? "" : "err");
+  } catch (e) { toast(e.message, "err"); }
+});
+
+$("#btnRunStrategy").addEventListener("click", async () => {
+  const btn = $("#btnRunStrategy");
+  btn.disabled = true;
+  btn.textContent = "Running…";
+  try {
+    const data = await api("/api/options/strategy/run", { method: "POST" });
+    const n = (data.ideas || []).length;
+    const fills = (data.paper_executions || []).filter(e => e.ok).length;
+    toast(`Strategy done · ${n} CE/PE · ${fills} MegaBull fill(s)`);
+    await loadOptions();
+  } catch (e) { toast(e.message, "err"); }
+  finally { btn.disabled = false; btn.textContent = "Run CE/PE → MegaBull"; }
+});
+
+$("#btnOptScan").addEventListener("click", async () => {
+  const btn = $("#btnOptScan");
+  btn.disabled = true;
+  try {
+    const scan_id = $("#optScanMode").value || "combined";
+    const data = await api("/api/options/scan", { method: "POST", body: JSON.stringify({ scan_id }) });
+    const ideas = data.ideas || data.items || [];
+    $("#optScanCards").innerHTML = ideas.length
+      ? ideas.map(optIdeaCard).join("")
+      : `<div class="empty">No setups this scan.</div>`;
+    toast(`Options scan · ${ideas.length} idea(s)`);
+  } catch (e) { toast(e.message, "err"); }
+  finally { btn.disabled = false; }
+});
+
+$("#btnScanRun").addEventListener("click", async () => {
+  const btn = $("#btnScanRun");
+  btn.disabled = true;
+  btn.textContent = "Scanning…";
+  try {
+    const data = await api("/api/scanner/run", {
+      method: "POST",
+      body: JSON.stringify({ screen_id: $("#scanMode").value || "intraday_ready" }),
+    });
+    toast(`Scanner · ${(data.hits||[]).length} hits`);
+    await loadScanner();
+  } catch (e) { toast(e.message, "err"); }
+  finally { btn.disabled = false; btn.textContent = "Run → Scanner WL"; }
+});
+
+$("#btnScanClear").addEventListener("click", async () => {
+  await api("/api/scanner/clear", { method: "POST" });
+  toast("Scanner watchlist cleared");
+  loadScanner();
+});
+
+$("#btnScanPush").addEventListener("click", async () => {
+  const r = await api("/api/scanner/push-equity", { method: "POST", body: JSON.stringify({ max_n: 15 }) });
+  toast(`Pushed ${r.pushed} to Equity watchlist`);
+});
+
+async function pollAlerts() {
+  try {
+    const r = await api("/api/alerts/poll");
+    (r.alerts || []).forEach(a => {
+      state.alerts.unshift({ ts: new Date().toLocaleTimeString(), msg: a });
+      toast(a, a.toLowerCase().includes("exit") ? "warn" : "");
+    });
+    state.alerts = state.alerts.slice(0, 30);
+    $("#eqAlerts").innerHTML = state.alerts.length
+      ? state.alerts.map(a => `<div><span class="mono muted">${a.ts}</span> · ${a.msg}</div>`).join("")
+      : `<div class="muted">No new alerts yet.</div>`;
+    if (r.quotes) {
+      $("#chipQuotes").innerHTML = `<span class="dot"></span> ${r.quotes.source || "quotes"} · ${String(r.quotes.updated_at||"").slice(11,19) || "—"}`;
+    }
+    if (state.page === "equity" && (r.alerts||[]).length) loadEquity();
+  } catch (e) {
+    $("#chipRefresh").className = "chip warn";
+    $("#chipRefresh").innerHTML = `<span class="dot"></span> Poll error`;
+  }
+}
+
+// boot
+setPage("equity");
+pollAlerts();
+setInterval(pollAlerts, 20000);
+</script>
+</body>
+</html>

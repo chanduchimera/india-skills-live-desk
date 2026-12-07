@@ -1,0 +1,33 @@
+# Secrets / local runtime
+.env
+.env.*
+**/trader-in/
+**/workspace/
+**/*.pem
+**/credentials*.json
+
+# Python
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# IDE / OS
+.cursor/
+.idea/
+.vscode/
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local tools / caches
+india-day-trader-skill/tools/cloudflared.exe
+**/node_modules/
+**/.streamlit/secrets.toml
+
+# Test / temp
+*.tmp
+*.bak
+agent-tools/

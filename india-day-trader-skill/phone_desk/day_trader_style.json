@@ -1,0 +1,57 @@
+{
+  "channel": "DAY TRADER తెలుగు",
+  "channel_url": "https://www.youtube.com/@daytradertelugu",
+  "process_video": {
+    "title": "My Daily Stock Market Analysis Process",
+    "url": "https://www.youtube.com/watch?v=cZYoRZhYRj0",
+    "chapters": [
+      "Global Markets Impact",
+      "FIIs long and shorts",
+      "Important Data",
+      "Bond yields & dollar index",
+      "US Fed",
+      "Very Important Monthly data (CPI, jobs, GDP, ISM)",
+      "Crude & Gold",
+      "Indian factors",
+      "Monsoon (seasonal)"
+    ],
+    "sources_linked": [
+      "https://www.federalreserve.gov/aboutthefed/bios/board/default.htm",
+      "https://www.bls.gov"
+    ],
+    "also_used_in_daily_videos": [
+      "Moneycontrol (FII/DII + fall reasons)",
+      "NSE/NSDL provisional FII-DII",
+      "Yahoo/global futures tape",
+      "PIB / domestic macro prints"
+    ]
+  },
+  "sample_videos": [
+    "https://youtu.be/QJb2ebeFXcc",
+    "https://www.youtube.com/watch?v=cZYoRZhYRj0",
+    "https://www.youtube.com/watch?v=MlaJLlxC0NA"
+  ],
+  "daily_short_wrap_rule": "From tomorrow: short pre + post only. Factor checklist, Top 3 reasons max, no long chapter dump.",
+  "factors_checklist": [
+    "Global (US futures / Asia)",
+    "FII longs-shorts / net cash",
+    "US 10Y + DXY",
+    "Fed / CPI / jobs calendar",
+    "Crude + Gold/Silver",
+    "India: Nifty-Bank, USDINR, domestic news",
+    "Levels for next session"
+  ],
+  "pre_market_short": [
+    "Overnight tone (1 line)",
+    "Global + FX/crude/gold chips",
+    "2–3 overnight bullets",
+    "Levels + next event"
+  ],
+  "post_market_short": [
+    "Verdict (1 line)",
+    "Top 3 reasons only",
+    "Factor strip (indices, FII, rupee, crude, gold, DXY)",
+    "Levels + next event",
+    "Optional 1 headline"
+  ]
+}

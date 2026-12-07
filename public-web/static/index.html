@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>India Skills — Live Desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #f3efe6; --ink: #1c1917; --muted: #57534e; --panel: #fffcf7;
+  --line: #d6d0c4; --accent: #0f766e; --ok: #047857; --bad: #b91c1c;
+  --shadow: 0 12px 40px rgba(28,25,23,.08);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: Manrope, system-ui, sans-serif; color: var(--ink);
+  background:
+    radial-gradient(900px 420px at 10% -10%, rgba(15,118,110,.12), transparent 55%),
+    radial-gradient(700px 360px at 100% 0%, rgba(180,83,9,.10), transparent 50%),
+    var(--bg);
+  min-height: 100vh;
+}
+header, main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+header h1 { font-family: "Source Serif 4", Georgia, serif; margin: 0 0 6px; font-size: clamp(1.5rem, 4vw, 2.1rem); }
+header p { margin: 0; color: var(--muted); line-height: 1.45; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px; }
+.card h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); flex: 1; min-width: 120px; }
+input, select, button {
+  font: inherit; border-radius: 10px; border: 1px solid var(--line);
+  padding: 10px 12px; background: #fff; color: var(--ink);
+}
+button { background: var(--accent); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+button.secondary { background: #292524; }
+button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+button:disabled { opacity: .55; cursor: wait; }
+.badge { display: inline-flex; padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: #e7e5e4; color: var(--muted); }
+.badge.on { background: #ccfbf1; color: var(--ok); }
+.badge.off { background: #fee2e2; color: var(--bad); }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.tabs button {
+  background: #fff; color: var(--ink); border: 1px solid var(--line);
+  position: relative;
+}
+.tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tabs button[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%) translateY(4px);
+  min-width: 180px;
+  max-width: 260px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #1c1917;
+  color: #fafaf9;
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease, transform .15s ease;
+  z-index: 20;
+  box-shadow: 0 8px 24px rgba(28,25,23,.25);
+}
+.tabs button[data-tip]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #1c1917;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+  z-index: 21;
+}
+.tabs button[data-tip]:hover::after,
+.tabs button[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.tabs button[data-tip]:hover::before,
+.tabs button[data-tip]:focus-visible::before { opacity: 1; }
+#skillTip {
+  min-height: 1.35em;
+  margin: 0 0 12px;
+  font-size: .86rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.hidden { display: none !important; }
+.note { font-size: .85rem; color: var(--muted); margin-top: 10px; line-height: 1.4; }
+.status-line { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+#resultBox h3 { margin: 0 0 6px; }
+#resultBox .summary { color: var(--muted); margin: 0 0 12px; font-size: .9rem; }
+table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+tr:hover td { background: rgba(15,118,110,.04); }
+.empty, .textblock {
+  white-space: pre-wrap; background: #1c1917; color: #f5f5f4;
+  border-radius: 12px; padding: 12px; font-size: .82rem; line-height: 1.4; overflow: auto; max-height: 480px;
+}
+.busy { opacity: .7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>India Skills Live Desk</h1>
+  <p>All 11 skills in one site. Connect Kite for live prices. Results show as tables — not raw code. Orders stay paper-only.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="status-line">
+      <span class="badge off" id="liveBadge">Live data off</span>
+      <span class="badge" id="userBadge">Not connected</span>
+    </div>
+    <h2>Connect Kite</h2>
+    <div class="row">
+      <label>API Key <input id="apiKey" autocomplete="off" /></label>
+      <label>API Secret <input id="apiSecret" type="password" autocomplete="off" /></label>
+      <button id="btnConnect">Connect &amp; login</button>
+      <button class="ghost" id="btnDisconnect">Disconnect</button>
+    </div>
+    <p class="note">Whitelist in Kite app: <code id="redirectHint"></code></p>
+  </section>
+
+  <section class="card">
+    <h2>Skills</h2>
+    <div class="tabs" id="tabs"></div>
+    <p id="skillTip">Hover a skill for a short tip.</p>
+
+    <div id="panel-scanner" class="panel">
+      <div class="row">
+        <label>Universe
+          <select id="scanIndex"><option value="nifty50">Nifty 50</option><option value="nifty500">Nifty 500</option></select>
+        </label>
+        <button data-run="scan">Run scan</button>
+      </div>
+    </div>
+
+    <div id="panel-ltp" class="panel hidden">
+      <div class="row">
+        <label>Symbols <input id="ltpSyms" value="TECHM HCLTECH TCS INFY DRREDDY" /></label>
+        <button data-run="ltp">Fetch live LTP</button>
+      </div>
+    </div>
+
+    <div id="panel-news" class="panel hidden">
+      <div class="row">
+        <label>Symbols <input id="newsSyms" value="TECHM HCLTECH TCS INFY" /></label>
+        <button data-run="news">Fetch news</button>
+      </div>
+    </div>
+
+    <div id="panel-entry" class="panel hidden">
+      <div class="row">
+        <label>Symbol <input id="entrySym" value="TECHM" /></label>
+        <button data-run="entry">Check entry</button>
+      </div>
+    </div>
+
+    <div id="panel-exit" class="panel hidden">
+      <div class="row">
+        <label>Symbol <input id="exitSym" value="TECHM" /></label>
+        <label>Entry <input id="exitEntry" type="number" step="0.05" value="958.95" /></label>
+        <label>OR high <input id="exitOrh" type="number" step="0.05" value="940.55" /></label>
+        <label>OR low <input id="exitOrl" type="number" step="0.05" value="921.5" /></label>
+        <button data-run="exit">Plan exit</button>
+      </div>
+    </div>
+
+    <div id="panel-timemachine" class="panel hidden">
+      <div class="row">
+        <button data-run="timemachine">Run time machine</button>
+      </div>
+      <p class="note">Uses the last saved exit plan (`plan.json`). Run Exit first.</p>
+    </div>
+
+    <div id="panel-budget" class="panel hidden">
+      <div class="row">
+        <label>Budget ₹ (optional) <input id="budgetAmt" type="number" placeholder="from config" /></label>
+        <button data-run="budget">Size position</button>
+      </div>
+      <p class="note">Needs exit plan first.</p>
+    </div>
+
+    <div id="panel-risk" class="panel hidden">
+      <div class="row"><button data-run="risk">Risk check</button></div>
+      <p class="note">Checks `orders.json` from Budget.</p>
+    </div>
+
+    <div id="panel-alerts" class="panel hidden">
+      <div class="row">
+        <label>Symbol <input id="alertSym" value="TECHM" /></label>
+        <label>Above <input id="alertAbove" type="number" step="0.05" value="964" /></label>
+        <label>Stop <input id="alertStop" type="number" step="0.05" value="931" /></label>
+        <button data-run="alertAdd">Add</button>
+        <button class="secondary" data-run="alertCheck">Check</button>
+        <button class="ghost" data-run="alertList">List</button>
+      </div>
+    </div>
+
+    <div id="panel-analyst" class="panel hidden">
+      <div class="row">
+        <label>Symbol <input id="analystSym" value="TCS" /></label>
+        <button data-run="analyst">Analyse results</button>
+      </div>
+    </div>
+
+    <div id="panel-insiders" class="panel hidden">
+      <div class="row">
+        <label>Mode
+          <select id="insiderMode"><option value="new">New</option><option value="pit">PIT</option><option value="deals">Deals</option></select>
+        </label>
+        <label>Symbol (for PIT) <input id="insiderSym" value="RELIANCE" /></label>
+        <button data-run="insiders">Run insiders</button>
+      </div>
+    </div>
+
+    <div id="panel-broker" class="panel hidden">
+      <div class="row"><button data-run="broker">Show paper tickets</button></div>
+      <p class="note">Paper only — this site does not place live orders.</p>
+    </div>
+  </section>
+
+  <section class="card" id="resultBox">
+    <h3>Results</h3>
+    <p class="summary" id="resultSummary">Run a skill to see clean data here.</p>
+    <div id="resultBody"></div>
+  </section>
+</main>
+<script>
+const TABS = [
+  ['scanner','Scanner','Finds stocks with breakout / bounce setups. Use first to build a watchlist.'],
+  ['ltp','Live LTP','Shows live price from Kite. Useful to confirm move before entry.'],
+  ['news','News','Company announcements + headlines that can move a stock. Check before you trade.'],
+  ['entry','Entry','Tells when the breakout is confirmed (bar close). Avoids early entries.'],
+  ['exit','Exit','Sets stop + target before you buy. Know your exit plan first.'],
+  ['timemachine','Time Machine','Replays the plan many times. Shows odds of target vs stop.'],
+  ['budget','Budget','How many shares fit your money and max loss. Sizes safely.'],
+  ['risk','Risk','PASS or BLOCK against your rules. Last gate before any order.'],
+  ['alerts','Alerts','Rings when breakout / stop levels hit. You don’t stare at charts.'],
+  ['analyst','Analyst','Reads real quarterly results. Useful around results day.'],
+  ['insiders','Insiders','Tracks promoter / big-investor buys & sells. Extra context, not a signal alone.'],
+  ['broker','Broker','Shows paper order tickets only. No live orders from this site.']
+];
+const tabs = document.getElementById('tabs');
+const skillTip = document.getElementById('skillTip');
+TABS.forEach(([id, label, tip], i) => {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.dataset.tab = id;
+  b.dataset.tip = tip;
+  b.setAttribute('aria-label', label + '. ' + tip);
+  b.title = tip; // native fallback (mobile long-press / accessibility)
+  if (i === 0) b.classList.add('active');
+  b.onclick = () => showTab(id);
+  b.onmouseenter = () => { skillTip.textContent = tip; };
+  b.onfocus = () => { skillTip.textContent = tip; };
+  tabs.appendChild(b);
+});
+function showTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+  document.getElementById('panel-' + id).classList.remove('hidden');
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  const active = TABS.find(t => t[0] === id);
+  if (active) skillTip.textContent = active[2];
+}
+skillTip.textContent = TABS[0][2];
+
+async function api(path, opts={}) {
+  const res = await fetch(path, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    ...opts,
+  });
+  const data = await res.json().catch(() => ({ ok:false, error:'Bad response' }));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderView(view) {
+  const box = document.getElementById('resultBody');
+  const sum = document.getElementById('resultSummary');
+  if (!view) {
+    sum.textContent = 'No view';
+    box.innerHTML = '';
+    return;
+  }
+  sum.textContent = (view.title ? view.title + ' — ' : '') + (view.summary || '');
+  const rows = view.rows || [];
+  const cols = view.columns || [];
+  if (rows.length && cols.length) {
+    let html = '<div style="overflow:auto"><table><thead><tr>' +
+      cols.map(c => `<th>${esc(c)}</th>`).join('') + '</tr></thead><tbody>';
+    rows.forEach(r => {
+      html += '<tr>' + cols.map(c => `<td>${esc(r[c])}</td>`).join('') + '</tr>';
+    });
+    html += '</tbody></table></div>';
+    box.innerHTML = html;
+    return;
+  }
+  const text = view.text || view.empty || 'No data';
+  box.innerHTML = `<div class="textblock">${esc(text)}</div>`;
+}
+
+function setBusy(on) {
+  document.querySelectorAll('button[data-run]').forEach(b => b.disabled = on);
+  document.getElementById('resultBox').classList.toggle('busy', on);
+  if (on) document.getElementById('resultSummary').textContent = 'Working…';
+}
+
+async function refreshSession() {
+  const s = await api('/api/session');
+  liveBadge.textContent = s.connected ? 'Live data on' : 'Live data off';
+  liveBadge.className = 'badge ' + (s.connected ? 'on' : 'off');
+  userBadge.textContent = s.connected ? (s.user_name || s.user_id || ('…' + (s.api_key_suffix || ''))) : 'Not connected';
+  redirectHint.textContent = location.origin + '/api/kite/callback';
+}
+
+const runners = {
+  async scan() {
+    return api('/api/skills/scan?index=' + encodeURIComponent(scanIndex.value), { method:'POST', body:'{}' });
+  },
+  async ltp() {
+    const symbols = ltpSyms.value.trim().split(/\s+/).filter(Boolean);
+    return api('/api/ltp', { method:'POST', body: JSON.stringify({ symbols }) });
+  },
+  async news() {
+    const symbols = newsSyms.value.trim().split(/\s+/).filter(Boolean);
+    return api('/api/skills/news', { method:'POST', body: JSON.stringify({ symbols, hours: 24 }) });
+  },
+  async entry() {
+    return api('/api/skills/entry', { method:'POST', body: JSON.stringify({ symbol: entrySym.value, setup: 'orb' }) });
+  },
+  async exit() {
+    return api('/api/skills/exit', { method:'POST', body: JSON.stringify({
+      symbol: exitSym.value, entry: Number(exitEntry.value),
+      or_high: Number(exitOrh.value), or_low: Number(exitOrl.value),
+      stop: 'or-mid', target: '1R'
+    })});
+  },
+  async timemachine() { return api('/api/skills/timemachine', { method:'POST', body:'{}' }); },
+  async budget() {
+    const body = { write: true };
+    if (budgetAmt.value) body.budget = Number(budgetAmt.value);
+    return api('/api/skills/budget', { method:'POST', body: JSON.stringify(body) });
+  },
+  async risk() { return api('/api/skills/risk', { method:'POST', body:'{}' }); },
+  async alertAdd() {
+    return api('/api/skills/alerts/add', { method:'POST', body: JSON.stringify({
+      symbol: alertSym.value, above: Number(alertAbove.value), stop: Number(alertStop.value), note: 'breakout'
+    })});
+  },
+  async alertCheck() { return api('/api/skills/alerts/check', { method:'POST', body:'{}' }); },
+  async alertList() { return api('/api/skills/alerts/list'); },
+  async analyst() {
+    return api('/api/skills/analyst', { method:'POST', body: JSON.stringify({ symbol: analystSym.value }) });
+  },
+  async insiders() {
+    return api('/api/skills/insiders', { method:'POST', body: JSON.stringify({
+      mode: insiderMode.value, symbol: insiderSym.value || null
+    })});
+  },
+  async broker() { return api('/api/skills/broker/show', { method:'POST', body:'{}' }); },
+};
+
+document.querySelectorAll('button[data-run]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const key = btn.dataset.run;
+    setBusy(true);
+    try {
+      const data = await runners[key]();
+      renderView(data.view || {
+        title: 'Result',
+        summary: data.ok === false ? 'Failed' : 'Done',
+        text: data.error || JSON.stringify(data, null, 2),
+        rows: [], columns: []
+      });
+    } catch (e) {
+      renderView({ title: 'Error', summary: '', text: String(e.message || e), rows: [], columns: [] });
+    } finally {
+      setBusy(false);
+    }
+  });
+});
+
+btnConnect.onclick = async () => {
+  try {
+    const data = await api('/api/kite/connect', { method:'POST', body: JSON.stringify({
+      api_key: apiKey.value.trim(), api_secret: apiSecret.value.trim()
+    })});
+    renderView({ title: 'Kite login', summary: data.message || '', text: data.redirect_url_to_whitelist || '', rows: [], columns: [] });
+    if (data.login_url) location.href = data.login_url;
+  } catch (e) {
+    renderView({ title: 'Error', text: String(e.message || e), rows: [], columns: [] });
+  }
+};
+btnDisconnect.onclick = async () => {
+  await api('/api/kite/disconnect', { method:'POST', body:'{}' });
+  await refreshSession();
+  renderView({ title: 'Disconnected', text: 'Kite session cleared.', rows: [], columns: [] });
+};
+
+const params = new URLSearchParams(location.search);
+if (params.get('kite') === 'ok') renderView({ title: 'Kite connected', text: 'Live data ready.', rows: [], columns: [] });
+if (params.get('kite') === 'failed') renderView({ title: 'Kite login failed', text: 'Try again.', rows: [], columns: [] });
+if (params.get('kite') === 'error') renderView({ title: 'Kite error', text: params.get('msg') || '', rows: [], columns: [] });
+refreshSession();
+</script>
+</body>
+</html>
