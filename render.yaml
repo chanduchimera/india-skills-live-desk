@@ -2,12 +2,13 @@ services:
   - type: web
     name: india-skills-live-desk
     runtime: docker
-    plan: starter
+    plan: free
+    region: singapore
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
     envVars:
-      - key: PUBLIC_BASE_URL
-        sync: false
       - key: PUBLIC_WEB_WORKSPACE
         value: /data
+      - key: PUBLIC_BASE_URL
+        sync: false
