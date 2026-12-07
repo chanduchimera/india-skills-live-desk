@@ -113,7 +113,7 @@ tr:hover td { background: rgba(15,118,110,.04); }
 <body>
 <header>
   <h1>India Skills Live Desk</h1>
-  <p>All 11 skills in one site. Connect Kite for live prices. Results show as tables — not raw code. Orders stay paper-only.</p>
+  <p>All 11 skills in one site. Connect <strong>Kite</strong> or <strong>Upstox</strong> for live prices. Results show as tables. Orders stay paper-only.</p>
 </header>
 <main>
   <section class="card">
@@ -121,14 +121,26 @@ tr:hover td { background: rgba(15,118,110,.04); }
       <span class="badge off" id="liveBadge">Live data off</span>
       <span class="badge" id="userBadge">Not connected</span>
     </div>
-    <h2>Connect Kite</h2>
+    <h2>Connect broker (live data)</h2>
     <div class="row">
-      <label>API Key <input id="apiKey" autocomplete="off" /></label>
-      <label>API Secret <input id="apiSecret" type="password" autocomplete="off" /></label>
+      <label>Broker
+        <select id="brokerSelect">
+          <option value="kite">Zerodha Kite</option>
+          <option value="upstox">Upstox</option>
+        </select>
+      </label>
+      <label>API Key <input id="apiKey" autocomplete="off" placeholder="API key / client_id" /></label>
+      <label>API Secret <input id="apiSecret" type="password" autocomplete="off" placeholder="API secret" /></label>
       <button id="btnConnect">Connect &amp; login</button>
       <button class="ghost" id="btnDisconnect">Disconnect</button>
     </div>
-    <p class="note">Whitelist in Kite app: <code id="redirectHint"></code></p>
+    <p class="note">
+      Get keys:
+      <a href="https://developers.kite.trade" target="_blank" rel="noopener">Kite apps</a>
+      ·
+      <a href="https://account.upstox.com/developer/apps" target="_blank" rel="noopener">Upstox apps</a>
+      <br />Whitelist redirect: <code id="redirectHint"></code>
+    </p>
   </section>
 
   <section class="card">
@@ -321,13 +333,20 @@ function setBusy(on) {
   if (on) document.getElementById('resultSummary').textContent = 'Working…';
 }
 
+function updateRedirectHint() {
+  const b = brokerSelect.value;
+  redirectHint.textContent = location.origin + (b === 'upstox' ? '/api/upstox/callback' : '/api/kite/callback');
+}
+
 async function refreshSession() {
   const s = await api('/api/session');
-  liveBadge.textContent = s.connected ? 'Live data on' : 'Live data off';
+  liveBadge.textContent = s.connected ? ('Live data on · ' + (s.broker || s.broker_id || '')) : 'Live data off';
   liveBadge.className = 'badge ' + (s.connected ? 'on' : 'off');
   userBadge.textContent = s.connected ? (s.user_name || s.user_id || ('…' + (s.api_key_suffix || ''))) : 'Not connected';
-  redirectHint.textContent = location.origin + '/api/kite/callback';
+  if (s.broker_id) brokerSelect.value = s.broker_id;
+  updateRedirectHint();
 }
+brokerSelect.onchange = updateRedirectHint;
 
 const runners = {
   async scan() {
@@ -398,25 +417,39 @@ document.querySelectorAll('button[data-run]').forEach(btn => {
 
 btnConnect.onclick = async () => {
   try {
-    const data = await api('/api/kite/connect', { method:'POST', body: JSON.stringify({
-      api_key: apiKey.value.trim(), api_secret: apiSecret.value.trim()
+    const data = await api('/api/broker/connect', { method:'POST', body: JSON.stringify({
+      broker: brokerSelect.value,
+      api_key: apiKey.value.trim(),
+      api_secret: apiSecret.value.trim()
     })});
-    renderView({ title: 'Kite login', summary: data.message || '', text: data.redirect_url_to_whitelist || '', rows: [], columns: [] });
+    renderView({
+      title: (data.broker || 'Broker') + ' login',
+      summary: data.message || '',
+      text: 'Whitelist:\n' + (data.redirect_url_to_whitelist || '') + '\n\nApps: ' + (data.apps_url || ''),
+      rows: [], columns: []
+    });
     if (data.login_url) location.href = data.login_url;
   } catch (e) {
     renderView({ title: 'Error', text: String(e.message || e), rows: [], columns: [] });
   }
 };
 btnDisconnect.onclick = async () => {
-  await api('/api/kite/disconnect', { method:'POST', body:'{}' });
+  await api('/api/broker/disconnect', { method:'POST', body:'{}' });
   await refreshSession();
-  renderView({ title: 'Disconnected', text: 'Kite session cleared.', rows: [], columns: [] });
+  renderView({ title: 'Disconnected', text: 'Broker session cleared.', rows: [], columns: [] });
 };
 
 const params = new URLSearchParams(location.search);
-if (params.get('kite') === 'ok') renderView({ title: 'Kite connected', text: 'Live data ready.', rows: [], columns: [] });
-if (params.get('kite') === 'failed') renderView({ title: 'Kite login failed', text: 'Try again.', rows: [], columns: [] });
-if (params.get('kite') === 'error') renderView({ title: 'Kite error', text: params.get('msg') || '', rows: [], columns: [] });
+const bname = params.get('name') || 'broker';
+if (params.get('broker') === 'ok' || params.get('kite') === 'ok') {
+  renderView({ title: bname + ' connected', text: 'Live data ready.', rows: [], columns: [] });
+}
+if (params.get('broker') === 'failed' || params.get('kite') === 'failed') {
+  renderView({ title: bname + ' login failed', text: 'Try again.', rows: [], columns: [] });
+}
+if (params.get('broker') === 'error' || params.get('kite') === 'error') {
+  renderView({ title: bname + ' error', text: params.get('msg') || '', rows: [], columns: [] });
+}
 refreshSession();
 </script>
 </body>

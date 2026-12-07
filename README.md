@@ -1,6 +1,6 @@
 # India Skills Live Desk
 
-Public website for the India day-trader skills (NSE/BSE). Visitors open the site, optionally connect **their own** Zerodha Kite API key for live prices, and run all 11 skills in the browser.
+Public website for the India day-trader skills (NSE/BSE). Visitors open the site, optionally connect **their own** Zerodha Kite **or Upstox** API key for live prices, and run all 11 skills in the browser.
 
 - App code: `public-web/`
 - Skills: `india-day-trader-skill/india-*`
@@ -23,8 +23,9 @@ Open http://127.0.0.1:8080
 3. Runtime: **Docker** (uses root `Dockerfile`).
 4. After deploy, set env:
    - `PUBLIC_BASE_URL` = `https://YOUR-SERVICE.onrender.com`
-5. In [Kite Connect](https://developers.kite.trade) whitelist:
-   - `https://YOUR-SERVICE.onrender.com/api/kite/callback`
+5. Broker redirect URLs:
+   - Kite: `https://YOUR-SERVICE.onrender.com/api/kite/callback` ([developers.kite.trade](https://developers.kite.trade))
+   - Upstox: `https://YOUR-SERVICE.onrender.com/api/upstox/callback` ([Upstox apps](https://account.upstox.com/developer/apps))
 
 Health check: `/api/health`
 

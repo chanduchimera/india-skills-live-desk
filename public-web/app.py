@@ -1,7 +1,8 @@
-"""India Skills Public Web — Kite live data + skill runners. Paper orders only."""
+"""India Skills Public Web — Kite/Upstox live data + skill runners. Paper orders only."""
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -11,14 +12,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from kite_client import (
-    exchange_token,
-    get_ltp,
-    get_profile,
-    login_url,
-    normalize_ltp_map,
-    write_prices_json,
-)
+import kite_client
+import upstox_client
 from formatters import (
     entry_view,
     exit_view,
@@ -28,6 +23,7 @@ from formatters import (
     scan_view,
     text_view,
 )
+from kite_client import write_prices_json
 from sessions import STORE, Session
 from skill_runner import SKILLS, TRADER_IN, catalog, ensure_workspace, run_skill
 
@@ -35,11 +31,12 @@ STATIC = Path(__file__).resolve().parent / "static"
 COOKIE = "iskills_sid"
 PUBLIC_BASE = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
 
-app = FastAPI(title="India Skills Public Web", version="1.0.0")
+app = FastAPI(title="India Skills Public Web", version="1.1.0")
 app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
 
 
 class ConnectIn(BaseModel):
+    broker: str = Field(default="kite", description="kite or upstox")
     api_key: str = Field(min_length=4)
     api_secret: str = Field(min_length=4)
 
@@ -96,7 +93,7 @@ def _sid(request: Request) -> str | None:
 def _session(request: Request, required: bool = False) -> Session | None:
     sess = STORE.get(_sid(request))
     if required and (sess is None or not sess.connected()):
-        raise HTTPException(401, "Connect Kite for live data first")
+        raise HTTPException(401, "Connect Kite or Upstox for live data first")
     return sess
 
 
@@ -106,6 +103,20 @@ def _base(request: Request) -> str:
     return str(request.base_url).rstrip("/")
 
 
+def _set_session_cookie(response: Response, sid: str, request: Request | None = None) -> None:
+    secure = PUBLIC_BASE.startswith("https")
+    if request is not None and str(request.url).startswith("https://"):
+        secure = True
+    response.set_cookie(
+        COOKIE,
+        sid,
+        httponly=True,
+        samesite="lax",
+        secure=secure,
+        max_age=60 * 60 * 14,
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 def home() -> FileResponse:
     return FileResponse(STATIC / "index.html")
@@ -113,60 +124,88 @@ def home() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"ok": True, "service": "india-skills-public-web", "orders": "paper_only"}
+    return {
+        "ok": True,
+        "service": "india-skills-public-web",
+        "orders": "paper_only",
+        "brokers": ["kite", "upstox"],
+    }
 
 
 @app.get("/api/catalog")
 def api_catalog() -> dict[str, Any]:
-    return {"skills": catalog(), "broker": "zerodha_kite", "orders": "paper_only"}
+    return {"skills": catalog(), "brokers": ["kite", "upstox"], "orders": "paper_only"}
 
 
 @app.get("/api/session")
 def api_session(request: Request) -> dict[str, Any]:
     sess = _session(request)
     if not sess:
-        return {"connected": False, "broker": "zerodha_kite", "orders": "paper_only", "live_data": False}
+        return {
+            "connected": False,
+            "broker": None,
+            "brokers": ["kite", "upstox"],
+            "orders": "paper_only",
+            "live_data": False,
+        }
     return sess.public()
 
 
-@app.post("/api/kite/connect")
-def kite_connect(body: ConnectIn, request: Request, response: Response) -> dict[str, Any]:
-    sess = STORE.create(body.api_key, body.api_secret)
-    response.set_cookie(
-        COOKIE,
-        sess.sid,
-        httponly=True,
-        samesite="lax",
-        secure=bool(PUBLIC_BASE.startswith("https")),
-        max_age=60 * 60 * 14,
-    )
-    # Redirect URL must be whitelisted in Kite developer app.
-    redirect = f"{_base(request)}/api/kite/callback"
+@app.post("/api/broker/connect")
+def broker_connect(body: ConnectIn, request: Request, response: Response) -> dict[str, Any]:
+    broker = (body.broker or "kite").strip().lower()
+    try:
+        sess = STORE.create(broker, body.api_key, body.api_secret)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    _set_session_cookie(response, sess.sid, request)
+
+    if sess.broker == "kite":
+        redirect = f"{_base(request)}/api/kite/callback"
+        return {
+            "ok": True,
+            "broker": "kite",
+            "login_url": kite_client.login_url(sess.api_key),
+            "redirect_url_to_whitelist": redirect,
+            "message": "Sign in at Zerodha. Whitelist this redirect in Kite Connect app.",
+            "apps_url": "https://developers.kite.trade",
+        }
+
+    redirect = f"{_base(request)}/api/upstox/callback"
     return {
         "ok": True,
-        "login_url": login_url(sess.api_key),
+        "broker": "upstox",
+        "login_url": upstox_client.login_url(sess.api_key, redirect),
         "redirect_url_to_whitelist": redirect,
-        "message": "Open login_url, sign in at Zerodha. Then you return here with live access.",
+        "message": "Sign in at Upstox. Whitelist this redirect in your Upstox developer app.",
+        "apps_url": "https://account.upstox.com/developer/apps",
     }
+
+
+# Keep old path working
+@app.post("/api/kite/connect")
+def kite_connect(body: ConnectIn, request: Request, response: Response) -> dict[str, Any]:
+    body.broker = "kite"
+    return broker_connect(body, request, response)
 
 
 @app.get("/api/kite/callback")
 def kite_callback(request: Request, request_token: str | None = None, status: str | None = None) -> RedirectResponse:
     if status and status != "success":
-        return RedirectResponse(url="/?kite=failed", status_code=302)
+        return RedirectResponse(url="/?broker=failed&name=kite", status_code=302)
     if not request_token:
         raise HTTPException(400, "Missing request_token")
     sess = _session(request)
-    if not sess:
-        raise HTTPException(401, "Start connect from the website first (API key form)")
+    if not sess or sess.broker != "kite":
+        raise HTTPException(401, "Start Kite connect from the website first")
     try:
-        data = exchange_token(sess.api_key, sess.api_secret, request_token)
+        data = kite_client.exchange_token(sess.api_key, sess.api_secret, request_token)
         access = data.get("access_token")
         if not access:
             raise RuntimeError("No access_token from Kite")
         profile = {}
         try:
-            profile = get_profile(sess.api_key, access)
+            profile = kite_client.get_profile(sess.api_key, access)
         except Exception:
             profile = {}
         STORE.set_token(
@@ -176,12 +215,38 @@ def kite_callback(request: Request, request_token: str | None = None, status: st
             user_name=str(profile.get("user_name") or data.get("user_name") or ""),
         )
     except Exception as e:
-        return RedirectResponse(url=f"/?kite=error&msg={str(e)[:80]}", status_code=302)
-    return RedirectResponse(url="/?kite=ok", status_code=302)
+        return RedirectResponse(url=f"/?broker=error&name=kite&msg={str(e)[:80]}", status_code=302)
+    return RedirectResponse(url="/?broker=ok&name=kite", status_code=302)
+
+
+@app.get("/api/upstox/callback")
+def upstox_callback(request: Request, code: str | None = None, state: str | None = None) -> RedirectResponse:
+    _ = state
+    if not code:
+        return RedirectResponse(url="/?broker=failed&name=upstox", status_code=302)
+    sess = _session(request)
+    if not sess or sess.broker != "upstox":
+        raise HTTPException(401, "Start Upstox connect from the website first")
+    redirect = f"{_base(request)}/api/upstox/callback"
+    try:
+        data = upstox_client.exchange_token(sess.api_key, sess.api_secret, code, redirect)
+        access = data.get("access_token")
+        if not access:
+            raise RuntimeError("No access_token from Upstox")
+        STORE.set_token(
+            sess.sid,
+            access,
+            user_id=str(data.get("user_id") or data.get("email") or ""),
+            user_name=str(data.get("user_name") or data.get("user_id") or "Upstox user"),
+        )
+    except Exception as e:
+        return RedirectResponse(url=f"/?broker=error&name=upstox&msg={str(e)[:80]}", status_code=302)
+    return RedirectResponse(url="/?broker=ok&name=upstox", status_code=302)
 
 
 @app.post("/api/kite/disconnect")
-def kite_disconnect(request: Request, response: Response) -> dict[str, Any]:
+@app.post("/api/broker/disconnect")
+def broker_disconnect(request: Request, response: Response) -> dict[str, Any]:
     STORE.delete(_sid(request))
     response.delete_cookie(COOKIE)
     return {"ok": True, "connected": False}
@@ -191,14 +256,10 @@ def kite_disconnect(request: Request, response: Response) -> dict[str, Any]:
 def api_ltp(body: LtpIn, request: Request) -> dict[str, Any]:
     sess = _session(request, required=True)
     assert sess and sess.access_token
-    instruments = [f"NSE:{s.strip().upper()}" for s in body.symbols if s.strip()]
-    raw = get_ltp(sess.api_key, sess.access_token, instruments)
-    prices = normalize_ltp_map(raw)
-    ensure_workspace()
-    write_prices_json(TRADER_IN / "prices.json", prices, source="kite")
+    prices = _push_live_prices(sess, body.symbols)
     return {
         "ok": True,
-        "source": "kite",
+        "source": sess.broker,
         "prices": prices,
         "view": ltp_view(prices),
     }
@@ -207,16 +268,30 @@ def api_ltp(body: LtpIn, request: Request) -> dict[str, Any]:
 def _push_live_prices(sess: Session, symbols: list[str]) -> dict[str, float]:
     if not sess.connected() or not symbols:
         return {}
-    instruments = [f"NSE:{s.strip().upper()}" for s in symbols if s.strip()]
-    raw = get_ltp(sess.api_key, sess.access_token or "", instruments)
-    prices = normalize_ltp_map(raw)
     ensure_workspace()
-    write_prices_json(TRADER_IN / "prices.json", prices, source="kite")
-    # Also write a kite-ltp file for skill CLIs that accept --kite-ltp / --price
     kite_dir = TRADER_IN / "kite"
     kite_dir.mkdir(parents=True, exist_ok=True)
+
+    if sess.broker == "upstox":
+        keys, reverse = upstox_client.symbols_to_keys(
+            symbols,
+            cache_path=TRADER_IN / "upstox" / "nse_instruments.csv",
+        )
+        raw = upstox_client.get_ltp(sess.access_token or "", keys)
+        prices = upstox_client.normalize_ltp_map(raw, reverse)
+        write_prices_json(TRADER_IN / "prices.json", prices, source="upstox")
+        (kite_dir / "ltp-live.json").write_text(
+            json.dumps(upstox_client.to_kite_style_ltp(prices), indent=2),
+            encoding="utf-8",
+        )
+        return prices
+
+    instruments = [f"NSE:{s.strip().upper()}" for s in symbols if s.strip()]
+    raw = kite_client.get_ltp(sess.api_key, sess.access_token or "", instruments)
+    prices = kite_client.normalize_ltp_map(raw)
+    write_prices_json(TRADER_IN / "prices.json", prices, source="kite")
     (kite_dir / "ltp-live.json").write_text(
-        __import__("json").dumps({"status": "success", "data": raw}, indent=2),
+        json.dumps({"status": "success", "data": raw}, indent=2),
         encoding="utf-8",
     )
     return prices

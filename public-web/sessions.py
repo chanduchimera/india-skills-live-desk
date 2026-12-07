@@ -12,21 +12,23 @@ from typing import Any
 @dataclass
 class Session:
     sid: str
+    broker: str  # kite | upstox
     api_key: str
     api_secret: str
     access_token: str | None = None
     user_id: str | None = None
     user_name: str | None = None
     created_at: float = field(default_factory=time.time)
-    pending_secret: bool = False
 
     def connected(self) -> bool:
         return bool(self.access_token and self.api_key)
 
     def public(self) -> dict[str, Any]:
+        label = "zerodha_kite" if self.broker == "kite" else "upstox"
         return {
             "connected": self.connected(),
-            "broker": "zerodha_kite",
+            "broker": label,
+            "broker_id": self.broker,
             "api_key_suffix": (self.api_key[-4:] if self.api_key else None),
             "user_id": self.user_id,
             "user_name": self.user_name,
@@ -40,9 +42,17 @@ class SessionStore:
         self._lock = threading.Lock()
         self._sessions: dict[str, Session] = {}
 
-    def create(self, api_key: str, api_secret: str) -> Session:
+    def create(self, broker: str, api_key: str, api_secret: str) -> Session:
+        broker = (broker or "kite").strip().lower()
+        if broker not in ("kite", "upstox"):
+            raise ValueError("broker must be kite or upstox")
         sid = secrets.token_urlsafe(24)
-        sess = Session(sid=sid, api_key=api_key.strip(), api_secret=api_secret.strip())
+        sess = Session(
+            sid=sid,
+            broker=broker,
+            api_key=api_key.strip(),
+            api_secret=api_secret.strip(),
+        )
         with self._lock:
             self._sessions[sid] = sess
         return sess
