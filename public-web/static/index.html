@@ -190,9 +190,28 @@ tr:hover td { background: rgba(15,118,110,.04); }
 
     <div id="panel-timemachine" class="panel hidden">
       <div class="row">
-        <button data-run="timemachine">Run time machine</button>
+        <label>Symbol <input id="labSym" value="TECHM" /></label>
+        <label>Stop
+          <select id="labStop">
+            <option value="or-mid" selected>OR mid</option>
+            <option value="or-low">OR low</option>
+          </select>
+        </label>
+        <label>Target
+          <select id="labTarget">
+            <option value="1R" selected>1R</option>
+            <option value="1.5R">1.5R</option>
+            <option value="2R">2R</option>
+          </select>
+        </label>
+        <label>Risk ₹ <input id="labRisk" type="number" value="500" min="100" step="100" /></label>
+        <button data-run="strategyLab">Build strategy &amp; backtest</button>
       </div>
-      <p class="note">Uses the last saved exit plan (`plan.json`). Run Exit first.</p>
+      <p class="note">
+        One option: builds an ORB plan (Entry → Exit) then runs Time Machine
+        (5,000 replays + past-session history). If today has no breakout yet,
+        it plans ahead at the OR high so you can still see the odds.
+      </p>
     </div>
 
     <div id="panel-budget" class="panel hidden">
@@ -255,7 +274,7 @@ const TABS = [
   ['news','News','Company announcements + headlines that can move a stock. Check before you trade.'],
   ['entry','Entry','Tells when the breakout is confirmed (bar close). Avoids early entries.'],
   ['exit','Exit','Sets stop + target before you buy. Know your exit plan first.'],
-  ['timemachine','Time Machine','Replays the plan many times. Shows odds of target vs stop.'],
+  ['timemachine','Strategy Lab','Build one ORB strategy (stop + target) and backtest it with Time Machine.'],
   ['budget','Budget','How many shares fit your money and max loss. Sizes safely.'],
   ['risk','Risk','PASS or BLOCK against your rules. Last gate before any order.'],
   ['alerts','Alerts','Rings when breakout / stop levels hit. You don’t stare at charts.'],
@@ -368,6 +387,16 @@ const runners = {
       symbol: exitSym.value, entry: Number(exitEntry.value),
       or_high: Number(exitOrh.value), or_low: Number(exitOrl.value),
       stop: 'or-mid', target: '1R'
+    })});
+  },
+  async strategyLab() {
+    return api('/api/skills/strategy-lab', { method:'POST', body: JSON.stringify({
+      symbol: labSym.value.trim(),
+      setup: 'orb',
+      stop: labStop.value,
+      target: labTarget.value,
+      risk_inr: Number(labRisk.value) || 500,
+      replays: 5000
     })});
   },
   async timemachine() { return api('/api/skills/timemachine', { method:'POST', body:'{}' }); },

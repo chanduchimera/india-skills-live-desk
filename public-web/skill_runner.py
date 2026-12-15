@@ -75,7 +75,7 @@ def catalog() -> list[dict[str, str]]:
         {"id": "news", "name": "News", "blurb": "Announcements + headlines"},
         {"id": "entry", "name": "Entry", "blurb": "ORB / level entry check"},
         {"id": "exit", "name": "Exit", "blurb": "Stop + target plan"},
-        {"id": "timemachine", "name": "Time Machine", "blurb": "Replay odds before sizing"},
+        {"id": "timemachine", "name": "Strategy Lab", "blurb": "Build ORB plan + Time Machine backtest"},
         {"id": "budget", "name": "Budget", "blurb": "Share size from max loss"},
         {"id": "risk", "name": "Risk", "blurb": "PASS / BLOCK rules check"},
         {"id": "alerts", "name": "Alerts", "blurb": "List / check price alerts"},

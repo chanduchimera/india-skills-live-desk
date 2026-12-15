@@ -136,6 +136,99 @@ def ltp_view(prices: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def timemachine_view(result: dict[str, Any], *, title: str = "Time Machine") -> dict[str, Any]:
+    data = (result.get("json") if result else None) or {}
+    if not isinstance(data, dict) or not data:
+        return {
+            "title": title,
+            "summary": "Time Machine failed — build a plan first (Strategy Lab).",
+            "columns": [],
+            "rows": [],
+            "empty": result.get("stderr") or result.get("stdout") or "No result",
+            "text": (result.get("stdout") or result.get("stderr") or "")[:4000],
+        }
+    plan = data.get("plan") or {}
+    mc = data.get("mc") or {}
+    hist = data.get("history") or {}
+    verdict = data.get("verdict") or data.get("verdict_line") or ""
+    if isinstance(verdict, dict):
+        verdict = verdict.get("line") or verdict.get("text") or str(verdict)
+
+    def pct(x: Any) -> str:
+        try:
+            return f"{float(x) * 100:.1f}%"
+        except (TypeError, ValueError):
+            return "—"
+
+    rows = [{
+        "symbol": plan.get("symbol"),
+        "entry": plan.get("entry"),
+        "stop": plan.get("stop"),
+        "target": plan.get("target"),
+        "target_first": pct(mc.get("p_target")),
+        "stop_first": pct(mc.get("p_stop")),
+        "neither": pct(mc.get("p_neither")),
+        "avg_R_gross": mc.get("avg_R"),
+        "avg_R_net": mc.get("avg_R_net"),
+        "history": (
+            f"{hist.get('triggered') or hist.get('fires') or 0} fires "
+            f"({hist.get('target', '—')}T/{hist.get('stop', '—')}S) · "
+            f"avg R {hist.get('avg_R') if hist.get('avg_R') is not None else '—'}"
+        ),
+        "verdict": verdict,
+    }]
+    summary = " · ".join(
+        p for p in [
+            f"{plan.get('symbol') or ''} ORB {plan.get('target_r') or ''}R".strip(),
+            f"target {pct(mc.get('p_target'))} / stop {pct(mc.get('p_stop'))}",
+            str(verdict)[:120] if verdict else "",
+        ] if p
+    )
+    text_bits = []
+    if data.get("session", {}).get("label"):
+        text_bits.append(data["session"]["label"])
+    note = data.get("note") or data.get("notes")
+    if note:
+        text_bits.append(str(note))
+    return {
+        "title": title,
+        "summary": summary,
+        "columns": [
+            "symbol", "entry", "stop", "target",
+            "target_first", "stop_first", "neither",
+            "avg_R_gross", "avg_R_net", "history", "verdict",
+        ],
+        "rows": rows,
+        "empty": "No odds",
+        "text": "\n".join(text_bits),
+    }
+
+
+def strategy_lab_view(payload: dict[str, Any]) -> dict[str, Any]:
+    entry = ((payload.get("entry") or {}).get("json") if isinstance(payload.get("entry"), dict) else None) or {}
+    plan = ((payload.get("plan") or {}).get("json") if isinstance(payload.get("plan"), dict) else None) or {}
+    tm = payload.get("timemachine") or {}
+    base = timemachine_view(tm, title="Strategy Lab — ORB build & backtest")
+    mode = payload.get("mode") or ""
+    orng = entry.get("opening_range") or {}
+    extra = (
+        f"Mode: {mode}. "
+        f"Today OR {orng.get('high')} / {orng.get('low')}. "
+        f"Entry status: {entry.get('status') or '—'}. "
+        f"Plan stop {plan.get('stop')} → target {plan.get('target')}."
+    )
+    base["summary"] = (base.get("summary") or "") + (" · " if base.get("summary") else "") + extra
+    if not base.get("text"):
+        base["text"] = extra
+    else:
+        base["text"] = extra + "\n" + str(base["text"])
+    err = payload.get("error")
+    if err:
+        base["summary"] = f"Failed: {err}"
+        base["empty"] = err
+    return base
+
+
 def generic_view(title: str, result: dict[str, Any]) -> dict[str, Any]:
     data = result.get("json") if result else None
     if isinstance(data, dict) and data:

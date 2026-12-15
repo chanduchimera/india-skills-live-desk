@@ -21,7 +21,9 @@ from formatters import (
     ltp_view,
     news_view,
     scan_view,
+    strategy_lab_view,
     text_view,
+    timemachine_view,
 )
 from kite_client import write_prices_json
 from sessions import STORE, Session
@@ -84,6 +86,16 @@ class BudgetIn(BaseModel):
 class InsidersIn(BaseModel):
     symbol: str | None = None
     mode: str = "new"  # new | pit | deals
+
+
+class StrategyLabIn(BaseModel):
+    symbol: str
+    setup: str = "orb"
+    stop: str = "or-mid"
+    target: str = "1R"
+    risk_inr: float = 500
+    entry_time: str = "09:50"
+    replays: int = 5000
 
 
 def _sid(request: Request) -> str | None:
@@ -363,8 +375,93 @@ def skill_exit(body: ExitIn, request: Request) -> dict[str, Any]:
 
 @app.post("/api/skills/timemachine")
 def skill_timemachine() -> dict[str, Any]:
-    result = run_skill(SKILLS["timemachine"], ["run", "--json"], timeout=300)
-    return {"ok": result.get("ok"), "result": result, "view": generic_view("Time Machine", result)}
+    result = run_skill(SKILLS["timemachine"], ["run", "--json", "--write"], timeout=300)
+    return {"ok": result.get("ok"), "result": result, "view": timemachine_view(result)}
+
+
+@app.post("/api/skills/strategy-lab")
+def skill_strategy_lab(body: StrategyLabIn, request: Request) -> dict[str, Any]:
+    """One-click: Entry (ORB) → Exit plan → Time Machine backtest."""
+    ensure_workspace()
+    sym = body.symbol.upper().strip()
+    sess = _session(request)
+    if sess and sess.connected():
+        try:
+            _push_live_prices(sess, [sym])
+        except Exception:
+            pass
+
+    entry_args = ["check", sym, "--json", "--write", "--setup", body.setup]
+    kite_ltp = TRADER_IN / "kite" / "ltp-live.json"
+    if kite_ltp.is_file():
+        entry_args += ["--kite-ltp", str(kite_ltp)]
+    entry_res = run_skill(SKILLS["entry"], entry_args, timeout=240)
+    entry = entry_res.get("json") or {}
+    orng = entry.get("opening_range") or {}
+    or_high = orng.get("high")
+    or_low = orng.get("low")
+    if or_high is None or or_low is None:
+        payload = {
+            "ok": False,
+            "error": entry_res.get("stderr") or entry_res.get("stdout") or "No opening range from Entry",
+            "entry": entry_res,
+        }
+        payload["view"] = strategy_lab_view(payload)
+        return payload
+
+    trig = entry.get("trigger") or {}
+    if trig.get("price") or trig.get("close"):
+        entry_px = float(trig.get("price") or trig.get("close"))
+        entry_time = str(trig.get("time") or trig.get("close_time") or body.entry_time)
+        mode = "live_trigger"
+    else:
+        # Plan-ahead breakout at OR high so Time Machine can still backtest the rule
+        entry_px = float(or_high)
+        entry_time = body.entry_time
+        mode = "plan_ahead_or_high"
+
+    exit_args = [
+        "plan",
+        "--symbol", sym,
+        "--entry", str(entry_px),
+        "--or-high", str(or_high),
+        "--or-low", str(or_low),
+        "--stop", body.stop,
+        "--target", body.target,
+        "--time", entry_time,
+        "--setup", body.setup,
+        "--json",
+        "--write",
+    ]
+    exit_res = run_skill(SKILLS["exit"], exit_args)
+    if not (exit_res.get("json") or exit_res.get("ok")):
+        payload = {
+            "ok": False,
+            "error": exit_res.get("stderr") or "Exit plan failed",
+            "entry": entry_res,
+            "plan": exit_res,
+            "mode": mode,
+        }
+        payload["view"] = strategy_lab_view(payload)
+        return payload
+
+    tm_args = [
+        "run", "--json", "--write",
+        "--risk-inr", str(body.risk_inr),
+        "--replays", str(max(500, min(int(body.replays), 10000))),
+    ]
+    tm_res = run_skill(SKILLS["timemachine"], tm_args, timeout=300)
+    payload = {
+        "ok": bool(tm_res.get("ok") or tm_res.get("json")),
+        "mode": mode,
+        "entry": entry_res,
+        "plan": exit_res,
+        "timemachine": tm_res,
+    }
+    if not payload["ok"]:
+        payload["error"] = tm_res.get("stderr") or tm_res.get("stdout") or "Time Machine failed"
+    payload["view"] = strategy_lab_view(payload)
+    return payload
 
 
 @app.post("/api/skills/budget")
