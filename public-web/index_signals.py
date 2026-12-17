@@ -33,13 +33,16 @@ LAST_ENTRY = dtime(14, 30)
 OPTION_DELTA = 0.5
 MAX_RISK_ATR = 2.5
 MIN_RISK_ATR = 0.0
-MIN_ROOM_R = 1.0
+MIN_ROOM_R = 2.0  # next opposite level must be 2R+ away: the strongest filter in the backtest
 CONFIRM = False  # wait for the next candle to close beyond the pattern before calling
 MIN_STOP_ATR = 1.0  # stops tighter than 1 ATR were mostly hit by 5-minute noise
 BREAKEVEN_AT_R = 1.0  # move the stop to entry once price has gone this many R in favour (0 = off)
 TRAIL_AT_R = 2.0  # once this many R in favour, lock in +1R (0 = off)
 SKIP_LUNCH = True  # no new calls 12:00-13:00
 BLOCKED_PATTERNS: set[str] = {"Tweezer bottom", "Tweezer top", "Hammer", "Shooting star"}
+ENTRY_PULLBACK_R = 0.0  # limit entry this many R back toward the stop (0 = buy at the signal close)
+PULLBACK_BARS = 2  # how many bars the limit entry stays valid
+REQUIRE_FULL_TREND = False  # trending calls need every trend vote to agree
 LUNCH = (dtime(12, 0), dtime(13, 0))
 
 _CACHE: dict[str, tuple[float, list["Bar"]]] = {}
@@ -480,7 +483,10 @@ def analyse(name: str, bars: list[Bar], now: datetime) -> dict[str, Any]:
     trend_txt = {"bullish": "Bullish: only CE (buy-the-dip at support)",
                  "bearish": "Bearish: only PE (sell-the-rise at resistance)",
                  "sideways": "Sideways: CE at range support or PE at range resistance"}[tr["trend"]]
-    check("Trend identified", True, f"{trend_txt} (score {out['trend_score']})")
+    full = abs(tr["score"]) == tr["max"]
+    check("Trend identified", tr["trend"] == "sideways" or full or not REQUIRE_FULL_TREND,
+          f"{trend_txt} (score {out['trend_score']}"
+          f"{'' if not REQUIRE_FULL_TREND or tr['trend'] == 'sideways' else ', all votes must agree'})")
     check("Support and resistance found", bool(sup and res),
           f"Support {sup['name']} {sup['price']:.2f} / Resistance {res['name']} {res['price']:.2f}"
           if sup and res else "Missing a level on one side")
@@ -614,6 +620,22 @@ def _outcome(call: dict[str, Any], after: list[Bar]) -> dict[str, Any]:
     return {"result": "time exit", "R": round(r, 2), "exit_time": f"{last[-1].end:%H:%M}", "exit": round(px, 2)}
 
 
+def _pullback_fill(call: dict[str, Any], after: list[Bar]) -> tuple[dict[str, Any], list[Bar]] | None:
+    """Limit entry ENTRY_PULLBACK_R back toward the stop; same stop, target re-based to 3x the new risk."""
+    long = call["direction"] == "long"
+    sl = call["stop_loss"]
+    limit = call["entry"] - ENTRY_PULLBACK_R * call["risk_points"] * (1 if long else -1)
+    for k, b in enumerate(after[:PULLBACK_BARS]):
+        if (b.l <= limit) if long else (b.h >= limit):
+            risk = abs(limit - sl)
+            c = dict(call, entry=round(limit, 2), risk_points=round(risk, 2),
+                     target=round(limit + (RR * risk if long else -RR * risk), 2))
+            stopped_in_bar = (b.l <= sl) if long else (b.h >= sl)
+            rest = [b] if stopped_in_bar else []
+            return c, rest + after[k + 1:]
+    return None
+
+
 def backtest(sessions: int = 20) -> dict[str, Any]:
     """Replay every closed bar of recent sessions and score each READY call."""
     trades: list[dict[str, Any]] = []
@@ -648,6 +670,12 @@ def backtest(sessions: int = 20) -> dict[str, Any]:
                     continue
                 call = res["call"]
                 after = [b for b in day_bars if b.t >= now]
+                if ENTRY_PULLBACK_R:
+                    filled = _pullback_fill(call, after)
+                    if filled is None:
+                        last_call = now
+                        continue
+                    call, after = filled
                 trades.append({
                     "date": d.isoformat(), "time": call["generated_at"], "index": name,
                     "option": call["option"], "trend": call["trend"], "pattern": call["pattern"],
@@ -697,7 +725,42 @@ def backtest(sessions: int = 20) -> dict[str, Any]:
     }
 
 
-def generate(as_of: str | None = None) -> dict[str, Any]:
+def _attach_option(res: dict[str, Any], now: datetime, ltp_fetch: Any, vix: float | None,
+                   replay: bool = False) -> None:
+    import options  # options imports this module
+
+    call = res["call"]
+    try:
+        op = options.plan(call, now, ltp_fetch=ltp_fetch, vix=vix)
+    except Exception as e:  # noqa: BLE001
+        op = {"ok": False, "error": str(e)}
+    if replay and op.get("ok"):
+        op["why"].append("Replay: uses today's listed expiries and today's VIX, so the contract and premiums "
+                         "are illustrative for that past time.")
+    call["option_plan"] = op
+    if op.get("ok"):
+        call["option"] = f"{call['index']} {op['expiry']} {op['strike']} {op['type']}"
+        call["strike"] = op["strike"]
+        call["expiry"] = op["expiry_dt"][:10]
+        call["expiry_today"] = False
+        call["premium_sl_points"] = op["premium_sl_points"]
+        call["premium_target_points"] = op["premium_target_points"]
+        call["reasons"] += op["why"]
+        ok = (op["premium_rr"] or 0) >= options.MIN_PREMIUM_RR
+        detail = (f"{op['contract']}: buy ~{op['premium_entry']}, SL {op['premium_sl']} "
+                  f"(-{op['premium_sl_points']}), target {op['premium_target']} (+{op['premium_target_points']}), "
+                  f"premium R:R 1:{op['premium_rr']} (need 1:{options.MIN_PREMIUM_RR:g}+ after time decay)")
+    else:
+        ok, detail = False, op.get("error") or "No option contract"
+    res["checks"].append({"check": "Option premium still 1:2.5+", "ok": ok, "detail": detail})
+    res["passed"] = sum(1 for c in res["checks"] if c["ok"])
+    res["total"] = len(res["checks"])
+    if not ok:
+        res["status"] = "WATCH"
+        res["missing"] = [c["check"] for c in res["checks"] if not c["ok"]]
+
+
+def generate(as_of: str | None = None, ltp_fetch: Any = None) -> dict[str, Any]:
     now = datetime.now(IST)
     if as_of:
         s = as_of.strip()
@@ -714,6 +777,14 @@ def generate(as_of: str | None = None) -> dict[str, Any]:
         except Exception as e:  # noqa: BLE001
             results.append({"index": name, "label": cfg["label"], "status": "ERROR", "message": str(e),
                             "checks": [], "reasons": []})
+    if any(r.get("status") == "READY" for r in results):
+        import options
+
+        vix = options.india_vix()
+        for r in results:
+            if r.get("status") == "READY" and r.get("call"):
+                # live premiums only make sense for a live scan, not a replay
+                _attach_option(r, now, None if as_of else ltp_fetch, vix, replay=bool(as_of))
     ready = [r["call"] for r in results if r.get("status") == "READY" and r.get("call")]
     return {
         "ok": True,
@@ -724,7 +795,8 @@ def generate(as_of: str | None = None) -> dict[str, Any]:
             "rr": f"1:{RR:g}",
             "window": f"{FIRST_ENTRY:%H:%M}-{LAST_ENTRY:%H:%M} IST",
             "stop": f"beyond pattern + level, at least {MIN_STOP_ATR:g} ATR, max {MAX_RISK_ATR:g} ATR; "
-                    f"SL to entry at +{BREAKEVEN_AT_R:g}R, lock +1R at +{TRAIL_AT_R:g}R; no calls 12:00-13:00",
+                    f"SL to entry at +{BREAKEVEN_AT_R:g}R, lock +1R at +{TRAIL_AT_R:g}R; no calls 12:00-13:00; "
+                    f"next level {MIN_ROOM_R:g}R+ away; option delta ~0.55, premium 1:2.5+",
         },
         "indices": results,
         "ready": ready,

@@ -374,9 +374,34 @@ def skill_exit(body: ExitIn, request: Request) -> dict[str, Any]:
     return {"ok": result.get("ok"), "result": result, "view": exit_view(result)}
 
 
+def _option_ltp_fetcher(sess: Session | None):
+    """Live option prices from the connected broker, keyed by Upstox instrument key."""
+    if not (sess and sess.connected()):
+        return None
+    import options
+
+    def fetch(contracts: list[dict[str, Any]]) -> dict[str, float]:
+        out: dict[str, float] = {}
+        if sess.broker == "upstox":
+            raw = upstox_client.get_ltp(sess.access_token or "", [c["key"] for c in contracts])
+            for val in (raw or {}).values():
+                if isinstance(val, dict) and val.get("last_price") is not None:
+                    key = val.get("instrument_token") or ""
+                    out[key] = float(val["last_price"])
+        else:
+            by_sym = {options.kite_symbol(c): c["key"] for c in contracts}
+            raw = kite_client.get_ltp(sess.api_key, sess.access_token or "", list(by_sym))
+            for sym, val in (raw or {}).items():
+                if isinstance(val, dict) and val.get("last_price") is not None and sym in by_sym:
+                    out[by_sym[sym]] = float(val["last_price"])
+        return out
+
+    return fetch
+
+
 @app.get("/api/index-calls")
-def index_calls(as_of: str | None = None) -> dict[str, Any]:
-    return index_signals.generate(as_of)
+def index_calls(request: Request, as_of: str | None = None) -> dict[str, Any]:
+    return index_signals.generate(as_of, ltp_fetch=_option_ltp_fetcher(_session(request)))
 
 
 @app.get("/api/index-calls/backtest")

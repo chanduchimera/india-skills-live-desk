@@ -174,8 +174,9 @@ table.mini td, table.mini th { font-size: .82rem; padding: 4px 8px; }
     </div>
     <p class="note" id="idxStatus">
       Strategy: read today's trend → nearest support / resistance → strong reversal candlestick inside the reversal zone →
-      stop beyond the pattern (at least 1 ATR) → target exactly 1:3 → SL to entry at +1R, lock +1R at +2R. No calls 12:00–13:00.
-      A call appears below only when every check passes.
+      stop beyond the pattern (at least 1 ATR) → next level 2R+ away → target exactly 1:3 → SL to entry at +1R, lock +1R at +2R.
+      No calls 12:00–13:00. Option: nearest non-same-day expiry, strike with delta ~0.55 (ATM or 1–2 steps ITM),
+      premium must still be 1:2.5+ after time decay. A call appears below only when every check passes.
     </p>
 
     <h3 style="margin:14px 0 4px">Ready to trade</h3>
@@ -184,8 +185,8 @@ table.mini td, table.mini th { font-size: .82rem; padding: 4px 8px; }
     <h3 style="margin:14px 0 4px">Market read</h3>
     <div id="marketBox"></div>
     <p class="note">
-      Data: Yahoo 5-minute index bars (can lag a few minutes). Option strike is ATM; premium SL / target are
-      approximate (delta 0.5) — check the live option chain before acting. Popups need this tab open and
+      Data: Yahoo 5-minute index bars (can lag a few minutes). Option contracts and lot sizes from Upstox's public list;
+      premiums are live when Kite / Upstox is connected, otherwise estimated from India VIX — check the option chain before acting. Popups need this tab open and
       browser notifications allowed. Education and paper trading only, not investment advice.
     </p>
   </section>
@@ -554,7 +555,11 @@ updateNotifyBtn();
 
 function popupCall(c) {
   const title = `READY: ${c.option} (${c.direction === 'long' ? 'BUY CE' : 'BUY PE'})`;
-  const body = `Entry ${c.entry} | SL ${c.stop_loss} (${c.sl_points} pts) | Target ${c.target} (${c.target_points} pts)\n${c.pattern} · ${c.trend} trend · 1:3`;
+  const o = c.option_plan || {};
+  const body = (o.ok
+    ? `Buy ~${o.premium_entry} | SL ${o.premium_sl} (−${o.premium_sl_points}) | Target ${o.premium_target} (+${o.premium_target_points}) | lot ${o.lot_size}\n`
+    : '') +
+    `Index ${c.entry} | SL ${c.stop_loss} (${c.sl_points} pts) | Target ${c.target} (${c.target_points} pts) · ${c.pattern}`;
   const banner = document.getElementById('callBanner');
   banner.textContent = '🔔 ' + title + ' — ' + body.replace('\n', ' · ');
   banner.style.display = 'block';
@@ -564,8 +569,32 @@ function popupCall(c) {
   }
 }
 
+function optionBlockHtml(c) {
+  const o = c.option_plan || {};
+  if (!o.ok) return `<p class="note">Option plan unavailable: ${esc(o.error || '')}</p>`;
+  const strikes = (o.strikes || []).map(s =>
+    `<tr${s.picked ? ' style="font-weight:700;background:#ecfdf5"' : ''}><td>${esc(s.strike)}${s.picked ? ' ✔' : ''}</td><td>${esc(s.premium)}</td><td>${esc(s.delta)}</td><td>${esc(s.iv_pct)}%</td><td>${s.live ? 'live' : 'est.'}</td></tr>`).join('');
+  return `<div class="levels" style="margin-top:4px">
+      <span>Option ${esc(o.contract)} · ${esc(o.moneyness)} · Δ ${esc(o.delta)}</span>
+      <span>Buy ~${esc(o.premium_entry)} (don't chase above ${esc(o.premium_max_entry)})</span>
+      <span style="color:var(--bad)">Premium SL ${esc(o.premium_sl)} · −${esc(o.premium_sl_points)} pts</span>
+      <span style="color:var(--ok)">Premium target ${esc(o.premium_target)} · +${esc(o.premium_target_points)} pts</span>
+      <span>Premium R:R 1:${esc(o.premium_rr)}</span>
+      <span>Lot ${esc(o.lot_size)} · risk ₹${esc(o.rupees_risk_per_lot)} / reward ₹${esc(o.rupees_reward_per_lot)} per lot</span>
+    </div>
+    <div class="note" style="margin:0 0 6px">
+      Prices: <strong>${o.source === 'live' ? 'live from your broker' : 'estimated (India VIX ' + esc(o.vix ?? '—') + ')'}</strong> ·
+      IV ${esc(o.iv_pct)}% · decay ~${esc(o.theta_per_hour)}/hour · ${esc(o.days_to_expiry)} days to expiry ·
+      skip if index already past ${esc(o.index_max_entry)}
+    </div>
+    <details><summary>Nearby strikes</summary>
+      <table class="mini"><thead><tr><th>Strike</th><th>Premium</th><th>Delta</th><th>IV</th><th></th></tr></thead><tbody>${strikes}</tbody></table>
+    </details>`;
+}
+
 function readyCardHtml(c) {
   const side = c.direction === 'long' ? 'BUY CE' : 'BUY PE';
+  const o = c.option_plan || {};
   const reasons = (c.reasons || []).map(r => `<li>${esc(r)}</li>`).join('');
   const dps = (c.data_points || []).map(d => `<tr><td>${esc(d.item)}</td><td>${esc(d.value)}</td></tr>`).join('');
   return `<div class="ready-card ${c.direction === 'short' ? 'short' : ''}">
@@ -576,11 +605,13 @@ function readyCardHtml(c) {
       <span style="color:var(--bad)">SL ${esc(c.stop_loss)} · ${esc(c.sl_points)} pts</span>
       <span style="color:var(--ok)">Target ${esc(c.target)} · ${esc(c.target_points)} pts</span>
       <span>R:R ${esc(c.rr)}</span>
-      <span>Premium ≈ SL −${esc(c.premium_sl_points)} / Target +${esc(c.premium_target_points)} pts</span>
     </div>
+    ${optionBlockHtml(c)}
     ${c.breakeven_trigger != null ? `<div class="note" style="margin:0 0 6px"><strong>Manage:</strong>
-      at ${esc(c.breakeven_trigger)} (+1R) move SL to entry ${esc(c.entry)} ·
-      at ${esc(c.trail_trigger)} (+2R) move SL to ${esc(c.trail_stop)} (locks +1R)</div>` : ''}
+      index ${esc(c.breakeven_trigger)} (+1R${o.ok ? ', premium ~' + esc(o.premium_at_breakeven_trigger) : ''}) → move SL to entry
+      ${esc(c.entry)}${o.ok ? ' (premium ' + esc(o.premium_entry) + ')' : ''} ·
+      index ${esc(c.trail_trigger)} (+2R${o.ok ? ', premium ~' + esc(o.premium_at_trail_trigger) : ''}) → move SL to
+      ${esc(c.trail_stop)}${o.ok ? ' (premium ~' + esc(o.premium_at_trail_stop) + ')' : ''}, locks +1R · exit anything open by 15:15</div>` : ''}
     <strong>Why this call</strong>
     <ul>${reasons}</ul>
     <details><summary>Data points</summary>
