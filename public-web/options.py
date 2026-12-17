@@ -132,8 +132,26 @@ def india_vix() -> float | None:
 
 # ---------------------------------------------------------------- plan
 
+def _close(expiry: datetime) -> datetime:
+    """Listed expiries are stamped 23:59:59; options stop trading at 15:30."""
+    return expiry.replace(hour=15, minute=30, second=0, microsecond=0)
+
+
+def _synthetic_chain(name: str, typ: str, S: float, day: datetime, lot: int) -> list[dict[str, Any]]:
+    """Same-day chain for a replay of a past expiry, which is no longer in the listed contracts."""
+    step = INDICES[name]["step"]
+    atm = round(S / step) * step
+    exp = day.replace(hour=23, minute=59, second=59, microsecond=0)
+    return [{"index": name, "type": typ, "strike": float(atm + k * step), "expiry": exp, "weekly": True,
+             "lot": lot, "key": f"replay:{name}:{atm + k * step}", "symbol": f"{name} {int(atm + k * step)} {typ}",
+             "exchange": INDICES[name]["exchange"]} for k in range(-STRIKES_EACH_SIDE - 2, STRIKES_EACH_SIDE + 3)]
+
+
 def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = None,
-         vix: float | None = None) -> dict[str, Any]:
+         vix: float | None = None, *, same_day: bool = False, target_delta: float = TARGET_DELTA,
+         band: tuple[float, float] = DELTA_BAND, stop_hold: int = STOP_HOLD_MIN,
+         target_hold: int = TARGET_HOLD_MIN, chase_r: float = CHASE_LIMIT_R) -> dict[str, Any]:
+    """same_day=True prices the option expiring today (expiry-day risk trades)."""
     name = call["index"]
     cfg = INDICES[name]
     typ = call["option_type"]
@@ -144,26 +162,42 @@ def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = Non
     except Exception as e:  # noqa: BLE001
         out["error"] = f"Option contract list unavailable: {e}"
         return out
-    expiries = sorted({c["expiry"] for c in all_c if c["expiry"] > now})
-    # strong calls only: skip same-day expiry, premiums decay too fast for a 1:3 index move
-    usable = [e for e in expiries if e.date() > now.date()]
-    if not usable:
-        out["error"] = "No upcoming expiry found"
-        return out
-    expiry = usable[0]
-    skipped_0dte = bool(expiries) and expiries[0].date() == now.date()
-    chain = sorted((c for c in all_c if c["expiry"] == expiry), key=lambda c: c["strike"])
+    expiries = sorted({c["expiry"] for c in all_c if _close(c["expiry"]) > now})
+    synthetic = False
+    if same_day:
+        todays = [e for e in expiries if e.date() == now.date()]
+        if todays:
+            expiry = todays[0]
+            chain = sorted((c for c in all_c if c["expiry"] == expiry), key=lambda c: c["strike"])
+        elif now.date() < datetime.now(IST).date():
+            lot = all_c[0]["lot"] if all_c else 1
+            chain = _synthetic_chain(name, typ, S, now, lot)
+            expiry, synthetic = chain[0]["expiry"], True
+        else:
+            out["error"] = "No contract expires today for this index"
+            return out
+        skipped_0dte = False
+    else:
+        # strong calls only: skip same-day expiry, premiums decay too fast for a 1:3 index move
+        usable = [e for e in expiries if e.date() > now.date()]
+        if not usable:
+            out["error"] = "No upcoming expiry found"
+            return out
+        expiry = usable[0]
+        skipped_0dte = bool(expiries) and expiries[0].date() == now.date()
+        chain = sorted((c for c in all_c if c["expiry"] == expiry), key=lambda c: c["strike"])
     if not chain:
         out["error"] = "Empty option chain"
         return out
+    close = _close(expiry)
     atm = min(chain, key=lambda c: abs(c["strike"] - S))
     i = chain.index(atm)
     cands = chain[max(0, i - STRIKES_EACH_SIDE): i + STRIKES_EACH_SIDE + 1]
-    T = _years(expiry, now)
+    T = _years(close, now)
 
     live: dict[str, float] = {}
     source = "estimate"
-    if ltp_fetch:
+    if ltp_fetch and not synthetic:
         try:
             live = ltp_fetch(cands) or {}
             if live:
@@ -183,13 +217,13 @@ def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = Non
         rows.append({**c, "iv": iv, "model_price": price, "ltp": ltp,
                      "price": ltp if ltp else price, "delta": abs(delta)})
 
-    in_band = [r for r in rows if DELTA_BAND[0] <= r["delta"] <= DELTA_BAND[1]]
-    pick = min(in_band or rows, key=lambda r: abs(r["delta"] - TARGET_DELTA))
+    in_band = [r for r in rows if band[0] <= r["delta"] <= band[1]]
+    pick = min(in_band or rows, key=lambda r: abs(r["delta"] - target_delta))
 
     K, iv = pick["strike"], pick["iv"]
     p_entry = pick["price"]
-    p_sl = bs(float(call["stop_loss"]), K, _years(expiry, now + timedelta(minutes=STOP_HOLD_MIN)), iv, typ)[0]
-    p_tg = bs(float(call["target"]), K, _years(expiry, now + timedelta(minutes=TARGET_HOLD_MIN)), iv, typ)[0]
+    p_sl = bs(float(call["stop_loss"]), K, _years(close, now + timedelta(minutes=stop_hold)), iv, typ)[0]
+    p_tg = bs(float(call["target"]), K, _years(close, now + timedelta(minutes=target_hold)), iv, typ)[0]
     if source == "live":
         # keep the live price as the anchor; shift model prices by the same mispricing
         diff = p_entry - pick["model_price"]
@@ -213,13 +247,15 @@ def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = Non
         "ok": True,
         "source": source,
         "contract": pick["symbol"],
-        "kite_symbol": kite_symbol(pick),
+        "kite_symbol": None if synthetic else kite_symbol(pick),
+        "replay_chain": synthetic,
+        "minutes_to_close": round((close - now).total_seconds() / 60),
         "instrument_key": pick["key"],
         "strike": int(K) if K.is_integer() else K,
         "type": typ,
         "expiry": expiry.strftime("%d-%b-%Y"),
         "expiry_dt": expiry.isoformat(),
-        "days_to_expiry": round((expiry - now).total_seconds() / 86400, 1),
+        "days_to_expiry": round((close - now).total_seconds() / 86400, 2),
         "skipped_same_day_expiry": skipped_0dte,
         "moneyness": f"{steps} step {moneyness}" if steps else "ATM",
         "lot_size": lot,
@@ -227,8 +263,8 @@ def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = Non
         "iv_pct": round(iv * 100, 1),
         "vix": round(vix, 2) if vix else None,
         "premium_entry": _tick(p_entry),
-        "premium_max_entry": _tick(p_entry + CHASE_LIMIT_R * risk),
-        "index_max_entry": round(S + sign * CHASE_LIMIT_R * float(call["risk_points"]), 2),
+        "premium_max_entry": _tick(p_entry + chase_r * risk),
+        "index_max_entry": round(S + sign * chase_r * float(call["risk_points"]), 2),
         "premium_sl": _tick(p_sl),
         "premium_target": _tick(p_tg),
         "premium_sl_points": round(risk, 2),
@@ -240,7 +276,7 @@ def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = Non
         "premium_at_trail_trigger": at(call.get("trail_trigger")),
         "premium_at_trail_stop": at(call.get("trail_stop")),
         "theta_per_hour": round(
-            pick["model_price"] - bs(S, K, _years(expiry, now + timedelta(hours=1)), iv, typ)[0], 2),
+            pick["model_price"] - bs(S, K, _years(close, now + timedelta(hours=1)), iv, typ)[0], 2),
         "strikes": [{
             "strike": int(r["strike"]) if r["strike"].is_integer() else r["strike"],
             "premium": _tick(r["price"]),
@@ -250,14 +286,24 @@ def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = Non
             "picked": r is pick,
         } for r in rows],
     })
-    why = [f"Strike {out['strike']} {typ} ({out['moneyness']}): delta {out['delta']} is closest to {TARGET_DELTA} "
-           f"in the {DELTA_BAND[0]}-{DELTA_BAND[1]} band, so the premium follows the index closely "
-           f"without paying for a deep ITM option."]
-    why.append(f"Expiry {out['expiry']} ({out['days_to_expiry']} days)"
-               + ("; today's expiry was skipped because same-day premiums lose value too fast for a 1:3 move."
-                  if skipped_0dte else "."))
-    why.append(f"Premium SL / target priced at the index SL after ~{STOP_HOLD_MIN} min and the index target "
-               f"after ~{TARGET_HOLD_MIN} min (median times in the backtest), so time decay is included.")
+    if same_day:
+        why = [f"Strike {out['strike']} {typ} ({out['moneyness']}): delta {out['delta']} is closest to {target_delta} "
+               f"in the {band[0]}-{band[1]} band. Near-ATM same-day options are cheap and move fastest "
+               f"(highest gamma), which is where the high reward comes from."]
+        why.append(f"Expires today at 15:30 ({out['minutes_to_close']} min left). Time decay is about "
+                   f"{out['theta_per_hour']} per hour now and speeds up after 13:30.")
+    else:
+        why = [f"Strike {out['strike']} {typ} ({out['moneyness']}): delta {out['delta']} is closest to {target_delta} "
+               f"in the {band[0]}-{band[1]} band, so the premium follows the index closely "
+               f"without paying for a deep ITM option."]
+        why.append(f"Expiry {out['expiry']} ({out['days_to_expiry']} days)"
+                   + ("; today's expiry was skipped because same-day premiums lose value too fast for a 1:3 move."
+                      if skipped_0dte else "."))
+    why.append(f"Premium SL / target priced at the index SL after ~{stop_hold} min and the index target "
+               f"after ~{target_hold} min (typical times in the backtest), so time decay is included.")
+    if synthetic:
+        why.append("Replay of a past expiry: strikes rebuilt around the index price with today's lot size; "
+                   "premiums are illustrative.")
     why.append("Premiums are " + ("live from your broker." if source == "live" else
                f"estimated with India VIX {vix:.2f}" + (f" x{IV_FROM_VIX[name]}" if IV_FROM_VIX.get(name, 1) != 1 else "")
                + " (connect Kite or Upstox for live option prices)."

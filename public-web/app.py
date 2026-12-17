@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import expiry_signals
 import index_signals
 import kite_client
 import upstox_client
@@ -407,6 +408,16 @@ def index_calls(request: Request, as_of: str | None = None) -> dict[str, Any]:
 @app.get("/api/index-calls/backtest")
 def index_calls_backtest(sessions: int = 20) -> dict[str, Any]:
     return index_signals.backtest(sessions)
+
+
+@app.get("/api/expiry-calls")
+def expiry_calls(request: Request, as_of: str | None = None) -> dict[str, Any]:
+    return expiry_signals.generate(as_of, ltp_fetch=_option_ltp_fetcher(_session(request)))
+
+
+@app.get("/api/expiry-calls/backtest")
+def expiry_calls_backtest(sessions: int = 55, all_days: bool = False) -> dict[str, Any]:
+    return expiry_signals.backtest(max(1, min(int(sessions), 55)), all_days=all_days)
 
 
 @app.post("/api/skills/timemachine")
