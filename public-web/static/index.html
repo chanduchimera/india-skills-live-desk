@@ -108,6 +108,21 @@ tr:hover td { background: rgba(15,118,110,.04); }
   border-radius: 12px; padding: 12px; font-size: .82rem; line-height: 1.4; overflow: auto; max-height: 480px;
 }
 .busy { opacity: .7; }
+.ready-card { border: 2px solid var(--ok); border-radius: 14px; padding: 14px; margin: 10px 0; background: #f0fdf4; }
+.ready-card.short { border-color: var(--bad); background: #fef2f2; }
+.ready-card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.ready-card .levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.ready-card .levels span { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-weight: 600; font-size: .9rem; }
+.ready-card ul { margin: 6px 0 8px 18px; padding: 0; line-height: 1.45; font-size: .88rem; }
+.ready-empty { color: var(--muted); font-size: .9rem; padding: 10px 0; }
+.chk-ok { color: var(--ok); font-weight: 700; }
+.chk-no { color: var(--bad); font-weight: 700; }
+.trend-bullish { color: var(--ok); font-weight: 700; }
+.trend-bearish { color: var(--bad); font-weight: 700; }
+.trend-sideways { color: #b45309; font-weight: 700; }
+details summary { cursor: pointer; font-weight: 600; }
+table.mini td, table.mini th { font-size: .82rem; padding: 4px 8px; }
+#callBanner { display: none; background: #047857; color: #fff; padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -140,6 +155,37 @@ tr:hover td { background: rgba(15,118,110,.04); }
       ·
       <a href="https://account.upstox.com/developer/apps" target="_blank" rel="noopener">Upstox apps</a>
       <br />Whitelist redirect: <code id="redirectHint"></code>
+    </p>
+  </section>
+
+  <section class="card" id="indexCalls">
+    <h2>Index option calls · Nifty · Bank Nifty · Sensex</h2>
+    <div id="callBanner"></div>
+    <div class="row">
+      <button id="btnScanIdx">Scan now</button>
+      <label style="flex:0 0 auto;min-width:auto;display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="autoScan" /> Auto-scan every 5 min
+      </label>
+      <button class="secondary" id="btnNotify">Enable Windows popup</button>
+      <label style="max-width:190px">Replay at (optional)
+        <input id="idxAsOf" placeholder="2026-12-16 11:05 or 11:05" />
+      </label>
+      <button class="ghost" id="btnIdxBacktest">Backtest rules (55 days)</button>
+    </div>
+    <p class="note" id="idxStatus">
+      Strategy: read today's trend → nearest support / resistance → reversal candlestick inside the reversal zone →
+      confirmation candle → strict stop beyond the pattern → target exactly 1:3. A call appears below only when every check passes.
+    </p>
+
+    <h3 style="margin:14px 0 4px">Ready to trade</h3>
+    <div id="readyBox"><div class="ready-empty">No call yet. Press “Scan now”.</div></div>
+
+    <h3 style="margin:14px 0 4px">Market read</h3>
+    <div id="marketBox"></div>
+    <p class="note">
+      Data: Yahoo 5-minute index bars (can lag a few minutes). Option strike is ATM; premium SL / target are
+      approximate (delta 0.5) — check the live option chain before acting. Popups need this tab open and
+      browser notifications allowed. Education and paper trading only, not investment advice.
     </p>
   </section>
 
@@ -480,6 +526,152 @@ if (params.get('broker') === 'error' || params.get('kite') === 'error') {
   renderView({ title: bname + ' error', text: params.get('msg') || '', rows: [], columns: [] });
 }
 refreshSession();
+
+// ---------------- Index option calls
+const NOTIFIED_KEY = 'idxCallsNotified';
+function notifiedSet() {
+  try { return new Set(JSON.parse(localStorage.getItem(NOTIFIED_KEY) || '[]')); } catch { return new Set(); }
+}
+function markNotified(id) {
+  const s = notifiedSet(); s.add(id);
+  localStorage.setItem(NOTIFIED_KEY, JSON.stringify([...s].slice(-200)));
+}
+function updateNotifyBtn() {
+  if (!('Notification' in window)) { btnNotify.textContent = 'Popups not supported'; btnNotify.disabled = true; return; }
+  btnNotify.textContent = Notification.permission === 'granted' ? 'Windows popup: ON'
+    : Notification.permission === 'denied' ? 'Popup blocked (allow in browser)' : 'Enable Windows popup';
+}
+btnNotify.onclick = async () => {
+  if (!('Notification' in window)) return;
+  await Notification.requestPermission();
+  updateNotifyBtn();
+  if (Notification.permission === 'granted') {
+    new Notification('India Skills Live Desk', { body: 'Popups are on. You will get one when a call is ready.' });
+  }
+};
+updateNotifyBtn();
+
+function popupCall(c) {
+  const title = `READY: ${c.option} (${c.direction === 'long' ? 'BUY CE' : 'BUY PE'})`;
+  const body = `Index entry ${c.entry} | SL ${c.stop_loss} | Target ${c.target} (1:3)\n${c.pattern} · ${c.trend} trend`;
+  const banner = document.getElementById('callBanner');
+  banner.textContent = '🔔 ' + title + ' — ' + body.replace('\n', ' · ');
+  banner.style.display = 'block';
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const n = new Notification(title, { body, tag: c.id, requireInteraction: true });
+    n.onclick = () => { window.focus(); document.getElementById('indexCalls').scrollIntoView({ behavior: 'smooth' }); n.close(); };
+  }
+}
+
+function readyCardHtml(c) {
+  const side = c.direction === 'long' ? 'BUY CE' : 'BUY PE';
+  const reasons = (c.reasons || []).map(r => `<li>${esc(r)}</li>`).join('');
+  const dps = (c.data_points || []).map(d => `<tr><td>${esc(d.item)}</td><td>${esc(d.value)}</td></tr>`).join('');
+  return `<div class="ready-card ${c.direction === 'short' ? 'short' : ''}">
+    <h3>${esc(side)} · ${esc(c.option)}</h3>
+    <div class="note" style="margin:0">Generated ${esc(c.generated_at)} IST · ${esc(c.trend)} trend · ${esc(c.pattern)}${c.expiry_today ? ' · ⚠ expiry today' : ''}</div>
+    <div class="levels">
+      <span>Index entry ${esc(c.entry)}</span>
+      <span style="color:var(--bad)">Stop loss ${esc(c.stop_loss)} (−${esc(c.risk_points)})</span>
+      <span style="color:var(--ok)">Target ${esc(c.target)} (+${esc(c.reward_points)})</span>
+      <span>R:R ${esc(c.rr)}</span>
+      <span>Premium ≈ −${esc(c.premium_sl_points)} / +${esc(c.premium_target_points)}</span>
+    </div>
+    <strong>Why this call</strong>
+    <ul>${reasons}</ul>
+    <details><summary>Data points</summary>
+      <table class="mini"><tbody>${dps}</tbody></table>
+    </details>
+  </div>`;
+}
+
+function marketRowHtml(x) {
+  const checks = (x.checks || []).map(c =>
+    `<tr><td class="${c.ok ? 'chk-ok' : 'chk-no'}">${c.ok ? '✔' : '✘'}</td><td>${esc(c.check)}</td><td>${esc(c.detail)}</td></tr>`).join('');
+  const levels = (x.levels || []).map(l => `${esc(l.name)} ${esc(l.price)}`).join(' · ');
+  const statusCls = x.status === 'READY' ? 'chk-ok' : (x.status === 'ERROR' ? 'chk-no' : '');
+  return `<details style="margin:6px 0" ${x.status === 'READY' ? 'open' : ''}>
+    <summary>
+      ${esc(x.label)} · LTP ${esc(x.ltp ?? '—')} (${esc(x.change_pct ?? '—')}%) ·
+      <span class="trend-${esc(x.trend || '')}">${esc((x.trend || '—').toUpperCase())}</span> ${esc(x.trend_score || '')} ·
+      S ${esc(x.support ? x.support.price : '—')} / R ${esc(x.resistance ? x.resistance.price : '—')} ·
+      <span class="${statusCls}">${esc(x.status)}</span> ${x.total ? `(${esc(x.passed)}/${esc(x.total)} checks)` : ''}
+    </summary>
+    ${x.message ? `<p class="note">${esc(x.message)}</p>` : ''}
+    ${x.looking_for ? `<p class="note">Looking for: ${esc(x.looking_for)} · last bar ${esc(x.last_bar)} · ATR ${esc(x.atr)}</p>` : ''}
+    ${checks ? `<table class="mini"><tbody>${checks}</tbody></table>` : ''}
+    ${(x.reasons || []).length ? `<p class="note">${(x.reasons || []).map(esc).join('<br/>')}</p>` : ''}
+    ${levels ? `<p class="note"><strong>Levels:</strong> ${levels}</p>` : ''}
+  </details>`;
+}
+
+async function scanIndexCalls() {
+  btnScanIdx.disabled = true;
+  idxStatus.textContent = 'Scanning Nifty, Bank Nifty, Sensex…';
+  try {
+    const q = idxAsOf.value.trim() ? '?as_of=' + encodeURIComponent(idxAsOf.value.trim()) : '';
+    const r = await api('/api/index-calls' + q);
+    idxStatus.textContent = `As of ${r.as_of}${r.replay ? ' (replay)' : ''} · rules ${r.rules.rr}, window ${r.rules.window}, stop ${r.rules.stop}. ${r.disclaimer}`;
+    const readyBox = document.getElementById('readyBox');
+    if ((r.ready || []).length) {
+      readyBox.innerHTML = r.ready.map(readyCardHtml).join('');
+      if (!r.replay) {
+        const seen = notifiedSet();
+        r.ready.forEach(c => { if (!seen.has(c.id)) { popupCall(c); markNotified(c.id); } });
+      }
+    } else {
+      const best = (r.indices || []).filter(x => x.total).sort((a, b) => b.passed - a.passed)[0];
+      readyBox.innerHTML = `<div class="ready-empty">No call meets every rule right now.${
+        best ? ` Closest: ${esc(best.label)} (${esc(best.passed)}/${esc(best.total)}) — missing: ${esc((best.missing || []).join(', '))}.` : ''}</div>`;
+    }
+    document.getElementById('marketBox').innerHTML = (r.indices || []).map(marketRowHtml).join('');
+  } catch (e) {
+    idxStatus.textContent = 'Scan failed: ' + (e.message || e);
+  } finally {
+    btnScanIdx.disabled = false;
+  }
+}
+btnScanIdx.onclick = scanIndexCalls;
+
+let autoTimer = null;
+function scheduleAuto() {
+  clearTimeout(autoTimer);
+  if (!autoScan.checked) return;
+  const now = new Date();
+  const ms = (5 - (now.getMinutes() % 5)) * 60000 - now.getSeconds() * 1000 - now.getMilliseconds() + 20000;
+  autoTimer = setTimeout(async () => { await scanIndexCalls(); scheduleAuto(); }, ms);
+}
+autoScan.onchange = () => {
+  localStorage.setItem('idxAutoScan', autoScan.checked ? '1' : '0');
+  if (autoScan.checked) scanIndexCalls();
+  scheduleAuto();
+};
+autoScan.checked = localStorage.getItem('idxAutoScan') === '1';
+scheduleAuto();
+
+btnIdxBacktest.onclick = async () => {
+  btnIdxBacktest.disabled = true;
+  const old = btnIdxBacktest.textContent;
+  btnIdxBacktest.textContent = 'Backtesting…';
+  try {
+    const b = await api('/api/index-calls/backtest?sessions=55');
+    const s = b.summary || {};
+    renderView({
+      title: 'Index calls backtest',
+      summary: `${s.calls} calls · target ${s.target_hit} · stop ${s.stop_hit} · time exit ${s.time_exit} · win ${s.win_rate ?? '—'}% (break-even ${s.breakeven_win_rate}%) · avg ${s.avg_R ?? '—'}R · total ${s.total_R}R. ${b.note}`,
+      columns: ['date', 'time', 'index', 'trend', 'pattern', 'option', 'entry', 'stop_loss', 'target', 'result', 'R', 'exit_time'],
+      rows: b.trades || [],
+      empty: 'No calls in the window',
+    });
+    document.getElementById('resultBox').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    renderView({ title: 'Backtest error', text: String(e.message || e), rows: [], columns: [] });
+  } finally {
+    btnIdxBacktest.disabled = false;
+    btnIdxBacktest.textContent = old;
+  }
+};
+scanIndexCalls();
 </script>
 </body>
 </html>

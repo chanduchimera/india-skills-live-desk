@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import index_signals
 import kite_client
 import upstox_client
 from formatters import (
@@ -371,6 +372,16 @@ def skill_exit(body: ExitIn, request: Request) -> dict[str, Any]:
     ]
     result = run_skill(SKILLS["exit"], args)
     return {"ok": result.get("ok"), "result": result, "view": exit_view(result)}
+
+
+@app.get("/api/index-calls")
+def index_calls(as_of: str | None = None) -> dict[str, Any]:
+    return index_signals.generate(as_of)
+
+
+@app.get("/api/index-calls/backtest")
+def index_calls_backtest(sessions: int = 20) -> dict[str, Any]:
+    return index_signals.backtest(sessions)
 
 
 @app.post("/api/skills/timemachine")
