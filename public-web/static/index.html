@@ -173,8 +173,9 @@ table.mini td, table.mini th { font-size: .82rem; padding: 4px 8px; }
       <button class="ghost" id="btnIdxBacktest">Backtest rules (55 days)</button>
     </div>
     <p class="note" id="idxStatus">
-      Strategy: read today's trend → nearest support / resistance → reversal candlestick inside the reversal zone →
-      confirmation candle → strict stop beyond the pattern → target exactly 1:3. A call appears below only when every check passes.
+      Strategy: read today's trend → nearest support / resistance → strong reversal candlestick inside the reversal zone →
+      stop beyond the pattern (at least 1 ATR) → target exactly 1:3 → SL to entry at +1R, lock +1R at +2R. No calls 12:00–13:00.
+      A call appears below only when every check passes.
     </p>
 
     <h3 style="margin:14px 0 4px">Ready to trade</h3>
@@ -553,7 +554,7 @@ updateNotifyBtn();
 
 function popupCall(c) {
   const title = `READY: ${c.option} (${c.direction === 'long' ? 'BUY CE' : 'BUY PE'})`;
-  const body = `Index entry ${c.entry} | SL ${c.stop_loss} | Target ${c.target} (1:3)\n${c.pattern} · ${c.trend} trend`;
+  const body = `Entry ${c.entry} | SL ${c.stop_loss} (${c.sl_points} pts) | Target ${c.target} (${c.target_points} pts)\n${c.pattern} · ${c.trend} trend · 1:3`;
   const banner = document.getElementById('callBanner');
   banner.textContent = '🔔 ' + title + ' — ' + body.replace('\n', ' · ');
   banner.style.display = 'block';
@@ -572,11 +573,14 @@ function readyCardHtml(c) {
     <div class="note" style="margin:0">Generated ${esc(c.generated_at)} IST · ${esc(c.trend)} trend · ${esc(c.pattern)}${c.expiry_today ? ' · ⚠ expiry today' : ''}</div>
     <div class="levels">
       <span>Index entry ${esc(c.entry)}</span>
-      <span style="color:var(--bad)">Stop loss ${esc(c.stop_loss)} (−${esc(c.risk_points)})</span>
-      <span style="color:var(--ok)">Target ${esc(c.target)} (+${esc(c.reward_points)})</span>
+      <span style="color:var(--bad)">SL ${esc(c.stop_loss)} · ${esc(c.sl_points)} pts</span>
+      <span style="color:var(--ok)">Target ${esc(c.target)} · ${esc(c.target_points)} pts</span>
       <span>R:R ${esc(c.rr)}</span>
-      <span>Premium ≈ −${esc(c.premium_sl_points)} / +${esc(c.premium_target_points)}</span>
+      <span>Premium ≈ SL −${esc(c.premium_sl_points)} / Target +${esc(c.premium_target_points)} pts</span>
     </div>
+    ${c.breakeven_trigger != null ? `<div class="note" style="margin:0 0 6px"><strong>Manage:</strong>
+      at ${esc(c.breakeven_trigger)} (+1R) move SL to entry ${esc(c.entry)} ·
+      at ${esc(c.trail_trigger)} (+2R) move SL to ${esc(c.trail_stop)} (locks +1R)</div>` : ''}
     <strong>Why this call</strong>
     <ul>${reasons}</ul>
     <details><summary>Data points</summary>
@@ -656,10 +660,13 @@ btnIdxBacktest.onclick = async () => {
   try {
     const b = await api('/api/index-calls/backtest?sessions=55');
     const s = b.summary || {};
+    const pts = Object.entries(b.points || {}).map(([k, p]) =>
+      `${k}: SL ~${p.avg_sl_points} pts (${p.min_sl_points}-${p.max_sl_points}), target ~${p.avg_target_points} pts`).join(' · ');
     renderView({
       title: 'Index calls backtest',
-      summary: `${s.calls} calls · target ${s.target_hit} · stop ${s.stop_hit} · time exit ${s.time_exit} · win ${s.win_rate ?? '—'}% (break-even ${s.breakeven_win_rate}%) · avg ${s.avg_R ?? '—'}R · total ${s.total_R}R. ${b.note}`,
-      columns: ['date', 'time', 'index', 'trend', 'pattern', 'option', 'entry', 'stop_loss', 'target', 'result', 'R', 'exit_time'],
+      summary: `${s.calls} calls · target ${s.target_hit} · stop ${s.stop_hit} · breakeven ${s.breakeven_exit} · locked +1R ${s.trail_exit} · time exit ${s.time_exit} · ` +
+        `target hit ${s.win_rate ?? '—'}% · not lost ${s.not_lost_rate ?? '—'}% · in profit ${s.profitable_rate ?? '—'}% · avg ${s.avg_R ?? '—'}R · total ${s.total_R}R. ${pts}. ${b.note}`,
+      columns: ['date', 'time', 'index', 'trend', 'pattern', 'option', 'entry', 'stop_loss', 'sl_points', 'target', 'target_points', 'result', 'R', 'exit_time'],
       rows: b.trades || [],
       empty: 'No calls in the window',
     });

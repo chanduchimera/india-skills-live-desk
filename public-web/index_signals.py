@@ -31,10 +31,16 @@ SESSION_CLOSE = dtime(15, 30)
 FIRST_ENTRY = dtime(9, 30)
 LAST_ENTRY = dtime(14, 30)
 OPTION_DELTA = 0.5
-MAX_RISK_ATR = 2.0
-MIN_RISK_ATR = 0.5
+MAX_RISK_ATR = 2.5
+MIN_RISK_ATR = 0.0
 MIN_ROOM_R = 1.0
-CONFIRM = True  # wait for the next candle to close beyond the pattern before calling
+CONFIRM = False  # wait for the next candle to close beyond the pattern before calling
+MIN_STOP_ATR = 1.0  # stops tighter than 1 ATR were mostly hit by 5-minute noise
+BREAKEVEN_AT_R = 1.0  # move the stop to entry once price has gone this many R in favour (0 = off)
+TRAIL_AT_R = 2.0  # once this many R in favour, lock in +1R (0 = off)
+SKIP_LUNCH = True  # no new calls 12:00-13:00
+BLOCKED_PATTERNS: set[str] = {"Tweezer bottom", "Tweezer top", "Hammer", "Shooting star"}
+LUNCH = (dtime(12, 0), dtime(13, 0))
 
 _CACHE: dict[str, tuple[float, list["Bar"]]] = {}
 _CACHE_TTL = 60.0
@@ -314,13 +320,15 @@ def _build_call(name: str, cfg: dict[str, Any], direction: str, pat: dict[str, A
                 level: dict[str, Any], opposite: dict[str, Any] | None,
                 entry: float, a: float, buf: float, day: date) -> dict[str, Any]:
     if direction == "long":
-        sl = min(pat["low"], level["price"]) - 0.1 * a
+        struct_sl = min(pat["low"], level["price"]) - 0.1 * a
+        sl = min(struct_sl, entry - MIN_STOP_ATR * a)
         risk = entry - sl
         target = entry + RR * risk
         room = (opposite["price"] - entry) if opposite else None
         opt = "CE"
     else:
-        sl = max(pat["high"], level["price"]) + 0.1 * a
+        struct_sl = max(pat["high"], level["price"]) + 0.1 * a
+        sl = max(struct_sl, entry + MIN_STOP_ATR * a)
         risk = sl - entry
         target = entry - RR * risk
         room = (entry - opposite["price"]) if opposite else None
@@ -330,7 +338,15 @@ def _build_call(name: str, cfg: dict[str, Any], direction: str, pat: dict[str, A
     kind, wd = cfg["expiry"]
     exp = _expiry(kind, wd, day)
     prem_risk = OPTION_DELTA * risk
+    sign = 1 if direction == "long" else -1
     return {
+        "stop_widened": abs(sl - struct_sl) > 0.05 * risk,
+        "structure_stop": r2(struct_sl),
+        "sl_points": r2(risk),
+        "target_points": r2(RR * risk),
+        "breakeven_trigger": r2(entry + sign * BREAKEVEN_AT_R * risk) if BREAKEVEN_AT_R else None,
+        "trail_trigger": r2(entry + sign * TRAIL_AT_R * risk) if TRAIL_AT_R else None,
+        "trail_stop": r2(entry + sign * risk) if TRAIL_AT_R else None,
         "index": name,
         "direction": direction,
         "option": f"{name} {exp:%d-%b-%Y} {strike} {opt}",
@@ -409,6 +425,8 @@ def analyse(name: str, bars: list[Bar], now: datetime) -> dict[str, Any]:
     for direction in allowed:
         if direction == "long":
             pat = _bullish_pattern(pat_bars, a)
+            if pat and pat["name"] in BLOCKED_PATTERNS:
+                pat = None
             if pat and CONFIRM:
                 pb = pat["bars"][-1]
                 pat["confirmed"] = last.green and last.c > pb.h
@@ -429,6 +447,8 @@ def analyse(name: str, bars: list[Bar], now: datetime) -> dict[str, Any]:
                            key=lambda lv: lv["price"], default=None)
         else:
             pat = _bearish_pattern(pat_bars, a)
+            if pat and pat["name"] in BLOCKED_PATTERNS:
+                pat = None
             if pat and CONFIRM:
                 pb = pat["bars"][-1]
                 pat["confirmed"] = last.red and last.c < pb.l
@@ -484,21 +504,26 @@ def analyse(name: str, bars: list[Bar], now: datetime) -> dict[str, Any]:
     if pat and zone_lvl:
         call = _build_call(name, cfg, direction, pat, zone_lvl, opposite, last.c, a, buf, day)
         risk_ok = MIN_RISK_ATR * a <= call["risk_points"] <= MAX_RISK_ATR * a
-        check("Strict stop loss is tight enough", risk_ok,
-              f"Risk {call['risk_points']:.2f} pts = {call['risk_atr']} ATR (allowed {MIN_RISK_ATR} to {MAX_RISK_ATR} ATR)")
+        check("Stop loss width OK", risk_ok,
+              f"SL {call['sl_points']:.2f} pts = {call['risk_atr']} ATR "
+              f"(floor {MIN_STOP_ATR} ATR so noise can't hit it, max {MAX_RISK_ATR} ATR)")
         room_ok = call["room_r"] is None or call["room_r"] >= MIN_ROOM_R
         opp_name = opposite["name"] if opposite else "none"
         check("Room to the next opposite level", room_ok,
               f"{opp_name} is {call['room_r']}R away (need {MIN_ROOM_R}R+)" if call["room_r"] is not None
               else "No opposite level in the way")
     else:
-        check("Strict stop loss is tight enough", False, "Needs a pattern and a zone first")
+        check("Stop loss width OK", False, "Needs a pattern and a zone first")
         check("Room to the next opposite level", False, "Needs a pattern and a zone first")
 
     t = now.time()
     time_ok = out["live_session"] and FIRST_ENTRY <= t <= LAST_ENTRY
     check("Inside trading window", time_ok,
           f"New calls only {FIRST_ENTRY:%H:%M} to {LAST_ENTRY:%H:%M} IST on a live session (now {now:%H:%M})")
+    if SKIP_LUNCH:
+        in_lunch = LUNCH[0] <= t < LUNCH[1]
+        check("Not lunch-hour chop", not in_lunch,
+              f"No new calls {LUNCH[0]:%H:%M}-{LUNCH[1]:%H:%M}: most calls in this hour hit the stop in the backtest")
 
     out["checks"] = checks
     out["passed"] = sum(1 for c in checks if c["ok"])
@@ -514,10 +539,18 @@ def analyse(name: str, bars: list[Bar], now: datetime) -> dict[str, Any]:
             f"Reversal zone at {zone_txt}.",
             f"{pat['name']}: {pat['why']}",
             *( [pat["confirm_txt"] + "."] if pat.get("confirm_txt") else [] ),
-            f"Strict stop {call['stop_loss']:.2f} sits beyond the pattern {'low' if direction == 'long' else 'high'} "
-            f"and the level, plus a 0.1 ATR buffer.",
-            f"Target {call['target']:.2f} is exactly 3x the risk ({call['risk_points']:.2f} pts) from entry {call['entry']:.2f}.",
+            (f"Stop loss {call['stop_loss']:.2f} = {call['sl_points']:.2f} pts. The pattern/level stop "
+             f"{call['structure_stop']:.2f} was closer than {MIN_STOP_ATR:g} ATR ({a:.2f} pts), so it was widened: "
+             f"in the backtest most stops under 1 ATR were hit by normal 5-minute noise."
+             if call["stop_widened"] else
+             f"Stop loss {call['stop_loss']:.2f} = {call['sl_points']:.2f} pts, beyond the pattern "
+             f"{'low' if direction == 'long' else 'high'} and the level plus a 0.1 ATR buffer."),
+            f"Target {call['target']:.2f} = {call['target_points']:.2f} pts, exactly 3x the stop loss points.",
         ]
+        if call["breakeven_trigger"] is not None:
+            reasons.append(f"Manage: when index reaches {call['breakeven_trigger']:.2f} (+1R), move SL to entry "
+                           f"{call['entry']:.2f}; at {call['trail_trigger']:.2f} (+2R) move SL to "
+                           f"{call['trail_stop']:.2f} to lock +1R.")
         if opposite:
             reasons.append(f"Next {'resistance' if direction == 'long' else 'support'}: {opposite['name']} "
                            f"{opposite['price']:.2f} ({call['room_r']}R away); book partial there if price stalls.")
@@ -554,15 +587,25 @@ COOLDOWN_MIN = 30
 def _outcome(call: dict[str, Any], after: list[Bar]) -> dict[str, Any]:
     long = call["direction"] == "long"
     entry, sl, tgt, risk = call["entry"], call["stop_loss"], call["target"], call["risk_points"]
+    stage = "stop"
     for x in after:
         if x.t.time() >= EXIT_BY:
             break
         hit_sl = x.l <= sl if long else x.h >= sl
         hit_tg = x.h >= tgt if long else x.l <= tgt
         if hit_sl:  # a bar touching both counts as the stop
-            return {"result": "stop", "R": -1.0, "exit_time": f"{x.t:%H:%M}", "exit": sl}
+            r = round(((sl - entry) if long else (entry - sl)) / risk, 2)
+            return {"result": stage, "R": r, "exit_time": f"{x.t:%H:%M}", "exit": round(sl, 2)}
         if hit_tg:
             return {"result": "target", "R": RR, "exit_time": f"{x.t:%H:%M}", "exit": tgt}
+        # manage the stop only after this bar is done, never inside it
+        best = ((x.h - entry) if long else (entry - x.l)) / risk
+        if TRAIL_AT_R and best >= TRAIL_AT_R and stage != "trail +1R":
+            sl = entry + risk if long else entry - risk
+            stage = "trail +1R"
+        elif BREAKEVEN_AT_R and best >= BREAKEVEN_AT_R and stage == "stop":
+            sl = entry
+            stage = "breakeven"
     last = [x for x in after if x.t.time() < EXIT_BY]
     if not last:
         return {"result": "open", "R": 0.0, "exit_time": None, "exit": None}
@@ -609,13 +652,27 @@ def backtest(sessions: int = 20) -> dict[str, Any]:
                     "date": d.isoformat(), "time": call["generated_at"], "index": name,
                     "option": call["option"], "trend": call["trend"], "pattern": call["pattern"],
                     "entry": call["entry"], "stop_loss": call["stop_loss"], "target": call["target"],
+                    "sl_points": call["sl_points"], "target_points": call["target_points"],
                     **_outcome(call, after),
                 })
                 last_call = now
     trades.sort(key=lambda t: (t["date"], t["time"], t["index"]))
+    points: dict[str, dict[str, float]] = {}
+    for name in INDICES:
+        mine = [t for t in trades if t["index"] == name]
+        if mine:
+            points[name] = {
+                "calls": len(mine),
+                "avg_sl_points": round(sum(t["sl_points"] for t in mine) / len(mine), 1),
+                "avg_target_points": round(sum(t["target_points"] for t in mine) / len(mine), 1),
+                "min_sl_points": round(min(t["sl_points"] for t in mine), 1),
+                "max_sl_points": round(max(t["sl_points"] for t in mine), 1),
+            }
     n = len(trades)
     wins = sum(1 for t in trades if t["result"] == "target")
     losses = sum(1 for t in trades if t["result"] == "stop")
+    be = sum(1 for t in trades if t["result"] == "breakeven")
+    trail = sum(1 for t in trades if t["result"] == "trail +1R")
     total_r = round(sum(t["R"] for t in trades), 2)
     return {
         "ok": True,
@@ -623,15 +680,20 @@ def backtest(sessions: int = 20) -> dict[str, Any]:
         "trades": trades,
         "summary": {
             "calls": n, "target_hit": wins, "stop_hit": losses,
-            "time_exit": n - wins - losses,
+            "breakeven_exit": be, "trail_exit": trail,
+            "time_exit": n - wins - losses - be - trail,
             "win_rate": round(wins / n * 100, 1) if n else None,
+            "not_lost_rate": round((n - losses) / n * 100, 1) if n else None,
+            "profitable_rate": round(sum(1 for t in trades if t["R"] > 0) / n * 100, 1) if n else None,
             "total_R": total_r,
             "avg_R": round(total_r / n, 2) if n else None,
             "breakeven_win_rate": round(100 / (1 + RR), 1),
         },
+        "points": points,
         "errors": errors,
         "note": f"Index points, before option premium decay and charges. Exit by {EXIT_BY:%H:%M}. "
-                f"A bar touching both stop and target counts as stop. {COOLDOWN_MIN}-min cooldown per index.",
+                f"A bar touching both stop and target counts as stop. SL moves to entry at "
+                f"+{BREAKEVEN_AT_R:g}R and locks +1R at +{TRAIL_AT_R:g}R. {COOLDOWN_MIN}-min cooldown per index.",
     }
 
 
@@ -661,7 +723,8 @@ def generate(as_of: str | None = None) -> dict[str, Any]:
         "rules": {
             "rr": f"1:{RR:g}",
             "window": f"{FIRST_ENTRY:%H:%M}-{LAST_ENTRY:%H:%M} IST",
-            "stop": f"beyond pattern + level, risk {MIN_RISK_ATR}-{MAX_RISK_ATR} ATR",
+            "stop": f"beyond pattern + level, at least {MIN_STOP_ATR:g} ATR, max {MAX_RISK_ATR:g} ATR; "
+                    f"SL to entry at +{BREAKEVEN_AT_R:g}R, lock +1R at +{TRAIL_AT_R:g}R; no calls 12:00-13:00",
         },
         "indices": results,
         "ready": ready,
