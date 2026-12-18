@@ -170,7 +170,8 @@ def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = Non
             expiry = todays[0]
             chain = sorted((c for c in all_c if c["expiry"] == expiry), key=lambda c: c["strike"])
         elif now.date() < datetime.now(IST).date():
-            lot = all_c[0]["lot"] if all_c else 1
+            lots = [c["lot"] for c in all_c]
+            lot = max(set(lots), key=lots.count) if lots else 1
             chain = _synthetic_chain(name, typ, S, now, lot)
             expiry, synthetic = chain[0]["expiry"], True
         else:
