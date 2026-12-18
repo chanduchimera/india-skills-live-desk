@@ -1,0 +1,58 @@
+name: paper-trader
+
+# Books every strategy call as a paper trade and keeps the daily journal on the paper-data branch.
+# Runs every 5 min, Mon-Fri 08:30-16:25 IST (the script itself only trades 09:15-15:20 and closes by 15:35).
+on:
+  schedule:
+    - cron: "*/5 3-10 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/paper.yml"
+      - "public-web/paper.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-trader
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check out the journal branch
+        run: |
+          git config --global user.name "paper-trader-bot"
+          git config --global user.email "paper-trader-bot@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin paper-data >/dev/null; then
+            git fetch --depth 1 origin paper-data
+            git worktree add pd FETCH_HEAD
+            (cd pd && git checkout -B paper-data)
+          else
+            git worktree add --detach pd
+            (cd pd && git checkout --orphan paper-data && git rm -rf --quiet . && git clean -fdq)
+          fi
+
+      - name: Run paper trader
+        run: python public-web/paper.py --journal pd/journal.json
+
+      - name: Save journal
+        run: |
+          cd pd
+          git add journal.json
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -q -m "paper journal $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push -q origin paper-data
+          fi

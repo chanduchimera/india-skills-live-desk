@@ -255,7 +255,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
   <nav class="nav" id="mainNav">
     <button data-view="viewIndex" class="active">Index option calls</button>
     <button data-view="viewExpiry" class="risk">⚡ Expiry-day risk trades</button>
-    <button data-view="viewJournal">My trades</button>
+    <button data-view="viewJournal">Paper journal</button>
     <button data-view="viewSkills">Skills toolkit</button>
   </nav>
 
@@ -349,15 +349,21 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
   <section class="card" id="journalCard">
     <div class="card-head">
       <div>
-        <h2>My trades</h2>
-        <div class="sub">Every live call is saved here (in this browser) and tracked: stage, R, premium and P&amp;L per your size.</div>
+        <h2>Paper trading journal</h2>
+        <div class="sub">Every call from both strategies is bought automatically as a 1-lot paper trade, managed by the rules (SL to entry at +1R, lock +1R at +2R, exit 15:15) and saved day by day. Runs on the server every 5 minutes in market hours, even when this page is closed. No real orders.</div>
       </div>
       <div class="toolbar">
-        <button id="btnTrack">Refresh tracker</button>
+        <button id="btnTrack">Refresh</button>
         <label class="switch"><input type="checkbox" id="trackAuto" /> Auto every 1 min</label>
-        <button class="ghost" id="btnJournalClear">Clear history</button>
       </div>
     </div>
+    <div class="status" id="trackStatus"><span class="dot"></span> Loading journal…</div>
+    <div class="stats" id="journalStats" style="margin-top:12px"></div>
+    <h3>Daily history</h3>
+    <div class="table-wrap" id="dayTable" style="max-height:340px"></div>
+    <h3 id="tradesTitle">Trades</h3>
+    <div class="table-wrap" id="journalTable"></div>
+    <details class="fold" style="margin-top:8px"><summary>Runner log</summary><div id="runLog" class="note"></div></details>
     <h3>Position sizing</h3>
     <div class="row">
       <label>Trading capital (₹) <input id="szCapital" type="number" min="0" step="1000" placeholder="100000" /></label>
@@ -366,9 +372,6 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
       <button class="secondary" id="btnSizeSave">Save</button>
     </div>
     <p class="note" id="sizeNote">Lots per call = (capital × risk %) ÷ premium risk per lot. Grade B and expiry risk trades use half size. When today's losses reach the daily max, new calls show 0 lots.</p>
-    <div class="status" id="trackStatus"><span class="dot"></span> No tracked calls yet.</div>
-    <div class="stats" id="journalStats" style="margin-top:12px"></div>
-    <div class="table-wrap" id="journalTable"></div>
   </section>
   </div>
 
@@ -1047,21 +1050,19 @@ function contextTableHtml(c) {
 }
 
 // ---------------- Position sizing + journal + live tracker
-const JOURNAL_KEY = 'tradeJournal', SIZE_KEY = 'sizing';
+const SIZE_KEY = 'sizing';
 function sizing() {
   try { return JSON.parse(localStorage.getItem(SIZE_KEY) || '{}'); } catch { return {}; }
 }
-function journal() {
-  try { return JSON.parse(localStorage.getItem(JOURNAL_KEY) || '[]'); } catch { return []; }
-}
-function saveJournal(j) { localStorage.setItem(JOURNAL_KEY, JSON.stringify(j.slice(-300))); }
 function todayStr() {
   const d = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000);
   return d.toISOString().slice(0, 10);
 }
+let paperData = null, paperDay = null;
 function todayLoss() {
-  return journal().filter(e => (e.time || '').startsWith(todayStr()) && e.track && e.track.pnl_per_lot != null)
-    .reduce((a, e) => a + Math.min(0, e.track.pnl_per_lot * (e.lots || 1)), 0);
+  const lots = 1;
+  return ((paperData && paperData.trades) || []).filter(t => t.date === todayStr() && t.pnl != null)
+    .reduce((a, t) => a + Math.min(0, t.pnl * lots), 0);
 }
 function lotsFor(c) {
   const s = sizing(), o = c.option_plan || {};
@@ -1077,105 +1078,99 @@ function lotsFor(c) {
 }
 function sizeLineHtml(c) {
   const z = lotsFor(c);
-  if (!z) return `<div class="size-line">Set your capital and risk % in <a href="#" onclick="showView('viewJournal');return false">My trades</a> to see how many lots to buy.</div>`;
+  if (!z) return `<div class="size-line">Set your capital and risk % in <a href="#" onclick="showView('viewJournal');return false">Paper journal</a> to see how many lots to buy.</div>`;
   if (!z.lots) return `<div class="size-line" style="border-color:rgba(244,63,94,.4)">Size: <b>0 lots</b> — ${esc(z.why)}</div>`;
   return `<div class="size-line">Your size: <b>${z.lots} lot${z.lots > 1 ? 's' : ''}</b> (${z.qty} qty)${z.half ? ' · half size for this grade' : ''} · risk <b>₹${z.risk.toLocaleString('en-IN')}</b> · reward <b>₹${z.reward.toLocaleString('en-IN')}</b></div>`;
 }
-function journalAdd(c, engine) {
-  const j = journal();
-  if (j.some(e => e.id === c.id)) return;
-  const o = c.option_plan || {};
-  const z = lotsFor(c);
-  j.push({ id: c.id, engine, index: c.index, direction: c.direction, entry: c.entry, stop_loss: c.stop_loss,
-    target: c.target, risk_points: c.risk_points, time: c.signal_time, label: c.option, grade: c.grade,
-    setup: c.pattern || c.setup, lots: z && z.lots ? z.lots : 1,
-    option: o.ok ? { instrument_key: o.instrument_key, strike: o.strike, type: o.type, expiry_dt: o.expiry_dt,
-      iv_pct: o.iv_pct, premium_entry: o.premium_entry, premium_sl: o.premium_sl, premium_target: o.premium_target, lot_size: o.lot_size } : null,
-    track: { status: 'open', stage: 'initial stop', R: 0 } });
-  saveJournal(j);
-  renderJournal();
-  if (j.some(e => e.track && e.track.status === 'open')) trackAutoKick();
-}
+// Live calls are booked by the server-side paper trader; nothing to store in the browser.
+function journalAdd() {}
+function rupee(v) { return v == null ? '—' : (v < 0 ? '−₹' : '₹') + Math.abs(Math.round(v)).toLocaleString('en-IN'); }
 function stageCls(t) {
-  if (!t) return '';
   if (t.stage === 'target' || (t.R || 0) > 0.2) return 'up';
   if (t.stage === 'stop' || (t.R || 0) < -0.2) return 'down';
   return '';
 }
 function renderJournal() {
-  const j = journal().slice().reverse();
-  const closed = j.filter(e => e.track && e.track.status === 'closed');
-  const wins = closed.filter(e => e.track.R > 0.05).length;
-  const totR = closed.reduce((a, e) => a + (e.track.R || 0), 0);
-  const pnl = j.reduce((a, e) => a + ((e.track && e.track.pnl_per_lot) || 0) * (e.lots || 1), 0);
-  const today = j.filter(e => (e.time || '').startsWith(todayStr()));
-  const todayPnl = today.reduce((a, e) => a + ((e.track && e.track.pnl_per_lot) || 0) * (e.lots || 1), 0);
+  const d = paperData;
+  if (!d || !d.ok) return;
+  const s = d.stats || {}, sl = d.stats_live || {};
+  const today = (d.days || []).find(x => x.date === todayStr());
   document.getElementById('journalStats').innerHTML = [
-    tile('Calls tracked', j.length, `${j.length - closed.length} open`),
-    tile('Win rate', closed.length ? Math.round(wins / closed.length * 100) + '%' : '—', `${wins}/${closed.length} closed in profit`, 'tg'),
-    tile('Avg R', closed.length ? (totR / closed.length).toFixed(2) + 'R' : '—', `total ${totR.toFixed(1)}R`, 'hl'),
-    tile('Today P&L', '₹' + Math.round(todayPnl).toLocaleString('en-IN'), `${today.length} calls today`, todayPnl >= 0 ? 'tg' : 'sl'),
-    tile('All-time P&L', '₹' + Math.round(pnl).toLocaleString('en-IN'), 'paper, at your lots', pnl >= 0 ? 'tg' : 'sl'),
+    tile('Paper trades', s.trades ?? 0, `${s.open ?? 0} open · ${sl.trades ?? 0} booked live`),
+    tile('Closed in profit', s.win_rate != null ? s.win_rate + '%' : '—', `target hit ${s.target_rate ?? '—'}%`, 'tg'),
+    tile('Avg per trade', s.avg_R != null ? s.avg_R + 'R' : '—', `total ${s.total_R ?? 0}R`, 'hl'),
+    tile('Index calls', s.index && s.index.avg_R != null ? s.index.avg_R + 'R' : '—', `${s.index ? s.index.closed : 0} trades · ${s.index && s.index.win_rate != null ? s.index.win_rate + '% won' : ''}`),
+    tile('Expiry risk trades', s.expiry && s.expiry.avg_R != null ? s.expiry.avg_R + 'R' : '—', `${s.expiry ? s.expiry.closed : 0} trades · ${s.expiry && s.expiry.win_rate != null ? s.expiry.win_rate + '% won' : ''}`),
+    tile('Today', today ? rupee(today.pnl) : '₹0', today ? `${today.calls} calls · ${today.R}R` : 'no calls yet', today && today.pnl < 0 ? 'sl' : 'tg'),
+    tile('Total P&L (1 lot each)', rupee(s.pnl), 'paper', (s.pnl || 0) >= 0 ? 'tg' : 'sl'),
   ].join('');
-  if (!j.length) { document.getElementById('journalTable').innerHTML = '<div class="ready-empty">No calls yet. Live READY calls from both tabs are added automatically.</div>'; return; }
-  document.getElementById('journalTable').innerHTML = `<table><thead><tr><th>Time</th><th>Call</th><th>Grade</th><th>Index entry / SL / target</th><th>Premium buy</th><th>Status</th><th>Stage</th><th>R</th><th>Premium now</th><th>Lots</th><th>P&amp;L</th></tr></thead><tbody>${
-    j.map(e => {
-      const t = e.track || {}, o = e.option || {};
-      const p = t.pnl_per_lot != null ? Math.round(t.pnl_per_lot * (e.lots || 1)) : null;
-      return `<tr><td>${esc(e.time)}</td><td>${e.direction === 'long' ? '<span class="side ce">CE</span>' : '<span class="side pe">PE</span>'} ${esc(e.label || e.index)}<div class="note" style="margin:2px 0 0">${esc(e.setup || '')}</div></td>
-        <td>${e.grade ? `<span class="grade ${esc(e.grade)}">${esc(e.grade)}</span>` : ''}</td>
-        <td style="font-family:var(--mono)">${esc(e.entry)} / ${esc(e.stop_loss)} / ${esc(e.target)}</td>
-        <td style="font-family:var(--mono)">${esc(o.premium_entry ?? '—')}</td>
-        <td>${statusChip(t.status === 'open' ? 'READY' : (t.status || '').toUpperCase(), (t.status || '—').toUpperCase())}</td>
+  const days = d.days || [];
+  document.getElementById('dayTable').innerHTML = days.length ? `<table><thead><tr><th>Date</th><th>Calls</th><th>Target</th><th>Stop</th><th>In profit</th><th>Open</th><th>R</th><th>P&amp;L (1 lot)</th></tr></thead><tbody>${
+    days.map(x => `<tr data-day="${esc(x.date)}" style="cursor:pointer${paperDay === x.date ? ';background:rgba(59,130,246,.12)' : ''}">
+      <td><b>${esc(x.date)}</b>${x.live ? ' <span class="chip bull">live</span>' : ''}</td><td>${esc(x.calls)}</td><td class="up">${esc(x.targets)}</td>
+      <td class="down">${esc(x.stops)}</td><td>${esc(x.won)}</td><td>${esc(x.open)}</td>
+      <td class="${x.R > 0 ? 'up' : (x.R < 0 ? 'down' : '')}" style="font-family:var(--mono)">${esc(x.R)}</td>
+      <td class="${x.pnl > 0 ? 'up' : (x.pnl < 0 ? 'down' : '')}" style="font-family:var(--mono)">${rupee(x.pnl)}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="ready-empty">No paper trades yet.</div>';
+  document.querySelectorAll('#dayTable tr[data-day]').forEach(tr => {
+    tr.onclick = () => { paperDay = paperDay === tr.dataset.day ? null : tr.dataset.day; renderJournal(); };
+  });
+  const list = (d.trades || []).filter(t => !paperDay || t.date === paperDay).slice(0, paperDay ? 100 : 40);
+  document.getElementById('tradesTitle').textContent = paperDay ? `Trades on ${paperDay}` : 'Latest trades (click a day above to filter)';
+  document.getElementById('journalTable').innerHTML = list.length ? `<table><thead><tr><th>Time</th><th>Call</th><th>Grade</th><th>Index entry / SL / target</th><th>Premium buy</th><th>Status</th><th>Exit</th><th>R</th><th>P&amp;L (1 lot)</th><th>Source</th></tr></thead><tbody>${
+    list.map(t => {
+      const o = t.option || {};
+      const label = o.contract || `${t.index} ${t.side}`;
+      const prem = t.premium_entry != null ? `${t.premium_entry}${t.status === 'open' && t.premium_now != null ? ' → ' + t.premium_now : (t.premium_exit != null ? ' → ' + t.premium_exit : '')}` : '—';
+      return `<tr><td>${esc(t.signal_time)}</td>
+        <td>${t.side === 'CE' ? '<span class="side ce">CE</span>' : '<span class="side pe">PE</span>'} ${esc(label)}<div class="note" style="margin:2px 0 0">${esc(t.engine === 'expiry' ? 'Expiry risk · ' : '')}${esc(t.setup || '')}</div></td>
+        <td>${t.grade ? `<span class="grade ${esc(t.grade)}">${esc(t.grade)}</span>` : ''}</td>
+        <td style="font-family:var(--mono)">${esc(t.entry)} / ${esc(t.stop_loss)} / ${esc(t.target)}</td>
+        <td style="font-family:var(--mono)">${esc(prem)}</td>
+        <td>${t.status === 'open' ? '<span class="chip ready">OPEN</span>' : '<span class="chip">CLOSED</span>'}</td>
         <td class="${stageCls(t)}">${esc(t.stage || '—')}${t.exit_time ? ' @ ' + esc(t.exit_time) : ''}</td>
-        <td class="${stageCls(t)}" style="font-family:var(--mono)">${esc(t.R ?? '—')}</td>
-        <td style="font-family:var(--mono)">${esc(t.premium_now ?? '—')}${t.premium_source === 'live' ? ' <span class="chip bull">live</span>' : ''}</td>
-        <td>${esc(e.lots || 1)}</td>
-        <td class="${p > 0 ? 'up' : (p < 0 ? 'down' : '')}" style="font-family:var(--mono)">${p == null ? '—' : '₹' + p.toLocaleString('en-IN')}</td></tr>`;
-    }).join('')}</tbody></table>`;
+        <td class="${stageCls(t)}" style="font-family:var(--mono)">${esc(t.R)}</td>
+        <td class="${(t.pnl || 0) > 0 ? 'up' : ((t.pnl || 0) < 0 ? 'down' : '')}" style="font-family:var(--mono)" title="${esc(t.pnl_basis || '')}">${rupee(t.pnl)}${t.pnl_basis && t.pnl_basis.startsWith('estimate') ? '*' : ''}</td>
+        <td>${t.source === 'live' ? '<span class="chip bull">LIVE</span>' : '<span class="chip" title="Rebuilt from a replay of that session with the same rules">REPLAY</span>'}</td></tr>`;
+    }).join('')}</tbody></table>` : '<div class="ready-empty">No trades for this day.</div>';
+  document.getElementById('runLog').innerHTML = (d.runs || []).map(r => `<b>${esc(r.at)}</b> · ${(r.log || []).map(esc).join(' · ')}`).join('<br/>')
+    + '<br/><br/>* P&amp;L marked with * is estimated from the index move × option delta (replayed days). LIVE trades use the real option premium at entry and the model price at exit.';
 }
+const PAPER_NOTIFIED = 'paperNotified';
 async function refreshTracker() {
   const st = document.getElementById('trackStatus');
-  const j = journal();
-  const todo = j.filter(e => !e.track || e.track.status !== 'closed' || !e.track.final);
-  if (!todo.length) { setStatus(st, j.length ? 'All tracked calls are closed.' : 'No tracked calls yet.'); renderJournal(); return; }
-  setStatus(st, `Tracking ${todo.length} call(s)…`, 'busy');
+  setStatus(st, 'Loading paper journal…', 'busy');
   try {
-    const r = await api('/api/calls/track', { method: 'POST', body: JSON.stringify({ calls: todo.slice(-40) }) });
-    const by = Object.fromEntries((r.calls || []).map(x => [x.id, x]));
-    const fresh = journal();
-    fresh.forEach(e => {
-      const t = by[e.id];
-      if (!t || t.status === 'error') return;
-      const before = e.track || {};
-      if (before.stage && before.stage !== t.stage && ['target', 'stop', 'breakeven', 'trail +1R', 'time exit'].includes(t.stage)
-          && 'Notification' in window && Notification.permission === 'granted') {
-        new Notification(`${e.label}: ${t.stage.toUpperCase()}`, { body: `Index ${t.index_now} · ${t.R}R · premium ${t.premium_now ?? '—'}`, tag: e.id + t.stage });
-      } else if (before.stage && before.stage !== t.stage && t.status === 'open' && 'Notification' in window && Notification.permission === 'granted') {
-        new Notification(`${e.label}: move SL (${t.stage})`, { body: t.stage === 'breakeven' ? `+1R reached: SL to entry ${e.entry}` : '+2R reached: lock +1R', tag: e.id + t.stage });
-      }
-      e.track = { ...t, final: t.status === 'closed' && !(e.time || '').startsWith(todayStr()) ? true : before.final };
-      if (t.status === 'closed' && t.stage !== 'time exit') e.track.final = true;
-    });
-    saveJournal(fresh);
-    setStatus(st, `Tracker updated ${esc(r.as_of)} · premiums ${fresh.some(e => e.track && e.track.premium_source === 'live') ? 'live' : 'estimated from index + IV'}`);
+    const before = new Map(((paperData && paperData.trades) || []).map(t => [t.key, t]));
+    paperData = await api('/api/paper');
+    if (!paperData.ok) { setStatus(st, esc(paperData.error || 'Journal not available'), 'bad'); return; }
+    const seen = new Set(JSON.parse(localStorage.getItem(PAPER_NOTIFIED) || '[]'));
+    if ('Notification' in window && Notification.permission === 'granted') {
+      (paperData.trades || []).filter(t => t.source === 'live' && t.date === todayStr()).forEach(t => {
+        const tag = t.key + '|' + t.stage + '|' + t.status;
+        const prev = before.get(t.key);
+        if (seen.has(tag) || (prev && prev.stage === t.stage && prev.status === t.status)) return;
+        seen.add(tag);
+        const name = (t.option && t.option.contract) || `${t.index} ${t.side}`;
+        if (!prev && before.size) new Notification(`PAPER BUY: ${name}`, { body: `@ ${t.premium_entry ?? '—'} · index ${t.entry} · SL ${t.stop_loss} · target ${t.target}`, tag });
+        else if (prev) new Notification(`${name}: ${String(t.stage).toUpperCase()}`, { body: `${t.R}R · P&L ${rupee(t.pnl)}`, tag });
+      });
+      localStorage.setItem(PAPER_NOTIFIED, JSON.stringify([...seen].slice(-300)));
+    }
+    setStatus(st, `Journal updated <b style="color:var(--ink)">${esc(paperData.updated || '—')}</b> by the server paper trader · ${esc((paperData.stats || {}).open || 0)} open trade(s)`);
   } catch (e) {
-    setStatus(st, 'Tracker failed: ' + esc(e.message || e), 'bad');
+    setStatus(st, 'Journal failed: ' + esc(e.message || e), 'bad');
   }
   renderJournal();
 }
 let trackTimer = null;
 function trackAutoKick() {
   clearInterval(trackTimer);
-  const on = document.getElementById('trackAuto').checked;
-  if (on) trackTimer = setInterval(refreshTracker, 60000);
+  if (document.getElementById('trackAuto').checked) trackTimer = setInterval(refreshTracker, 60000);
 }
 document.getElementById('btnTrack').onclick = refreshTracker;
 document.getElementById('trackAuto').checked = localStorage.getItem('trackAuto') !== '0';
 document.getElementById('trackAuto').onchange = e => { localStorage.setItem('trackAuto', e.target.checked ? '1' : '0'); trackAutoKick(); };
-document.getElementById('btnJournalClear').onclick = () => {
-  if (confirm('Clear all tracked calls from this browser?')) { saveJournal([]); renderJournal(); }
-};
 (function initSizing() {
   const s = sizing();
   document.getElementById('szCapital').value = s.capital || '';
@@ -1187,9 +1182,9 @@ document.getElementById('btnJournalClear').onclick = () => {
     document.getElementById('sizeNote').textContent = 'Saved. Lots are shown on every new call.';
   };
 })();
-renderJournal();
+localStorage.removeItem('tradeJournal');
 trackAutoKick();
-if (journal().some(e => !e.track || e.track.status !== 'closed')) refreshTracker();
+refreshTracker();
 
 // ---------------- Expiry-day risk trades
 function expiryCardHtml(c) { return callCardHtml(c, true); }

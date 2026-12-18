@@ -416,6 +416,38 @@ def index_calls(request: Request, as_of: str | None = None) -> dict[str, Any]:
     return index_signals.generate(as_of, ltp_fetch=_option_ltp_fetcher(sess), upstox_token=token)
 
 
+PAPER_URL = os.environ.get(
+    "PAPER_JOURNAL_URL",
+    "https://raw.githubusercontent.com/chanduchimera/india-skills-live-desk/paper-data/journal.json")
+_paper_cache: dict[str, Any] = {"at": 0.0, "data": None}
+
+
+@app.get("/api/paper")
+def paper_journal() -> dict[str, Any]:
+    """Server-side paper trades and daily history (written by the paper-trader GitHub workflow)."""
+    import time
+    import urllib.request
+
+    import paper
+
+    if time.time() - _paper_cache["at"] > 60 or _paper_cache["data"] is None:
+        try:
+            url = f"{PAPER_URL}?t={int(time.time() // 60)}" if PAPER_URL.startswith("http") else PAPER_URL
+            req = urllib.request.Request(url,
+                                         headers={"User-Agent": "india-public-web", "Cache-Control": "no-cache"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                _paper_cache["data"] = json.load(r)
+            _paper_cache["at"] = time.time()
+        except Exception as e:  # noqa: BLE001
+            if _paper_cache["data"] is None:
+                return {"ok": False, "error": f"Journal not available yet: {e}"}
+    j = _paper_cache["data"]
+    trades = j.get("trades") or []
+    return {"ok": True, "updated": j.get("updated"), "stats": paper.stats(trades),
+            "stats_live": paper.stats([t for t in trades if t.get("source") == "live"]),
+            "days": paper.summarise_days(trades), "trades": trades[::-1][:400], "runs": (j.get("runs") or [])[:10]}
+
+
 @app.get("/api/data-source")
 def data_source() -> dict[str, Any]:
     return groww.status()

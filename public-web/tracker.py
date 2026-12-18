@@ -73,9 +73,11 @@ def track(calls: list[dict[str, Any]], ltp_fetch: Any = None) -> dict[str, Any]:
             row["index_now"] = r2(last)
             row["best_R"] = r2(best)
             px = last if row["status"] == "open" else (res.get("exit") or last)
+            # a live quote is only the right price while the trade is open; a closed trade is priced at its exit
             prem, src = _premium(c, float(px), now if row["status"] == "open" else
                                  t0.replace(hour=int((res.get("exit_time") or "15:15")[:2]),
-                                            minute=int((res.get("exit_time") or "15:15")[3:])), ltp_fetch)
+                                            minute=int((res.get("exit_time") or "15:15")[3:])),
+                                 ltp_fetch if row["status"] == "open" else None)
             op = c.get("option") or {}
             row["premium_now"] = prem
             row["premium_source"] = src
