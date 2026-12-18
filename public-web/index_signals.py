@@ -372,7 +372,59 @@ def _build_call(name: str, cfg: dict[str, Any], direction: str, pat: dict[str, A
     }
 
 
-def analyse(name: str, bars: list[Bar], now: datetime) -> dict[str, Any]:
+FLUSH = True  # flush-reversal setup: sharp drop/rally holds a level, then a strong candle breaks the base
+FLUSH_ATR = 2.5  # the move into the base must be at least this many ATR
+FLUSH_BASE = 3  # bars that form the base before the trigger candle
+FLUSH_BASE_MAX_ATR = 1.6  # base range no wider than this
+FLUSH_BODY_ATR = 0.5
+FLUSH_LOOKBACK = 12  # bars before the base searched for where the move started
+FLUSH_ROOM_R = 3.0  # origin of the move must be this many R away (that is where price came from)
+FLUSH_SL = "base"  # stop below the base ("base") or below the trigger candle ("trigger")
+FLUSH_NEED_LEVEL = True  # base must sit on a named level (a double test alone was not enough)
+
+
+def _flush_reversal(today: list[Bar], prev: list[Bar], levels: list[dict[str, Any]], a: float,
+                    buf: float) -> dict[str, Any] | None:
+    """Sharp move into a level, a tight base that holds it, then a strong candle out of the base."""
+    if len(today) < FLUSH_BASE + 3:
+        return None
+    x = today[-1]
+    base = today[-1 - FLUSH_BASE:-1]
+    before = today[:-1 - FLUSH_BASE]
+    window = (prev + today)[-1 - FLUSH_BASE - FLUSH_LOOKBACK:-1 - FLUSH_BASE]
+    if not window:
+        return None
+    b_lo, b_hi = min(b.l for b in base), max(b.h for b in base)
+    if b_hi - b_lo > FLUSH_BASE_MAX_ATR * a or x.rng <= 0:
+        return None
+    close_pos_up = (x.c - x.l) / x.rng
+    for direction in ("long", "short"):
+        if direction == "long":
+            origin = max(b.h for b in window)
+            move = origin - b_lo
+            day_extreme = min([b.l for b in before] + [b_lo])
+            ok = (x.green and x.c > b_hi and x.body >= FLUSH_BODY_ATR * a and close_pos_up >= 0.7
+                  and move >= FLUSH_ATR * a and b_lo <= day_extreme + 0.1 * a)
+            lv = [l for l in levels if b_lo - buf <= l["price"] <= b_lo + 2 * buf]
+            level = max(lv, key=lambda l: l["price"]) if lv else None
+            touches = sum(1 for b in base if b.l <= b_lo + 0.15 * a)
+        else:
+            origin = min(b.l for b in window)
+            move = b_hi - origin
+            day_extreme = max([b.h for b in before] + [b_hi])
+            ok = (x.red and x.c < b_lo and x.body >= FLUSH_BODY_ATR * a and close_pos_up <= 0.3
+                  and move >= FLUSH_ATR * a and b_hi >= day_extreme - 0.1 * a)
+            lv = [l for l in levels if b_hi - 2 * buf <= l["price"] <= b_hi + buf]
+            level = min(lv, key=lambda l: l["price"]) if lv else None
+            touches = sum(1 for b in base if b.h >= b_hi - 0.15 * a)
+        if ok:
+            return {"direction": direction, "origin": origin, "move": move, "base_lo": b_lo, "base_hi": b_hi,
+                    "base": base, "trigger": x, "level": level, "touches": touches}
+    return None
+
+
+def analyse(name: str, bars: list[Bar], now: datetime,
+            extra_levels: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     cfg = INDICES[name]
     bars = [x for x in bars if x.end <= now]
     by_day: dict[date, list[Bar]] = {}
@@ -412,7 +464,7 @@ def analyse(name: str, bars: list[Bar], now: datetime) -> dict[str, Any]:
     out["atr"] = r2(a)
     out["zone_buffer"] = r2(buf)
 
-    levels = _levels(prev, today)
+    levels = _levels(prev, today) + (extra_levels or [])
     below = [lv for lv in levels if lv["price"] <= last.c]
     above = [lv for lv in levels if lv["price"] > last.c]
     sup = max(below, key=lambda lv: lv["price"]) if below else None
@@ -583,27 +635,116 @@ def analyse(name: str, bars: list[Bar], now: datetime) -> dict[str, Any]:
         ]
         out["call"] = call
     out["reasons"] = [v["factor"] + ": " + v["detail"] for v in tr["votes"]]
+    out["setup"] = "Trend reversal at level"
+    if FLUSH and out["status"] != "READY":
+        _try_flush(out, name, cfg, today, prev, levels, a, buf, now, day, tr)
     return out
+
+
+def _try_flush(out: dict[str, Any], name: str, cfg: dict[str, Any], today: list[Bar], prev: list[Bar],
+               levels: list[dict[str, Any]], a: float, buf: float, now: datetime, day: date,
+               tr: dict[str, Any]) -> None:
+    fl = _flush_reversal(today, prev, levels, a, buf)
+    if not fl:
+        out["flush"] = None
+        return
+    long = fl["direction"] == "long"
+    x = fl["trigger"]
+    if FLUSH_SL == "trigger":
+        level = {"name": "Trigger candle " + ("low" if long else "high"), "price": x.l if long else x.h}
+        pat = {"low": x.l, "high": x.h, "bars": fl["base"] + [x]}
+    else:
+        level = fl["level"] or {"name": "Base " + ("low" if long else "high"),
+                                "price": fl["base_lo"] if long else fl["base_hi"]}
+        pat = {"low": fl["base_lo"], "high": fl["base_hi"], "bars": fl["base"] + [x]}
+    origin = {"name": "Start of the " + ("drop" if long else "rally"), "price": fl["origin"]}
+    call = _build_call(name, cfg, fl["direction"], pat, level, origin, x.c, a, buf, day)
+    checks: list[dict[str, Any]] = []
+
+    def check(n: str, ok: bool, d: str) -> None:
+        checks.append({"check": n, "ok": bool(ok), "detail": d})
+
+    word = "drop" if long else "rally"
+    check(f"Sharp {word} into the level", True,
+          f"{fl['move']:.1f} pts = {fl['move'] / a:.1f} ATR from {fl['origin']:.2f} (need {FLUSH_ATR:g} ATR+)")
+    check("Base held support" if long else "Base held resistance",
+          bool(fl["level"]) or (fl["touches"] >= 2 and not FLUSH_NEED_LEVEL),
+          (f"Held {fl['level']['name']} {fl['level']['price']:.2f}" if fl["level"] else "No key level")
+          + f"; base {fl['base_lo']:.2f}-{fl['base_hi']:.2f} tested {fl['touches']}x")
+    check("Strong candle out of the base", True,
+          f"{x.t:%H:%M} closed {x.c:.2f} {'above' if long else 'below'} base {'high' if long else 'low'} "
+          f"{fl['base_hi'] if long else fl['base_lo']:.2f}, body {x.body:.1f} pts")
+    check("Stop loss width OK", call["risk_points"] <= MAX_RISK_ATR * a,
+          f"SL {call['sl_points']:.2f} pts = {call['risk_atr']} ATR (max {MAX_RISK_ATR:g})")
+    check("Room back to where the move started", (call["room_r"] or 0) >= FLUSH_ROOM_R,
+          f"{origin['name']} {fl['origin']:.2f} is {call['room_r']}R away (need {FLUSH_ROOM_R:g}R+)")
+    t = now.time()
+    check("Inside trading window", out["live_session"] and FIRST_ENTRY <= t <= LAST_ENTRY,
+          f"New calls only {FIRST_ENTRY:%H:%M} to {LAST_ENTRY:%H:%M} IST on a live session (now {now:%H:%M})")
+    if SKIP_LUNCH:
+        check("Not lunch-hour chop", not (LUNCH[0] <= t < LUNCH[1]), "No new calls 12:00-13:00")
+    passed = all(c["ok"] for c in checks)
+    out["flush"] = {"direction": fl["direction"], "passed": sum(c["ok"] for c in checks), "total": len(checks),
+                    "checks": checks}
+    if not passed:
+        return
+    call["reasons"] = [
+        f"Flush reversal: price {'fell' if long else 'rose'} {fl['move']:.1f} pts ({fl['move'] / a:.1f} ATR) from "
+        f"{fl['origin']:.2f}, against the intraday trend ({tr['trend']}), then stopped.",
+        f"Base {fl['base_lo']:.2f}-{fl['base_hi']:.2f} for {FLUSH_BASE} candles"
+        + (f" at {fl['level']['name']} {fl['level']['price']:.2f}" if fl["level"] else "")
+        + f", tested {fl['touches']}x: {'sellers' if long else 'buyers'} could not push further.",
+        f"Trigger: {x.t:%H:%M} candle closed {x.c:.2f}, {'above' if long else 'below'} the base with a "
+        f"{x.body:.1f}-pt body: {'buyers' if long else 'sellers'} took over.",
+        f"Stop loss {call['stop_loss']:.2f} = {call['sl_points']:.2f} pts "
+        f"({'below' if long else 'above'} the base{', widened to 1 ATR' if call['stop_widened'] else ''}).",
+        f"Target {call['target']:.2f} = {call['target_points']:.2f} pts (1:3). Price usually heads back toward "
+        f"{origin['name'].lower()} {fl['origin']:.2f}, {call['room_r']}R away.",
+        f"Manage: at {call['breakeven_trigger']:.2f} (+1R) move SL to entry; at {call['trail_trigger']:.2f} "
+        f"(+2R) move SL to {call['trail_stop']:.2f}.",
+    ]
+    call.update({
+        "id": f"{name}-{day.isoformat()}-{x.t:%H%M}-{fl['direction']}-flush",
+        "generated_at": f"{x.end:%H:%M}", "pattern": "Flush reversal", "trend": tr["trend"],
+        "data_points": [
+            {"item": "Index LTP", "value": out["ltp"]},
+            {"item": "Move origin", "value": r2(fl["origin"])},
+            {"item": "Base low / high", "value": f"{fl['base_lo']:.2f} / {fl['base_hi']:.2f}"},
+            {"item": "ATR(14, 5-min)", "value": out["atr"]},
+            {"item": "Trigger candle", "value": f"{x.t:%H:%M} O{x.o:.1f} H{x.h:.1f} L{x.l:.1f} C{x.c:.1f}"},
+        ],
+    })
+    out.update({"checks": checks, "passed": len(checks), "total": len(checks), "status": "READY", "missing": [],
+                "call": call, "setup": "Flush reversal",
+                "looking_for": "CE (flush reversal)" if long else "PE (flush reversal)"})
 
 
 EXIT_BY = dtime(15, 15)
 COOLDOWN_MIN = 30
 
 
+PARTIAL_AT_R = 0.0  # book this share of the position at +2R (0 = off)
+
+
 def _outcome(call: dict[str, Any], after: list[Bar]) -> dict[str, Any]:
     long = call["direction"] == "long"
     entry, sl, tgt, risk = call["entry"], call["stop_loss"], call["target"], call["risk_points"]
     stage = "stop"
+    booked = 0.0  # R already banked by the partial exit
+    share = 1.0  # share of the position still open
     for x in after:
         if x.t.time() >= EXIT_BY:
             break
         hit_sl = x.l <= sl if long else x.h >= sl
         hit_tg = x.h >= tgt if long else x.l <= tgt
         if hit_sl:  # a bar touching both counts as the stop
-            r = round(((sl - entry) if long else (entry - sl)) / risk, 2)
-            return {"result": stage, "R": r, "exit_time": f"{x.t:%H:%M}", "exit": round(sl, 2)}
+            r = ((sl - entry) if long else (entry - sl)) / risk
+            return {"result": stage, "R": round(booked + share * r, 2), "exit_time": f"{x.t:%H:%M}",
+                    "exit": round(sl, 2)}
         if hit_tg:
-            return {"result": "target", "R": RR, "exit_time": f"{x.t:%H:%M}", "exit": tgt}
+            return {"result": "target", "R": round(booked + share * RR, 2), "exit_time": f"{x.t:%H:%M}", "exit": tgt}
+        if PARTIAL_AT_R and share == 1.0 and ((x.h - entry) if long else (entry - x.l)) / risk >= TRAIL_AT_R:
+            booked, share = PARTIAL_AT_R * TRAIL_AT_R, 1.0 - PARTIAL_AT_R
         # manage the stop only after this bar is done, never inside it
         best = ((x.h - entry) if long else (entry - x.l)) / risk
         if TRAIL_AT_R and best >= TRAIL_AT_R and stage != "trail +1R":
@@ -616,7 +757,7 @@ def _outcome(call: dict[str, Any], after: list[Bar]) -> dict[str, Any]:
     if not last:
         return {"result": "open", "R": 0.0, "exit_time": None, "exit": None}
     px = last[-1].c
-    r = ((px - entry) if long else (entry - px)) / risk
+    r = booked + share * ((px - entry) if long else (entry - px)) / risk
     return {"result": "time exit", "R": round(r, 2), "exit_time": f"{last[-1].end:%H:%M}", "exit": round(px, 2)}
 
 
@@ -678,6 +819,7 @@ def backtest(sessions: int = 20) -> dict[str, Any]:
                     call, after = filled
                 trades.append({
                     "date": d.isoformat(), "time": call["generated_at"], "index": name,
+                    "direction": call["direction"],
                     "option": call["option"], "trend": call["trend"], "pattern": call["pattern"],
                     "entry": call["entry"], "stop_loss": call["stop_loss"], "target": call["target"],
                     "sl_points": call["sl_points"], "target_points": call["target_points"],
@@ -725,6 +867,89 @@ def backtest(sessions: int = 20) -> dict[str, Any]:
     }
 
 
+def _safe(fn: Any, *args: Any) -> Any:
+    try:
+        return fn(*args)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _gap(bars: list[Bar], now: datetime) -> dict[str, Any]:
+    done = [b for b in bars if b.end <= now]
+    if not done:
+        return {}
+    day = done[-1].t.date()
+    today = [b for b in done if b.t.date() == day]
+    prev = [b for b in done if b.t.date() < day]
+    if not prev:
+        return {}
+    pc, op, last = prev[-1].c, today[0].o, today[-1].c
+    pct = (op / pc - 1) * 100
+    kind = "gap up" if pct >= 0.25 else ("gap down" if pct <= -0.25 else "flat open")
+    filled = (min(b.l for b in today) <= pc) if pct > 0 else (max(b.h for b in today) >= pc)
+    return {"kind": kind, "pct": r2(pct), "prev_close": r2(pc), "open": r2(op),
+            "filled": bool(filled) if kind != "flat open" else None,
+            "from_open_pct": r2((last / op - 1) * 100)}
+
+
+def _grade_and_context(res: dict[str, Any], glob: dict[str, Any], vix: dict[str, Any]) -> None:
+    """Grade the call and list the bigger picture. Information only: in the 55-session backtest,
+    blocking on daily trend, US futures or VIX made results worse, so none of these veto a call."""
+    call = res["call"]
+    long = call["direction"] == "long"
+    ctx = res.get("context") or {}
+    rows: list[dict[str, str]] = []
+
+    def add(factor: str, reading: str, stance: str) -> None:
+        rows.append({"factor": factor, "reading": reading, "stance": stance})
+
+    def side(up: bool | None) -> str:
+        if up is None:
+            return "neutral"
+        return "with" if up == long else "against"
+
+    d = ctx.get("daily") or {}
+    if d.get("trend") in ("up", "down", "range"):
+        add("Daily trend (long term)", f"{d['trend']} - {d.get('detail', '')}",
+            side(None if d["trend"] == "range" else d["trend"] == "up"))
+    t = ctx.get("tf15") or {}
+    if t.get("trend") in ("up", "down", "mixed"):
+        add("15-min trend", f"{t['trend']} - {t.get('detail', '')}",
+            side(None if t["trend"] == "mixed" else t["trend"] == "up"))
+    g = ctx.get("gap") or {}
+    if g.get("kind"):
+        fill = "" if g.get("filled") is None else (", gap filled" if g["filled"] else ", gap not filled")
+        add("Opening gap", f"{g['kind']} {g['pct']:+.2f}% vs prev close {g['prev_close']}{fill}",
+            "neutral" if g["kind"] == "flat open" else side(g["kind"] == "gap up"))
+    if glob.get("bias") in ("positive", "negative", "neutral"):
+        top = ", ".join(f"{r['name']} {r['change_pct']:+.2f}%" for r in glob.get("rows", [])[:4])
+        add("Global markets", f"{glob['bias']} (score {glob.get('score')}) - {top}",
+            side(None if glob["bias"] == "neutral" else glob["bias"] == "positive"))
+    if vix.get("level") is not None:
+        hot = vix["regime"] in ("high", "extreme") or (vix.get("change_pct") or 0) >= 5
+        add("India VIX", f"{vix['level']} ({vix['regime']}, {vix.get('change_pct', 0):+.2f}% today)",
+            "caution" if hot else "neutral")
+    oi = ctx.get("oi") or {}
+    if oi.get("ok"):
+        add("Option chain OI", f"PCR {oi['pcr']}, max pain {oi['max_pain']}, call wall {oi['call_wall']}, "
+            f"put wall {oi['put_wall']}, {oi['buildup']} ({oi['source']})",
+            side(None if oi["bias"] == "neutral" else oi["bias"] == "bullish"))
+    else:
+        add("Option chain OI", oi.get("error") or "unavailable", "neutral")
+
+    w = sum(1 for r in rows if r["stance"] == "with")
+    a = sum(1 for r in rows if r["stance"] == "against")
+    flush = call.get("pattern") == "Flush reversal"
+    grade = "B" if flush else "A"
+    call["grade"] = grade
+    call["grade_note"] = ("Counter-trend flush reversal: smaller edge in backtest (+0.49R avg), take half size"
+                          if flush else "Trend setup at a level: main strategy (+1.18R avg in backtest)")
+    call["context"] = rows
+    call["context_score"] = {"with": w, "against": a}
+    call["reasons"].append(f"Big picture: {w} factor(s) with the trade, {a} against "
+                           f"(information only, not a filter).")
+
+
 def _attach_option(res: dict[str, Any], now: datetime, ltp_fetch: Any, vix: float | None,
                    replay: bool = False) -> None:
     import options  # options imports this module
@@ -760,7 +985,9 @@ def _attach_option(res: dict[str, Any], now: datetime, ltp_fetch: Any, vix: floa
         res["missing"] = [c["check"] for c in res["checks"] if not c["ok"]]
 
 
-def generate(as_of: str | None = None, ltp_fetch: Any = None) -> dict[str, Any]:
+def generate(as_of: str | None = None, ltp_fetch: Any = None, upstox_token: str | None = None) -> dict[str, Any]:
+    import context
+
     now = datetime.now(IST)
     if as_of:
         s = as_of.strip()
@@ -770,13 +997,37 @@ def generate(as_of: str | None = None, ltp_fetch: Any = None) -> dict[str, Any]:
             hh, mm = (int(p) for p in s.split(":"))
             now = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
     rng = "60d" if (datetime.now(IST) - now) > timedelta(days=3) else "5d"
+    replay = bool(as_of)
     results = []
     for name, cfg in INDICES.items():
         try:
-            results.append(analyse(name, fetch_bars(cfg["yahoo"], rng), now))
+            bars = fetch_bars(cfg["yahoo"], rng)
+            oi = {"ok": False, "error": "Replay: option chain OI is only available live"} if replay \
+                else _safe(context.option_oi, name, upstox_token) or {"ok": False, "error": "OI fetch failed"}
+            extra = []
+            if oi.get("ok"):
+                if oi.get("call_wall"):
+                    extra.append({"name": f"OI call wall {oi['call_wall']}", "price": float(oi["call_wall"])})
+                if oi.get("put_wall"):
+                    extra.append({"name": f"OI put wall {oi['put_wall']}", "price": float(oi["put_wall"])})
+            res = analyse(name, bars, now, extra)
+            res["context"] = {
+                "daily": _safe(context.daily_trend, name, now.date()) or {"trend": "unknown"},
+                "tf15": _safe(context.tf15_trend, bars, now) or {"trend": "unknown"},
+                "gap": _safe(_gap, bars, now) or {},
+                "oi": oi,
+            }
+            results.append(res)
         except Exception as e:  # noqa: BLE001
             results.append({"index": name, "label": cfg["label"], "status": "ERROR", "message": str(e),
                             "checks": [], "reasons": []})
+    glob = {"rows": [], "bias": "unknown", "score": None} if replay else (
+        _safe(context.global_snapshot) or {"rows": [], "bias": "unknown", "score": None})
+    vix_now = _safe(context.vix_state, now) or {"level": None}
+    for r in results:
+        if r.get("status") == "READY" and r.get("call"):
+            r["call"]["signal_time"] = f"{now:%Y-%m-%d} {r['call']['generated_at']}"
+            _grade_and_context(r, glob, vix_now)
     if any(r.get("status") == "READY" for r in results):
         import options
 
@@ -790,6 +1041,8 @@ def generate(as_of: str | None = None, ltp_fetch: Any = None) -> dict[str, Any]:
         "ok": True,
         "as_of": now.strftime("%Y-%m-%d %H:%M IST"),
         "replay": bool(as_of),
+        "global": glob,
+        "vix": vix_now,
         "source": "Yahoo 5-minute index bars (free, can lag a few minutes)",
         "rules": {
             "rr": f"1:{RR:g}",

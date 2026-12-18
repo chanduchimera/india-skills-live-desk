@@ -522,6 +522,27 @@ def generate(as_of: str | None = None, ltp_fetch: Any = None) -> dict[str, Any]:
                             "checks": []})
     news = [] if replay or not any(r.get("expiry_today") for r in results) else headlines()
     ready = [r["call"] for r in results if r.get("status") == "READY" and r.get("call")]
+    if ready:
+        import context
+        from index_signals import _gap, _grade_and_context, _safe
+
+        glob = {"rows": [], "bias": "unknown"} if replay else (_safe(context.global_snapshot) or {"rows": []})
+        vix_now = _safe(context.vix_state, now) or {"level": None}
+        for r in results:
+            if r.get("status") != "READY" or not r.get("call"):
+                continue
+            bars = fetch_bars(INDICES[r["index"]]["yahoo"], rng)
+            r["context"] = {
+                "daily": _safe(context.daily_trend, r["index"], now.date()) or {},
+                "tf15": _safe(context.tf15_trend, bars, now) or {},
+                "gap": _safe(_gap, bars, now) or {},
+                "oi": {"ok": False, "error": "Replay: OI only live"} if replay
+                else (_safe(context.option_oi, r["index"], None) or {"ok": False}),
+            }
+            _grade_and_context(r, glob, vix_now)
+            r["call"]["grade"] = "Risk"
+            r["call"]["grade_note"] = "Expiry-day risk trade: same-day option, small size only"
+            r["call"]["signal_time"] = f"{now:%Y-%m-%d} {r['call'].get('generated_at') or f'{now:%H:%M}'}"
     for c in ready:
         if c["setup"] == "News shock" and news:
             hot = [n for n in news if n["hot"]][:3]

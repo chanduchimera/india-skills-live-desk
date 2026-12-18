@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 import expiry_signals
 import index_signals
 import kite_client
+import tracker
 import upstox_client
 from formatters import (
     entry_view,
@@ -402,7 +403,18 @@ def _option_ltp_fetcher(sess: Session | None):
 
 @app.get("/api/index-calls")
 def index_calls(request: Request, as_of: str | None = None) -> dict[str, Any]:
-    return index_signals.generate(as_of, ltp_fetch=_option_ltp_fetcher(_session(request)))
+    sess = _session(request)
+    token = sess.access_token if sess and sess.connected() and sess.broker == "upstox" else None
+    return index_signals.generate(as_of, ltp_fetch=_option_ltp_fetcher(sess), upstox_token=token)
+
+
+class TrackBody(BaseModel):
+    calls: list[dict[str, Any]] = Field(default_factory=list)
+
+
+@app.post("/api/calls/track")
+def calls_track(request: Request, body: TrackBody) -> dict[str, Any]:
+    return tracker.track(body.calls, ltp_fetch=_option_ltp_fetcher(_session(request)))
 
 
 @app.get("/api/index-calls/backtest")
