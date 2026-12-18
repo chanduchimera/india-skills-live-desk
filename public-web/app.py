@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import expiry_signals
+import groww
 import index_signals
 import kite_client
 import tracker
@@ -269,23 +270,31 @@ def broker_disconnect(request: Request, response: Response) -> dict[str, Any]:
 
 @app.post("/api/ltp")
 def api_ltp(body: LtpIn, request: Request) -> dict[str, Any]:
-    sess = _session(request, required=True)
-    assert sess and sess.access_token
+    sess = _session(request)
     prices = _push_live_prices(sess, body.symbols)
     return {
         "ok": True,
-        "source": sess.broker,
+        "source": sess.broker if sess and sess.connected() else "groww",
         "prices": prices,
         "view": ltp_view(prices),
     }
 
 
-def _push_live_prices(sess: Session, symbols: list[str]) -> dict[str, float]:
-    if not sess.connected() or not symbols:
+def _push_live_prices(sess: Session | None, symbols: list[str]) -> dict[str, float]:
+    if not symbols:
         return {}
     ensure_workspace()
     kite_dir = TRADER_IN / "kite"
     kite_dir.mkdir(parents=True, exist_ok=True)
+
+    if not (sess and sess.connected()):
+        prices = groww.stock_ltp(symbols)
+        if prices:
+            write_prices_json(TRADER_IN / "prices.json", prices, source="groww")
+            (kite_dir / "ltp-live.json").write_text(json.dumps(
+                {"status": "success", "data": {f"NSE:{s}": {"last_price": p} for s, p in prices.items()}},
+                indent=2), encoding="utf-8")
+        return prices
 
     if sess.broker == "upstox":
         keys, reverse = upstox_client.symbols_to_keys(
@@ -321,7 +330,7 @@ def skill_scan(request: Request, index: str = "nifty50") -> dict[str, Any]:
     live: dict[str, Any] = {}
     hits = (daily.get("json") or {}).get("hits") or []
     syms = [h.get("symbol") for h in hits if h.get("symbol")]
-    if sess and sess.connected() and syms:
+    if syms:
         try:
             live = _push_live_prices(sess, syms)
         except Exception as e:
@@ -346,11 +355,10 @@ def skill_news(body: NewsIn, request: Request) -> dict[str, Any]:
 def skill_entry(body: EntryIn, request: Request) -> dict[str, Any]:
     sess = _session(request)
     sym = body.symbol.upper().strip()
-    if sess and sess.connected():
-        try:
-            _push_live_prices(sess, [sym])
-        except Exception:
-            pass
+    try:
+        _push_live_prices(sess, [sym])
+    except Exception:
+        pass
     args = ["check", sym, "--json", "--setup", body.setup]
     kite_ltp = TRADER_IN / "kite" / "ltp-live.json"
     if kite_ltp.is_file():
@@ -377,9 +385,9 @@ def skill_exit(body: ExitIn, request: Request) -> dict[str, Any]:
 
 
 def _option_ltp_fetcher(sess: Session | None):
-    """Live option prices from the connected broker, keyed by Upstox instrument key."""
+    """Live option prices keyed by Upstox instrument key: the connected broker, else Groww's free public chain."""
     if not (sess and sess.connected()):
-        return None
+        return groww.ltp_fetcher()
     import options
 
     def fetch(contracts: list[dict[str, Any]]) -> dict[str, float]:
@@ -406,6 +414,11 @@ def index_calls(request: Request, as_of: str | None = None) -> dict[str, Any]:
     sess = _session(request)
     token = sess.access_token if sess and sess.connected() and sess.broker == "upstox" else None
     return index_signals.generate(as_of, ltp_fetch=_option_ltp_fetcher(sess), upstox_token=token)
+
+
+@app.get("/api/data-source")
+def data_source() -> dict[str, Any]:
+    return groww.status()
 
 
 class TrackBody(BaseModel):
@@ -444,11 +457,10 @@ def skill_strategy_lab(body: StrategyLabIn, request: Request) -> dict[str, Any]:
     ensure_workspace()
     sym = body.symbol.upper().strip()
     sess = _session(request)
-    if sess and sess.connected():
-        try:
-            _push_live_prices(sess, [sym])
-        except Exception:
-            pass
+    try:
+        _push_live_prices(sess, [sym])
+    except Exception:
+        pass
 
     entry_args = ["check", sym, "--json", "--write", "--setup", body.setup]
     kite_ltp = TRADER_IN / "kite" / "ltp-live.json"

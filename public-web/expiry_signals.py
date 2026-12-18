@@ -520,6 +520,10 @@ def generate(as_of: str | None = None, ltp_fetch: Any = None) -> dict[str, Any]:
         except Exception as e:  # noqa: BLE001
             results.append({"index": name, "label": cfg["label"], "status": "ERROR", "message": str(e),
                             "checks": []})
+    if not replay:
+        from index_signals import live_quotes
+
+        live_quotes(results)
     news = [] if replay or not any(r.get("expiry_today") for r in results) else headlines()
     ready = [r["call"] for r in results if r.get("status") == "READY" and r.get("call")]
     if ready:

@@ -231,13 +231,27 @@ def _upstox_chain(name: str, token: str) -> dict[str, Any] | None:
     return {"expiry": exp, "spot": spot, "rows": rows, "source": "Upstox"}
 
 
+def _groww_chain(name: str) -> dict[str, Any] | None:
+    import groww
+
+    ch = groww.chain(name)
+    if not ch or not ch["rows"]:
+        return None
+    rows = []
+    for r in ch["rows"]:
+        ce, pe = r["ce"] or {}, r["pe"] or {}
+        rows.append({"strike": r["strike"], "ce_oi": ce.get("oi", 0), "pe_oi": pe.get("oi", 0),
+                     "ce_chg": ce.get("oi", 0) - ce.get("prev_oi", 0), "pe_chg": pe.get("oi", 0) - pe.get("prev_oi", 0)})
+    return {"expiry": ch["expiry"], "spot": ch["spot"], "rows": rows, "source": "Groww"}
+
+
 def option_oi(name: str, upstox_token: str | None = None) -> dict[str, Any]:
     hit = _OI.get(name)
-    if hit and _time.time() - hit[0] < 180:
+    if hit and _time.time() - hit[0] < 120:
         return hit[1]
-    chain = (_upstox_chain(name, upstox_token) if upstox_token else None) or _nse_chain(name)
+    chain = (_upstox_chain(name, upstox_token) if upstox_token else None) or _groww_chain(name) or _nse_chain(name)
     if not chain or not chain["rows"]:
-        out = {"ok": False, "error": "Option chain unavailable (connect Upstox for OI, NSE blocks many servers)"}
+        out = {"ok": False, "error": "Option chain unavailable right now (Groww and NSE both failed)"}
         _OI[name] = (_time.time(), out)
         return out
     rows = sorted(chain["rows"], key=lambda r: r["strike"])

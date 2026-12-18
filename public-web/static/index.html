@@ -223,7 +223,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
   <section class="card">
     <div class="card-head">
       <div><h2>Connect broker for live data</h2>
-        <div class="sub">Live option premiums and stock prices from Kite or Upstox. Keys stay in this browser session only.</div></div>
+        <div class="sub">Optional. Index calls already use free live data from Groww (no login). Connect Kite or Upstox only for the stock skills' live prices or as a backup feed. Keys stay in this browser session only.</div></div>
     </div>
     <div class="row">
       <label>Broker
@@ -299,7 +299,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
 
     <h3>Market read</h3>
     <div id="marketBox"></div>
-    <p class="note">Data: Yahoo 5-minute index bars (can lag a few minutes). Contracts and lot sizes from Upstox's public list; premiums are live when a broker is connected, otherwise estimated from India VIX. Education and paper trading only.</p>
+    <p class="note">Data: signals from Yahoo 5-minute index bars; live index level, option premiums, OI and volume from Groww's free public data (no login). A connected broker takes priority. If Groww is unreachable, premiums are estimated from India VIX. Education and paper trading only.</p>
   </section>
   </div>
 
@@ -614,8 +614,16 @@ function updateRedirectHint() {
 
 async function refreshSession() {
   const s = await api('/api/session');
-  liveBadge.textContent = s.connected ? ('Live data on · ' + (s.broker || s.broker_id || '')) : 'Live data off';
+  liveBadge.textContent = s.connected ? ('Live data on · ' + (s.broker || s.broker_id || '')) : 'Checking free live data…';
   liveBadge.className = 'pill ' + (s.connected ? 'on' : 'off');
+  if (!s.connected) {
+    api('/api/data-source').then(d => {
+      const ok = d.option_chain && d.index_quote;
+      liveBadge.textContent = ok ? 'Live data on · Groww (free)' : 'Live data off · estimates';
+      liveBadge.className = 'pill ' + (ok ? 'on' : 'off');
+      liveBadge.title = ok ? 'Live index, option premiums and OI from Groww public data. No login needed.' : JSON.stringify(d.errors || {});
+    }).catch(() => { liveBadge.textContent = 'Live data off'; });
+  }
   document.getElementById('btnBrokerToggle').textContent = s.connected ? 'Broker settings' : 'Connect broker';
   userBadge.textContent = s.connected ? (s.user_name || s.user_id || ('…' + (s.api_key_suffix || ''))) : 'Not connected';
   if (s.broker_id) brokerSelect.value = s.broker_id;
@@ -844,7 +852,8 @@ function optionBlockHtml(c) {
       ${tile('Premium R:R', '1:' + o.premium_rr, `₹${o.rupees_risk_per_lot} risk / ₹${o.rupees_reward_per_lot} reward per lot`)}
     </div>
     <div class="foot-note">
-      ${o.source === 'live' ? '<span class="chip bull">LIVE premiums</span>' : `<span class="chip">Estimated · VIX ${esc(o.vix ?? '—')}</span>`}
+      ${o.source === 'live' ? `<span class="chip bull">LIVE · ${esc(o.source_name || 'broker')}</span>` : `<span class="chip">Estimated · VIX ${esc(o.vix ?? '—')}</span>`}
+      ${o.liquidity ? `OI ${Number(o.liquidity.oi).toLocaleString('en-IN')} (${o.liquidity.oi_change > 0 ? '+' : ''}${Number(o.liquidity.oi_change).toLocaleString('en-IN')}) · vol ${Number(o.liquidity.volume).toLocaleString('en-IN')} ·` : ''}
       IV ${esc(o.iv_pct)}% · decay ~${esc(o.theta_per_hour)}/hour · ${esc(o.expiry)} (${esc(left)}) · skip if index already past ${esc(o.index_max_entry)}
     </div>
     <details class="fold"><summary>Nearby strikes</summary>

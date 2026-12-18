@@ -247,6 +247,7 @@ def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = Non
     out.update({
         "ok": True,
         "source": source,
+        "source_name": getattr(ltp_fetch, "source_name", "broker") if source == "live" else "estimate",
         "contract": pick["symbol"],
         "kite_symbol": None if synthetic else kite_symbol(pick),
         "replay_chain": synthetic,
@@ -305,7 +306,16 @@ def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = Non
     if synthetic:
         why.append("Replay of a past expiry: strikes rebuilt around the index price with today's lot size; "
                    "premiums are illustrative.")
-    why.append("Premiums are " + ("live from your broker." if source == "live" else
+    liq = (getattr(ltp_fetch, "extra", None) or {}).get(pick["key"]) if source == "live" else None
+    if liq:
+        oi_chg = liq["oi"] - liq["prev_oi"]
+        spread_ok = liq["volume"] > 0 and liq["oi"] > 0
+        out["liquidity"] = {"oi": liq["oi"], "oi_change": oi_chg, "volume": liq["volume"],
+                            "buy_qty": liq["buy_qty"], "sell_qty": liq["sell_qty"], "ok": spread_ok}
+        why.append(f"Liquidity: OI {liq['oi']:,} ({oi_chg:+,} today), volume {liq['volume']:,}, "
+                   f"buyers {liq['buy_qty']:,} vs sellers {liq['sell_qty']:,} waiting.")
+    why.append("Premiums are " + (f"live from {getattr(ltp_fetch, 'source_name', 'your broker')}."
+                                  if source == "live" else
                f"estimated with India VIX {vix:.2f}" + (f" x{IV_FROM_VIX[name]}" if IV_FROM_VIX.get(name, 1) != 1 else "")
                + " (connect Kite or Upstox for live option prices)."
                if vix else "estimated with a default 14% volatility (VIX unavailable)."))

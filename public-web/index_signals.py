@@ -867,6 +867,20 @@ def backtest(sessions: int = 20) -> dict[str, Any]:
     }
 
 
+def live_quotes(results: list[dict[str, Any]]) -> None:
+    """Show the live index level (Groww) instead of the last, possibly lagging, Yahoo 5-min close."""
+    import groww
+
+    for r in results:
+        q = _safe(groww.index_quote, r.get("index"))
+        if q and q.get("ltp"):
+            r["bar_close"] = r.get("ltp")
+            r["ltp"] = r2(q["ltp"])
+            if q.get("change_pct") is not None:
+                r["change_pct"] = r2(q["change_pct"])
+            r["price_source"] = "Groww live"
+
+
 def _safe(fn: Any, *args: Any) -> Any:
     try:
         return fn(*args)
@@ -1021,6 +1035,8 @@ def generate(as_of: str | None = None, ltp_fetch: Any = None, upstox_token: str 
         except Exception as e:  # noqa: BLE001
             results.append({"index": name, "label": cfg["label"], "status": "ERROR", "message": str(e),
                             "checks": [], "reasons": []})
+    if not replay:
+        live_quotes(results)
     glob = {"rows": [], "bias": "unknown", "score": None} if replay else (
         _safe(context.global_snapshot) or {"rows": [], "bias": "unknown", "score": None})
     vix_now = _safe(context.vix_state, now) or {"level": None}
@@ -1043,7 +1059,8 @@ def generate(as_of: str | None = None, ltp_fetch: Any = None, upstox_token: str 
         "replay": bool(as_of),
         "global": glob,
         "vix": vix_now,
-        "source": "Yahoo 5-minute index bars (free, can lag a few minutes)",
+        "source": "Signals: Yahoo 5-min bars · live index, premiums and OI: "
+                  + ("Groww (free)" if any(r.get("price_source") for r in results) else "estimates (Groww unreachable)"),
         "rules": {
             "rr": f"1:{RR:g}",
             "window": f"{FIRST_ENTRY:%H:%M}-{LAST_ENTRY:%H:%M} IST",
