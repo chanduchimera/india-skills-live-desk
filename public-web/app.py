@@ -16,6 +16,7 @@ import expiry_signals
 import groww
 import index_signals
 import kite_client
+import swing_signals
 import tracker
 import upstox_client
 from formatters import (
@@ -445,7 +446,33 @@ def paper_journal() -> dict[str, Any]:
     trades = j.get("trades") or []
     return {"ok": True, "updated": j.get("updated"), "stats": paper.stats(trades),
             "stats_live": paper.stats([t for t in trades if t.get("source") == "live"]),
-            "days": paper.summarise_days(trades), "trades": trades[::-1][:400], "runs": (j.get("runs") or [])[:10]}
+            "days": paper.summarise_days(trades), "trades": trades[::-1][:400], "runs": (j.get("runs") or [])[:10],
+            "swing": j.get("swing"), "swing_go_live": j.get("swing_go_live")}
+
+
+_swing_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+@app.get("/api/swing/{segment}")
+def swing_scan(segment: str) -> dict[str, Any]:
+    import time
+
+    if segment not in swing_signals.SEGMENTS:
+        raise HTTPException(404, "unknown segment")
+    hit = _swing_cache.get(segment)
+    if hit and time.time() - hit[0] < 120:
+        return hit[1]
+    res = swing_signals.scan(segment)
+    _swing_cache[segment] = (time.time(), res)
+    return res
+
+
+@app.get("/api/swing/{segment}/backtest")
+def swing_backtest(segment: str) -> dict[str, Any]:
+    if segment not in swing_signals.SEGMENTS:
+        raise HTTPException(404, "unknown segment")
+    bt = swing_signals.backtest(segment)
+    return {k: v for k, v in bt.items() if k != "all_trades"}
 
 
 @app.get("/api/data-source")

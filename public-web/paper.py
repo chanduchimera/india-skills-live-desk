@@ -198,6 +198,30 @@ def stats(trades: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+def _swing(j: dict[str, Any], now: datetime, log: list[str]) -> None:
+    """Equity + commodity swing trades: the daily rules are deterministic, so the journal is the rule
+    output on real closes, marked 'paper' from the day the segment went live."""
+    import swing_signals
+
+    go_live = j.get("swing_go_live") or now.date().isoformat()
+    try:
+        res = swing_signals.paper_trades(go_live, (now.date() - timedelta(days=365)).isoformat())
+    except Exception as e:  # noqa: BLE001
+        log.append(f"swing update failed: {e}")
+        return
+    old = {t["key"]: t for t in (j.get("swing") or {}).get("trades", [])}
+    if not old:
+        log.append(f"swing journal started: {len(res['trades'])} trades from the last 12 months")
+    for t in res["trades"] if old else []:
+        prev = old.get(t["key"])
+        if not prev:
+            log.append(f"SWING {t['segment']} {t['side']} {t['symbol']} @ {t['entry']} ({t['signal_date']})")
+        elif prev.get("status") != t["status"]:
+            log.append(f"SWING CLOSED {t['symbol']} {t.get('reason')} {t.get('ret_pct')}%")
+    j["swing_go_live"] = go_live
+    j["swing"] = {"date": now.date().isoformat(), "updated": now.strftime("%Y-%m-%d %H:%M IST"), **res}
+
+
 def run(path: Path, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(IST)
     j = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"version": 1, "trades": [], "runs": []}
@@ -213,6 +237,8 @@ def run(path: Path, now: datetime | None = None) -> dict[str, Any]:
     if weekday and now.time() >= CLOSE_AFTER and j.get("reconciled") != now.date().isoformat():
         _backfill(j, 2, log, only_day=now.date())
         j["reconciled"] = now.date().isoformat()
+    if (now.time() >= CLOSE_AFTER or not j.get("swing")) and (j.get("swing") or {}).get("date") != now.date().isoformat():
+        _swing(j, now, log)
     j["trades"].sort(key=lambda t: (t["signal_time"], t["index"]))
     j["updated"] = now.strftime("%Y-%m-%d %H:%M IST")
     j["runs"] = ([{"at": j["updated"], "log": log or ["no change"]}] + j.get("runs", []))[:30]

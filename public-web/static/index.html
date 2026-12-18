@@ -255,9 +255,71 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
   <nav class="nav" id="mainNav">
     <button data-view="viewIndex" class="active">Index option calls</button>
     <button data-view="viewExpiry" class="risk">⚡ Expiry-day risk trades</button>
+    <button data-view="viewEquity">Equity swing</button>
+    <button data-view="viewCommodity">Gold &amp; Natural gas</button>
     <button data-view="viewJournal">Paper journal</button>
     <button data-view="viewSkills">Skills toolkit</button>
   </nav>
+
+  <div class="view" id="viewEquity">
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Equity swing — Nifty 50 stocks</h2>
+        <div class="sub">One simple rule: buy a sharp 1–2 day dip in a stock that is in a long-term uptrend, while Nifty itself is in an uptrend. Hold a few days, sell on the bounce.</div>
+      </div>
+      <div class="toolbar"><button id="btnSegEquity">Scan now</button></div>
+    </div>
+    <div class="status" id="segStatus-equity"><span class="dot"></span> Opens when you select this tab.</div>
+    <details class="fold"><summary>Strategy rules</summary>
+      <div class="rules"><ol>
+        <li>Market filter: Nifty 50 closes above its 200-day average (no new buys otherwise).</li>
+        <li>Stock closes above its own 200-day average (long-term uptrend).</li>
+        <li>2-day RSI below 5 (two sharp down days) → buy at the close (15:15–15:25), cash / delivery.</li>
+        <li>Sell at the first close above the 10-day average, or after 15 trading days.</li>
+        <li>Safety stop 3 ATR below entry (about 5–8%). Costs of 0.25% per round trip are in every backtest number.</li>
+      </ol></div>
+    </details>
+    <h3>Proven record (10-year backtest)</h3>
+    <div id="segBt-equity"><div class="ready-empty">Loading backtest…</div></div>
+    <h3>Buy signals today</h3>
+    <div id="segSig-equity"><div class="ready-empty">Scanning…</div></div>
+    <h3>Open positions (by the rules)</h3>
+    <div id="segOpen-equity"></div>
+    <details class="fold" style="margin-top:10px"><summary>Watchlist — all 49 stocks</summary><div class="table-wrap" id="segRows-equity"></div></details>
+    <p class="note">Data: Yahoo daily bars, live price from Groww during market hours. Education and paper trading only.</p>
+  </section>
+  </div>
+
+  <div class="view" id="viewCommodity">
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Commodities — Gold &amp; Natural gas</h2>
+        <div class="sub">Same pullback idea on MCX futures: trade a sharp 1–2 day move against the long-term trend, back in the trend direction. Gold long only; natural gas both ways.</div>
+      </div>
+      <div class="toolbar"><button id="btnSegCommodity">Scan now</button></div>
+    </div>
+    <div class="status" id="segStatus-commodity"><span class="dot"></span> Opens when you select this tab.</div>
+    <details class="fold"><summary>Strategy rules</summary>
+      <div class="rules"><ol>
+        <li><b>Gold:</b> above its 200-day average and 2-day RSI below 20 → buy. Exit at a close above the 10-day average or after 10 days. Stop 2 ATR.</li>
+        <li><b>Natural gas:</b> above the 200-day average and 2-day RSI below 5 → buy; below it and RSI above 95 → sell. Exit at a close back across the 5-day average or after 10 days. Stop 3 ATR.</li>
+        <li>Signals come from the COMEX / NYMEX daily close (the contracts that drive MCX). Take the same direction on the MCX future next morning; skip if price already moved half the stop.</li>
+        <li>0.05% costs per round trip are deducted in the backtest.</li>
+      </ol></div>
+    </details>
+    <h3>Proven record (10-year backtest)</h3>
+    <div id="segBt-commodity"><div class="ready-empty">Loading backtest…</div></div>
+    <h3>Signals today</h3>
+    <div id="segSig-commodity"><div class="ready-empty">Scanning…</div></div>
+    <h3>Open positions (by the rules)</h3>
+    <div id="segOpen-commodity"></div>
+    <h3>Watchlist</h3>
+    <div class="table-wrap" id="segRows-commodity"></div>
+    <p class="note">Prices shown are the US futures (USD). MCX prices differ by the INR rate and duty, so use the % stop and the exit rule rather than the price levels. Commodity futures are leveraged; education and paper trading only.</p>
+  </section>
+  </div>
 
   <div class="view active" id="viewIndex">
   <section class="card" id="indexCalls">
@@ -364,6 +426,10 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <h3 id="tradesTitle">Trades</h3>
     <div class="table-wrap" id="journalTable"></div>
     <details class="fold" style="margin-top:8px"><summary>Runner log</summary><div id="runLog" class="note"></div></details>
+    <h3>Swing paper trades — equity &amp; commodities</h3>
+    <div class="sub" id="swingNote">Updated once a day after the close.</div>
+    <div class="stats" id="swingStats" style="margin-top:10px"></div>
+    <div class="table-wrap" id="swingTable" style="max-height:420px"></div>
     <h3>Position sizing</h3>
     <div class="row">
       <label>Trading capital (₹) <input id="szCapital" type="number" min="0" step="1000" placeholder="100000" /></label>
@@ -1133,9 +1199,121 @@ function renderJournal() {
         <td class="${(t.pnl || 0) > 0 ? 'up' : ((t.pnl || 0) < 0 ? 'down' : '')}" style="font-family:var(--mono)" title="${esc(t.pnl_basis || '')}">${rupee(t.pnl)}${t.pnl_basis && t.pnl_basis.startsWith('estimate') ? '*' : ''}</td>
         <td>${t.source === 'live' ? '<span class="chip bull">LIVE</span>' : '<span class="chip" title="Rebuilt from a replay of that session with the same rules">REPLAY</span>'}</td></tr>`;
     }).join('')}</tbody></table>` : '<div class="ready-empty">No trades for this day.</div>';
+  renderSwingJournal(d);
   document.getElementById('runLog').innerHTML = (d.runs || []).map(r => `<b>${esc(r.at)}</b> · ${(r.log || []).map(esc).join(' · ')}`).join('<br/>')
     + '<br/><br/>* P&amp;L marked with * is estimated from the index move × option delta (replayed days). LIVE trades use the real option premium at entry and the model price at exit.';
 }
+function pct(v) { return v == null ? '—' : (v > 0 ? '+' : '') + v + '%'; }
+function pctCls(v) { return v > 0 ? 'up' : (v < 0 ? 'down' : ''); }
+function renderSwingJournal(d) {
+  const sw = d.swing;
+  if (!sw) {
+    document.getElementById('swingNote').textContent = 'Swing trades appear after the next server run.';
+    return;
+  }
+  const names = { equity: 'Equity swing', commodity: 'Gold & Nat gas' };
+  document.getElementById('swingNote').innerHTML = `Same rules as the Equity swing and Gold &amp; Natural gas tabs, applied to every real daily close. <b>PAPER</b> = taken since the segments went live (${esc(d.swing_go_live || '—')}); <b>REPLAY</b> = the rules on the previous 12 months. Updated ${esc(sw.updated || '')}. Returns are % on the money in the trade, after costs.`;
+  document.getElementById('swingStats').innerHTML = Object.entries(sw.stats || {}).map(([k, s]) =>
+    tile(names[k] || k, s.trades ? pct(s.avg_pct) + ' avg' : '—', s.trades ? `${s.trades} closed · ${s.win_rate}% in profit · PF ${s.profit_factor ?? '—'}` : 'no closed trades', 'hl')).join('')
+    + tile('Open swing trades', (sw.trades || []).filter(t => t.status === 'open').length, 'held by the rules');
+  const list = (sw.trades || []).slice(0, 200);
+  document.getElementById('swingTable').innerHTML = list.length ? `<table><thead><tr><th>Signal date</th><th>Segment</th><th>Trade</th><th>Entry</th><th>Stop</th><th>Status</th><th>Exit</th><th>Days</th><th>Return</th><th>Source</th></tr></thead><tbody>${
+    list.map(t => `<tr><td>${esc(t.signal_date)}</td><td>${esc(names[t.segment] || t.segment)}</td>
+      <td><span class="side ${t.side === 'BUY' ? 'ce' : 'pe'}">${esc(t.side)}</span> <b>${esc(t.symbol)}</b></td>
+      <td style="font-family:var(--mono)">${esc(t.entry)}</td><td style="font-family:var(--mono)">${esc(t.stop)}</td>
+      <td>${t.status === 'open' ? '<span class="chip ready">OPEN</span>' : '<span class="chip">CLOSED</span>'}</td>
+      <td>${t.status === 'open' ? 'now ' + esc(t.now) : esc(t.reason) + ' @ ' + esc(t.exit) + ' (' + esc(t.exit_date) + ')'}</td>
+      <td>${esc(t.days)}</td><td class="${pctCls(t.ret_pct)}" style="font-family:var(--mono)">${pct(t.ret_pct)}</td>
+      <td>${t.source === 'paper' ? '<span class="chip bull">PAPER</span>' : '<span class="chip">REPLAY</span>'}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="ready-empty">No swing trades in the last 12 months.</div>';
+}
+
+// ---------------- Swing segments (equity, commodities)
+const segLoaded = {};
+function segBacktestHtml(b) {
+  const s = b.summary || {};
+  if (!s.trades) return '<div class="ready-empty">No backtest trades.</div>';
+  const years = (s.years || []).map(y => `<tr><td>${esc(y.year)}</td><td>${esc(y.trades)}</td><td>${esc(y.win_rate)}%</td>
+    <td class="${pctCls(y.avg_pct)}" style="font-family:var(--mono)">${pct(y.avg_pct)}</td><td class="${pctCls(y.sum_pct)}" style="font-family:var(--mono)">${pct(y.sum_pct)}</td></tr>`).join('');
+  const per = (b.by_instrument || []).map(x => `<tr><td><b>${esc(x.symbol)}</b></td><td>${esc(x.trades)}</td><td>${esc(x.win_rate ?? '—')}%</td>
+    <td class="${pctCls(x.avg_pct)}" style="font-family:var(--mono)">${pct(x.avg_pct)}</td><td>${esc(x.profit_factor ?? '—')}</td></tr>`).join('');
+  const recent = (b.trades || []).slice(0, 60).map(t => `<tr><td>${esc(t.signal_date)}</td><td><span class="side ${t.side === 'BUY' ? 'ce' : 'pe'}">${esc(t.side)}</span> <b>${esc(t.symbol)}</b></td>
+    <td style="font-family:var(--mono)">${esc(t.entry)}</td><td style="font-family:var(--mono)">${esc(t.exit)}</td><td>${esc(t.reason)}</td><td>${esc(t.days)}</td>
+    <td class="${pctCls(t.ret_pct)}" style="font-family:var(--mono)">${pct(t.ret_pct)}</td></tr>`).join('');
+  return `<div class="tiles">
+      ${tile('Trades', s.trades, b.period)}
+      ${tile('Closed in profit', s.win_rate + '%', `stopped out ${s.stops}`, 'tg')}
+      ${tile('Avg per trade', pct(s.avg_pct), 'after costs', 'hl')}
+      ${tile('Avg win / loss', `${pct(s.avg_win)} / ${pct(s.avg_loss)}`, '')}
+      ${tile('Profit factor', s.profit_factor ?? '—', 'gross win ÷ gross loss')}
+      ${tile('Avg hold', s.avg_days + ' days', `1st half ${pct(s.first_half_avg)} · 2nd half ${pct(s.second_half_avg)}`)}
+    </div>
+    <p class="note">${esc(b.costs)}. ${esc(b.note)}</p>
+    <details class="fold"><summary>Year by year</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Year</th><th>Trades</th><th>In profit</th><th>Avg</th><th>Sum of trades</th></tr></thead><tbody>${years}</tbody></table></div></details>
+    <details class="fold"><summary>By instrument</summary><div class="table-wrap" style="max-height:320px"><table class="mini"><thead><tr><th>Symbol</th><th>Trades</th><th>In profit</th><th>Avg</th><th>PF</th></tr></thead><tbody>${per}</tbody></table></div></details>
+    <details class="fold"><summary>Latest backtest trades</summary><div class="table-wrap" style="max-height:360px"><table class="mini"><thead><tr><th>Signal</th><th>Trade</th><th>Entry</th><th>Exit</th><th>Exit by</th><th>Days</th><th>Return</th></tr></thead><tbody>${recent}</tbody></table></div></details>`;
+}
+function segSizeHtml(c) {
+  const z = sizing();
+  if (!z.capital || !z.riskPct) return `<div class="size-line">Set your capital and risk % in <a href="#" onclick="showView('viewJournal');return false">Paper journal</a> to see the quantity.</div>`;
+  const perUnit = Math.abs(c.price - c.stop);
+  const qty = Math.max(0, Math.min(Math.floor(z.capital * z.riskPct / 100 / perUnit), Math.floor(z.capital / c.price)));
+  return `<div class="size-line">Your size: <b>${qty} shares</b> (₹${Math.round(qty * c.price).toLocaleString('en-IN')}) · risk to stop <b>₹${Math.round(qty * perUnit).toLocaleString('en-IN')}</b></div>`;
+}
+function segSignalHtml(c, seg) {
+  return `<div class="ready-card ${c.side === 'SELL' ? 'short' : ''}">
+    <div class="call-top"><span class="side ${c.side === 'BUY' ? 'ce' : 'pe'}">${esc(c.side)}</span><span class="contract">${esc(c.symbol)}</span>
+      ${c.mcx ? `<span class="chip">${esc(c.mcx)}</span>` : ''}</div>
+    <div class="tiles">
+      ${tile('Entry (close)', c.price, c.proxy ? c.proxy : 'cash / delivery', 'hl')}
+      ${tile('Safety stop', c.stop, '−' + c.stop_pct + '%', 'sl')}
+      ${tile('Exit average', c.exit_ma, 'exit on a close across it', 'tg')}
+      ${tile('2-day RSI', c.rsi2, '200-day avg ' + c.trend_ma)}
+    </div>
+    <div class="manage">${esc(c.exit_rule)}</div>
+    <ul class="why">${(c.why || []).map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+    ${seg === 'equity' ? segSizeHtml(c) : ''}
+  </div>`;
+}
+async function loadSegment(seg, force) {
+  if (segLoaded[seg] && !force) return;
+  segLoaded[seg] = true;
+  const st = document.getElementById('segStatus-' + seg);
+  setStatus(st, 'Scanning…', 'busy');
+  api(`/api/swing/${seg}/backtest`).then(b => { document.getElementById('segBt-' + seg).innerHTML = segBacktestHtml(b); })
+    .catch(e => { document.getElementById('segBt-' + seg).innerHTML = `<div class="ready-empty">Backtest failed: ${esc(e.message || e)}</div>`; });
+  try {
+    const r = await api('/api/swing/' + seg);
+    const mf = r.market_filter ? ` · Nifty ${r.market_filter.above_200dma ? '<span class="chip bull">above 200-day avg — buys allowed</span>' : '<span class="chip bear">below 200-day avg — no new buys</span>'}` : '';
+    setStatus(st, `Last scan <b style="color:var(--ink)">${esc(r.as_of)}</b> · ${esc(r.price_source)}${mf}<br/>${esc(r.when)}`);
+    document.getElementById('segSig-' + seg).innerHTML = (r.signals || []).length
+      ? r.signals.map(c => segSignalHtml(c, seg)).join('')
+      : '<div class="ready-empty">No signal today. Signals are rare by design (a few a week across the list).</div>';
+    document.getElementById('segOpen-' + seg).innerHTML = (r.open || []).length
+      ? `<div class="table-wrap"><table><thead><tr><th>Trade</th><th>Since</th><th>Entry</th><th>Now</th><th>Return</th><th>Stop</th><th>Exit when</th><th>Days</th></tr></thead><tbody>${
+        r.open.map(t => `<tr><td><span class="side ${t.side === 'BUY' ? 'ce' : 'pe'}">${esc(t.side)}</span> <b>${esc(t.symbol)}</b></td><td>${esc(t.signal_date)}</td>
+          <td style="font-family:var(--mono)">${esc(t.entry)}</td><td style="font-family:var(--mono)">${esc(t.now)}</td>
+          <td class="${pctCls(t.ret_pct)}" style="font-family:var(--mono)">${pct(t.ret_pct)}</td><td style="font-family:var(--mono)">${esc(t.stop)}</td>
+          <td>${esc(t.exit_rule)}${t.exit_avg ? ' (avg now ' + esc(t.exit_avg) + ')' : ''}</td><td>${esc(t.days)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="ready-empty">No open positions.</div>';
+    const rows = (r.rows || []).slice().sort((a, b) => (a.state === 'watch') - (b.state === 'watch') || (a.rsi2 ?? 99) - (b.rsi2 ?? 99));
+    document.getElementById('segRows-' + seg).innerHTML = `<table class="mini"><thead><tr><th>Symbol</th><th>Price</th><th>Day</th><th>Trend (200-day)</th><th>2-day RSI</th><th>Exit avg</th><th>ATR %</th><th>Rule</th><th>State</th></tr></thead><tbody>${
+      rows.map(x => x.error ? `<tr><td>${esc(x.symbol)}</td><td colspan="8">${esc(x.error)}</td></tr>` : `<tr><td><b>${esc(x.symbol)}</b></td>
+        <td style="font-family:var(--mono)">${esc(x.price)}</td><td class="${pctCls(x.change_pct)}">${pct(x.change_pct)}</td>
+        <td class="trend-${x.trend === 'up' ? 'bullish' : 'bearish'}">${esc(x.trend)} (${esc(x.trend_ma)})</td><td>${esc(x.rsi2)}</td>
+        <td>${esc(x.exit_ma)}</td><td>${esc(x.atr_pct)}</td><td>${esc(x.rule)}</td>
+        <td>${x.state === 'signal' ? '<span class="chip ready">SIGNAL</span>' : (x.state === 'in trade' ? '<span class="chip bull">IN TRADE</span>' : '<span class="chip">watch</span>')}</td></tr>`).join('')}</tbody></table>`;
+  } catch (e) {
+    segLoaded[seg] = false;
+    setStatus(st, 'Scan failed: ' + esc(e.message || e), 'bad');
+  }
+}
+document.getElementById('btnSegEquity').onclick = () => loadSegment('equity', true);
+document.getElementById('btnSegCommodity').onclick = () => loadSegment('commodity', true);
+const SEG_VIEWS = { viewEquity: 'equity', viewCommodity: 'commodity' };
+document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (SEG_VIEWS[b.dataset.view]) loadSegment(SEG_VIEWS[b.dataset.view]); }));
+if (SEG_VIEWS[localStorage.getItem('mainView')]) loadSegment(SEG_VIEWS[localStorage.getItem('mainView')]);
+
 const PAPER_NOTIFIED = 'paperNotified';
 async function refreshTracker() {
   const st = document.getElementById('trackStatus');

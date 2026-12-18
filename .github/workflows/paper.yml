@@ -11,6 +11,7 @@ on:
     paths:
       - ".github/workflows/paper.yml"
       - "public-web/paper.py"
+      - "public-web/swing_signals.py"
 
 permissions:
   contents: write
