@@ -257,7 +257,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <button data-view="viewExpiry" class="risk">⚡ Expiry-day risk trades</button>
     <button data-view="viewEquity">Equity swing</button>
     <button data-view="viewCommodity">Gold &amp; Natural gas</button>
-    <button data-view="viewJournal">Paper journal</button>
+    <button data-view="viewJournal">📒 Trade history</button>
     <button data-view="viewSkills">Skills toolkit</button>
   </nav>
 
@@ -411,7 +411,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
   <section class="card" id="journalCard">
     <div class="card-head">
       <div>
-        <h2>Paper trading journal</h2>
+        <h2>Trade history — every call, for analysis &amp; audit</h2>
         <div class="sub">Every call from both strategies is bought automatically as a 1-lot paper trade, managed by the rules (SL to entry at +1R, lock +1R at +2R, exit 15:15) and saved day by day. Runs on the server every 5 minutes in market hours, even when this page is closed. No real orders.</div>
       </div>
       <div class="toolbar">
@@ -1144,7 +1144,7 @@ function lotsFor(c) {
 }
 function sizeLineHtml(c) {
   const z = lotsFor(c);
-  if (!z) return `<div class="size-line">Set your capital and risk % in <a href="#" onclick="showView('viewJournal');return false">Paper journal</a> to see how many lots to buy.</div>`;
+  if (!z) return `<div class="size-line">Set your capital and risk % in <a href="#" onclick="showView('viewJournal');return false">Trade history</a> to see how many lots to buy.</div>`;
   if (!z.lots) return `<div class="size-line" style="border-color:rgba(244,63,94,.4)">Size: <b>0 lots</b> — ${esc(z.why)}</div>`;
   return `<div class="size-line">Your size: <b>${z.lots} lot${z.lots > 1 ? 's' : ''}</b> (${z.qty} qty)${z.half ? ' · half size for this grade' : ''} · risk <b>₹${z.risk.toLocaleString('en-IN')}</b> · reward <b>₹${z.reward.toLocaleString('en-IN')}</b></div>`;
 }
@@ -1197,7 +1197,7 @@ function renderJournal() {
         <td class="${stageCls(t)}">${esc(t.stage || '—')}${t.exit_time ? ' @ ' + esc(t.exit_time) : ''}</td>
         <td class="${stageCls(t)}" style="font-family:var(--mono)">${esc(t.R)}</td>
         <td class="${(t.pnl || 0) > 0 ? 'up' : ((t.pnl || 0) < 0 ? 'down' : '')}" style="font-family:var(--mono)" title="${esc(t.pnl_basis || '')}">${rupee(t.pnl)}${t.pnl_basis && t.pnl_basis.startsWith('estimate') ? '*' : ''}</td>
-        <td>${t.source === 'live' ? '<span class="chip bull">LIVE</span>' : '<span class="chip" title="Rebuilt from a replay of that session with the same rules">REPLAY</span>'}</td></tr>`;
+        <td>${t.source === 'live' ? '<span class="chip bull">LIVE</span>' : (t.site_replay ? '<span class="chip side" title="The server runner has not booked this session yet; rebuilt now from the same rules">REBUILT</span>' : '<span class="chip" title="Rebuilt from a replay of that session with the same rules">REPLAY</span>')}</td></tr>`;
     }).join('')}</tbody></table>` : '<div class="ready-empty">No trades for this day.</div>';
   renderSwingJournal(d);
   document.getElementById('runLog').innerHTML = (d.runs || []).map(r => `<b>${esc(r.at)}</b> · ${(r.log || []).map(esc).join(' · ')}`).join('<br/>')
@@ -1255,7 +1255,7 @@ function segBacktestHtml(b) {
 }
 function segSizeHtml(c) {
   const z = sizing();
-  if (!z.capital || !z.riskPct) return `<div class="size-line">Set your capital and risk % in <a href="#" onclick="showView('viewJournal');return false">Paper journal</a> to see the quantity.</div>`;
+  if (!z.capital || !z.riskPct) return `<div class="size-line">Set your capital and risk % in <a href="#" onclick="showView('viewJournal');return false">Trade history</a> to see the quantity.</div>`;
   const perUnit = Math.abs(c.price - c.stop);
   const qty = Math.max(0, Math.min(Math.floor(z.capital * z.riskPct / 100 / perUnit), Math.floor(z.capital / c.price)));
   return `<div class="size-line">Your size: <b>${qty} shares</b> (₹${Math.round(qty * c.price).toLocaleString('en-IN')}) · risk to stop <b>₹${Math.round(qty * perUnit).toLocaleString('en-IN')}</b></div>`;

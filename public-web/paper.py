@@ -117,7 +117,9 @@ def _mark(j: dict[str, Any], now: datetime, log: list[str]) -> None:
             t["pnl_basis"] = "premium"
 
 
-def _replay_trades(sessions: int) -> list[dict[str, Any]]:
+def _replay_trades(sessions: int, now: datetime | None = None) -> list[dict[str, Any]]:
+    now = now or datetime.now(IST)
+    running_day = now.date().isoformat() if now.weekday() < 5 and now.time() < dtime(15, 15) else None
     out = []
     for engine, mod, kw in (("index", index_signals, {}), ("expiry", expiry_signals, {"all_days": False})):
         try:
@@ -143,6 +145,8 @@ def _replay_trades(sessions: int) -> list[dict[str, Any]]:
                 "exit_time": x.get("exit_time"), "exit_index": x.get("exit"),
                 "pnl": est, "pnl_basis": "estimate (index move x delta)",
             })
+            if x["result"] == "time exit" and x["date"] == running_day:
+                out[-1].update(status="open", stage="running", exit_time=None)
     return out
 
 
@@ -150,6 +154,8 @@ def _backfill(j: dict[str, Any], sessions: int, log: list[str], only_day: date |
     have = {t["key"] for t in j["trades"]}
     added = 0
     for t in _replay_trades(sessions):
+        if t["status"] == "open":
+            continue
         if only_day and t["date"] != only_day.isoformat():
             continue
         if t["key"] in have:
@@ -235,7 +241,7 @@ def run(path: Path, now: datetime | None = None) -> dict[str, Any]:
     if weekday and now.time() >= OPEN_FROM:
         _mark(j, now, log)
     if weekday and now.time() >= CLOSE_AFTER and j.get("reconciled") != now.date().isoformat():
-        _backfill(j, 2, log, only_day=now.date())
+        _backfill(j, 5, log)
         j["reconciled"] = now.date().isoformat()
     if (now.time() >= CLOSE_AFTER or not j.get("swing")) and (j.get("swing") or {}).get("date") != now.date().isoformat():
         _swing(j, now, log)

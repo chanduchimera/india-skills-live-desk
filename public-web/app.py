@@ -421,6 +421,30 @@ PAPER_URL = os.environ.get(
     "PAPER_JOURNAL_URL",
     "https://raw.githubusercontent.com/chanduchimera/india-skills-live-desk/paper-data/journal.json")
 _paper_cache: dict[str, Any] = {"at": 0.0, "data": None}
+_missed_cache: dict[str, Any] = {"at": 0.0, "trades": []}
+
+
+def _missed_calls(j: dict[str, Any]) -> list[dict[str, Any]]:
+    """Calls from sessions after the runner's last update (including today so far), rebuilt by replay
+    so the history never has gaps when the scheduled runner is late or skipped."""
+    import time
+    from datetime import date, datetime
+
+    import paper
+
+    if time.time() - _missed_cache["at"] < 180:
+        return _missed_cache["trades"]
+    try:
+        last = date.fromisoformat((j.get("updated") or "2000-01-01")[:10])
+        today = datetime.now(index_signals.IST).date()
+        gap = sum(1 for k in range((today - last).days + 1)
+                  if date.fromordinal(last.toordinal() + k).weekday() < 5)
+        out = [{**t, "source": "replay", "site_replay": True}
+               for t in paper._replay_trades(max(1, min(gap, 10))) if t["date"] >= last.isoformat()]
+    except Exception:  # noqa: BLE001
+        out = []
+    _missed_cache.update(at=time.time(), trades=out)
+    return out
 
 
 @app.get("/api/paper")
@@ -443,7 +467,10 @@ def paper_journal() -> dict[str, Any]:
             if _paper_cache["data"] is None:
                 return {"ok": False, "error": f"Journal not available yet: {e}"}
     j = _paper_cache["data"]
-    trades = j.get("trades") or []
+    trades = list(j.get("trades") or [])
+    have = {t["key"] for t in trades}
+    trades += [t for t in _missed_calls(j) if t["key"] not in have]
+    trades.sort(key=lambda t: (t["signal_time"], t["index"]))
     return {"ok": True, "updated": j.get("updated"), "stats": paper.stats(trades),
             "stats_live": paper.stats([t for t in trades if t.get("source") == "live"]),
             "days": paper.summarise_days(trades), "trades": trades[::-1][:400], "runs": (j.get("runs") or [])[:10],
