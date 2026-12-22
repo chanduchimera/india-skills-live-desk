@@ -255,11 +255,44 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
   <nav class="nav" id="mainNav">
     <button data-view="viewIndex" class="active">Index option calls</button>
     <button data-view="viewExpiry" class="risk">⚡ Expiry-day risk trades</button>
+    <button data-view="viewMomentum">NIFTY 100 momentum</button>
     <button data-view="viewEquity">Equity swing</button>
     <button data-view="viewCommodity">Gold &amp; Natural gas</button>
     <button data-view="viewJournal">📒 Trade history</button>
     <button data-view="viewSkills">Skills toolkit</button>
   </nav>
+
+  <div class="view" id="viewMomentum">
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>NIFTY 100 momentum — every stock analysed on its own</h2>
+        <div class="sub">Each stock gets a momentum rank (trend strength, 12- and 6-month relative strength, sector strength, volume). Calls are only sharp 1–2 day dips in the leaders (rank 60+), because that is what held up in the backtest. Breakouts, retests and pullbacks are shown as setups with their own record.</div>
+      </div>
+      <div class="toolbar"><button id="btnMomentum">Scan now</button></div>
+    </div>
+    <div class="status" id="momStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <div id="momMarket"></div>
+    <details class="fold"><summary>How calls are chosen</summary>
+      <div class="rules"><ol>
+        <li>Momentum rank 0–100 = 40% trend (ADX + EMA 20/50/200 stack) + 35% relative strength (12-1 and 6-1 month return percentile) + 15% sector strength + 10% volume expansion.</li>
+        <li>Call: rank ≥ 60, Nifty above its 200-day average, stock above its 200-day average, 2-day RSI below 5, 20-day turnover ≥ ₹25 cr. At most 10 a day and 3 per sector, highest rank first.</li>
+        <li>Exit at the first close above the 10-day average, after 15 trading days, or at a 3 ATR stop. Risk-based size: the stop is wide, the win rate is high, the average win is small.</li>
+        <li>Final calls are checked against the last 72 hours of NSE filings and headlines; risk / regulatory news demotes a call to watch.</li>
+        <li>Setups (breakout, retest, trend pullback, reversal) carry a structure stop of 1–2.5 daily ATR, targets at 2R / 3R capped below resistance, and an 8-factor score. They lost money after costs in 2024–2026, so they are never calls.</li>
+      </ol></div>
+    </details>
+    <h3>Calls today</h3>
+    <div id="momCalls"><div class="ready-empty">Scanning…</div></div>
+    <h3>Backtest record</h3>
+    <div id="momBt"><div class="ready-empty">Loading backtest…</div></div>
+    <h3>Momentum leaders</h3>
+    <div class="table-wrap" id="momLeaders"></div>
+    <details class="fold" style="margin-top:10px"><summary>Setups (not calls) and watchlist</summary><div id="momSetups"></div></details>
+    <details class="fold" style="margin-top:10px"><summary>All NIFTY 100 stocks — full analysis</summary><div class="table-wrap" id="momRows"></div></details>
+    <p class="note">Data: Yahoo daily bars, Groww live price in market hours, NSE bhavcopy delivery %, india-news for filings. Education and paper trading only.</p>
+  </section>
+  </div>
 
   <div class="view" id="viewEquity">
   <section class="card">
@@ -1308,6 +1341,100 @@ async function loadSegment(seg, force) {
     setStatus(st, 'Scan failed: ' + esc(e.message || e), 'bad');
   }
 }
+// ---------------- NIFTY 100 momentum engine
+let momLoaded = false;
+const num = (v, d = 2) => v == null ? '—' : Number(v).toFixed(d);
+function verdictChip(v) {
+  return { CALL: '<span class="chip ready">CALL</span>', SETUP: '<span class="chip bull">SETUP</span>', WATCH: '<span class="chip">watch</span>' }[v] || '<span class="chip" style="opacity:.6">avoid</span>';
+}
+function statTiles(label, s, sub) {
+  if (!s || !s.trades) return tile(label, '—', 'no trades');
+  return tile(label, pct(s.avg_ret_pct) + ' / trade', `${s.trades} trades · ${s.win_rate}% won · ${s.avg_R}R · PF ${s.profit_factor ?? '—'}${sub ? ' · ' + sub : ''}`, 'hl');
+}
+function momCallHtml(c) {
+  const p = c.plan || {};
+  const news = (c.news && c.news.items && c.news.items.length)
+    ? `<div class="manage">News (72h): ${c.news.items.map(n => `<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>`).join(' · ')}</div>`
+    : (c.news && c.news.checked ? '<div class="manage">No filings or headlines in the last 72 hours.</div>' : '');
+  return `<div class="ready-card">
+    <div class="call-top"><span class="side ce">BUY</span><span class="contract">${esc(c.symbol)}</span>
+      <span class="chip">${esc(c.sector)}</span><span class="chip ${c.confidence === 'high' ? 'bull' : ''}">rank ${esc(c.rank)} · ${esc(c.confidence)}</span></div>
+    <div class="tiles">
+      ${tile('Entry (close)', p.entry, 'cash / delivery', 'hl')}
+      ${tile('Safety stop', p.stop, '−' + p.stop_pct + '%', 'sl')}
+      ${tile('Exit average', p.exit_ma, p.rr != null ? `≈ ${p.rr}R if hit now` : 'exit on a close above it', 'tg')}
+      ${tile('2-day RSI', p.rsi2, '200-day avg ' + p.sma200)}
+    </div>
+    <div class="manage">${esc(p.management)}</div>
+    <ul class="why">${(c.why || []).map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+    ${news}
+    ${segSizeHtml({ price: p.entry, stop: p.stop })}
+  </div>`;
+}
+function momBtHtml(b) {
+  const c = b.calls || {}, s = b.setups || {};
+  const years = Object.entries(c.by_year || {}).map(([y, x]) => `<tr><td>${esc(y)}</td><td>${esc(x.trades)}</td><td>${esc(x.win_rate)}%</td>
+    <td class="${pctCls(x.avg_ret_pct)}" style="font-family:var(--mono)">${pct(x.avg_ret_pct)}</td><td>${esc(x.avg_R)}</td><td>${esc(x.profit_factor ?? '—')}</td></tr>`).join('');
+  const ranks = Object.entries(c.all_dips_by_rank || {}).map(([k, x]) => `<tr><td>${esc(k)}</td><td>${esc(x.trades)}</td><td>${esc(x.win_rate)}%</td>
+    <td class="${pctCls(x.avg_ret_pct)}" style="font-family:var(--mono)">${pct(x.avg_ret_pct)}</td><td>${esc(x.avg_R)}</td></tr>`).join('');
+  return `<div class="tiles">
+      ${statTiles('Calls: leader dips', c.calls, c.period)}
+      ${statTiles('Every dip (no ranking)', c.all_dips, 'baseline')}
+      ${statTiles('Setups passing every gate', s.selected, s.period)}
+      ${statTiles('Every pattern (no gates)', s.baseline_all_patterns, 'baseline')}
+    </div>
+    <p class="note">${esc(c.note)}</p>
+    <details class="fold"><summary>Calls year by year</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Year</th><th>Trades</th><th>Won</th><th>Avg</th><th>Avg R</th><th>PF</th></tr></thead><tbody>${years}</tbody></table></div></details>
+    <details class="fold"><summary>Every dip by momentum rank (why the rank matters)</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Rank</th><th>Trades</th><th>Won</th><th>Avg</th><th>Avg R</th></tr></thead><tbody>${ranks}</tbody></table></div></details>`;
+}
+function momRowCells(x) {
+  return `<td><b>${esc(x.symbol)}</b><div class="muted" style="font-size:11px">${esc(x.sector)}</div></td>
+    <td style="font-family:var(--mono)">${esc(x.price)}</td><td><b>${esc(x.rank)}</b></td>
+    <td>${esc(x.trend)}</td><td>${num(x.adx, 0)}</td><td>${num(x.rsi, 0)}</td>
+    <td class="${pctCls(x.rs20_pct)}">${pct(x.rs20_pct)}</td><td class="${pctCls(x.rs60_pct)}">${pct(x.rs60_pct)}</td>
+    <td>${num(x.vol_ratio)}×</td><td>${esc(x.momentum)}</td><td>${verdictChip(x.verdict)}</td>`;
+}
+const MOM_HEAD = '<th>Stock</th><th>Price</th><th>Rank</th><th>Trend</th><th>ADX</th><th>RSI</th><th>vs Nifty 20d</th><th>vs Nifty 60d</th><th>Volume</th><th>Momentum</th><th>Verdict</th>';
+async function loadMomentum(force) {
+  if (momLoaded && !force) return;
+  momLoaded = true;
+  const st = document.getElementById('momStatus');
+  setStatus(st, 'Analysing 100 stocks…', 'busy');
+  api('/api/momentum/backtest').then(b => { document.getElementById('momBt').innerHTML = momBtHtml(b); })
+    .catch(e => { document.getElementById('momBt').innerHTML = `<div class="ready-empty">Backtest failed: ${esc(e.message || e)}</div>`; });
+  try {
+    const r = await api('/api/momentum' + (force ? '?force=true' : ''));
+    const m = r.market || {};
+    setStatus(st, `Last scan <b style="color:var(--ink)">${esc(r.as_of)}</b> · ${esc(r.analysed)} of ${esc(r.universe)} stocks · ${esc(r.price_source)}<br/>${esc(r.when)}${r.volume_note ? '<br/>' + esc(r.volume_note) : ''}`);
+    document.getElementById('momMarket').innerHTML = `<div class="tiles">
+      ${tile('Market regime', String(m.regime || '—').toUpperCase(), `Nifty ${m.nifty} · EMA50 ${m.nifty_ema50} · EMA200 ${m.nifty_ema200}`, m.regime === 'bull' ? 'tg' : (m.regime === 'bear' ? 'sl' : ''))}
+      ${tile('Dip buys allowed', m.nifty_above_200dma ? 'Yes' : 'No', 'Nifty vs its 200-day average', m.nifty_above_200dma ? 'tg' : 'sl')}
+      ${tile('Breadth', m.breadth_above_ema50 + '%', 'NIFTY 100 above the 50-day EMA')}
+      ${tile('India VIX', m.vix ?? '—', `Nifty 20d ${pct(m.nifty_roc20)} · 60d ${pct(m.nifty_roc60)}`)}
+    </div>`;
+    document.getElementById('momCalls').innerHTML = (r.calls || []).length ? r.calls.map(momCallHtml).join('')
+      : '<div class="ready-empty">No call today. Calls need a sharp dip in a leader while Nifty is above its 200-day average — a few a week on average, none on many days.</div>';
+    document.getElementById('momLeaders').innerHTML = `<table class="mini"><thead><tr>${MOM_HEAD}</tr></thead><tbody>${
+      (r.leaders || []).map(x => `<tr>${momRowCells(x)}</tr>`).join('')}</tbody></table>`;
+    const setups = (r.setups || []).map(x => `<tr><td><b>${esc(x.symbol)}</b></td><td>${esc(x.pattern)}</td><td>${esc(x.score)}</td>
+      <td style="font-family:var(--mono)">${esc(x.plan && x.plan.entry)} / ${esc(x.plan && x.plan.stop)} / ${esc(x.plan && x.plan.target1)}</td><td>${esc(x.plan && x.plan.rr)}</td><td>${esc(x.pattern_text)}</td></tr>`).join('');
+    const watch = (r.watch || []).map(x => `<tr><td><b>${esc(x.symbol)}</b></td><td>${esc(x.pattern || (x.dip ? 'Dip (not a leader / blocked)' : 'Watch'))}</td><td>${esc(x.rank)}</td>
+      <td colspan="3">${esc(x.watch || (x.dip_blocked_by || x.blocked_by || []).join(' · '))}</td></tr>`).join('');
+    document.getElementById('momSetups').innerHTML = `<div class="table-wrap"><table class="mini"><thead><tr><th>Stock</th><th>Setup</th><th>Score / rank</th><th>Entry / stop / T1</th><th>R:R</th><th>Why / blocked by</th></tr></thead><tbody>${setups}${watch}</tbody></table></div>`;
+    document.getElementById('momRows').innerHTML = `<table class="mini"><thead><tr>${MOM_HEAD}<th>EMA 20 / 50 / 200</th><th>VWAP 20d</th><th>Support / resistance</th><th>Delivery %</th></tr></thead><tbody>${
+      (r.rows || []).map(x => `<tr>${momRowCells(x)}<td style="font-family:var(--mono)">${esc(x.ema['20'])} / ${esc(x.ema['50'])} / ${esc(x.ema['200'])}</td>
+        <td style="font-family:var(--mono)">${esc(x.vwap20)}</td>
+        <td style="font-family:var(--mono)">${x.plan ? esc((x.plan.supports || []).join(', ')) + ' / ' + esc((x.plan.resistances || []).join(', ')) : '—'}</td>
+        <td>${x.delivery ? esc(num(x.delivery.latest, 0)) + '% (avg ' + esc(x.delivery.avg) + ')' : '—'}</td></tr>`).join('')}</tbody></table>`;
+  } catch (e) {
+    momLoaded = false;
+    setStatus(st, 'Scan failed: ' + esc(e.message || e), 'bad');
+  }
+}
+document.getElementById('btnMomentum').onclick = () => loadMomentum(true);
+document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewMomentum') loadMomentum(); }));
+if (localStorage.getItem('mainView') === 'viewMomentum') loadMomentum();
+
 document.getElementById('btnSegEquity').onclick = () => loadSegment('equity', true);
 document.getElementById('btnSegCommodity').onclick = () => loadSegment('commodity', true);
 const SEG_VIEWS = { viewEquity: 'equity', viewCommodity: 'commodity' };

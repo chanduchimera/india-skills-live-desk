@@ -16,6 +16,7 @@ import expiry_signals
 import groww
 import index_signals
 import kite_client
+import momentum_engine
 import swing_signals
 import tracker
 import upstox_client
@@ -500,6 +501,26 @@ def swing_backtest(segment: str) -> dict[str, Any]:
         raise HTTPException(404, "unknown segment")
     bt = swing_signals.backtest(segment)
     return {k: v for k, v in bt.items() if k != "all_trades"}
+
+
+@app.get("/api/momentum")
+def momentum_scan(force: bool = False) -> dict[str, Any]:
+    return momentum_engine.scan(force=force)
+
+
+@app.get("/api/momentum/backtest")
+def momentum_backtest() -> dict[str, Any]:
+    return momentum_engine.backtest()
+
+
+@app.get("/api/momentum/stock/{symbol}")
+def momentum_stock(symbol: str) -> dict[str, Any]:
+    return momentum_engine.analyse(symbol)
+
+
+@app.get("/api/momentum/journal")
+def momentum_journal() -> dict[str, Any]:
+    return momentum_engine.resolve_journal()
 
 
 @app.get("/api/data-source")

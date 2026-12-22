@@ -15,20 +15,36 @@ OUT = ROOT / "trader-in" / "watchlist_plans.json"
 EXIT_PY = Path(r"c:\Users\KambalaChandrasekhar\.cursor\skills\india-exit\exit.py")
 
 
-def twenty_day_high(symbol: str) -> float | None:
+STOP_DAILY_ATR = 0.25
+STOP_MIN_PCT = 0.004
+STOP_MAX_PCT = 0.015
+
+
+def daily_stats(symbol: str) -> tuple[float | None, float | None]:
+    """(20-day high before the last close, 14-day daily ATR)."""
     df = yf.download(f"{symbol}.NS", period="3mo", interval="1d", progress=False, auto_adjust=False)
     if df is None or df.empty:
-        return None
+        return None, None
     if hasattr(df.columns, "nlevels") and df.columns.nlevels > 1:
         df.columns = [c[0] for c in df.columns]
-    closes = df["Close"].dropna()
-    if len(closes) < 21:
-        return None
+    df = df.dropna(subset=["High", "Low", "Close"])
+    if len(df) < 21:
+        return None, None
     # last close is "today" in scanner; 20 sessions before last
-    return float(closes.iloc[-21:-1].max())
+    hi20 = float(df["Close"].iloc[-21:-1].max())
+    prev = df["Close"].shift(1)
+    tr = (df["High"] - df["Low"]).combine((df["High"] - prev).abs(), max).combine((df["Low"] - prev).abs(), max)
+    return hi20, float(tr.iloc[-14:].mean())
 
 
-def plan_one(symbol: str, entry: float, setup: str) -> dict:
+def intraday_stop(entry: float, daily_atr: float | None) -> float:
+    """5-minute ATR stops (~0.2%) sit inside normal noise; use a slice of the daily range instead."""
+    risk = STOP_DAILY_ATR * daily_atr if daily_atr else entry * STOP_MIN_PCT
+    risk = min(max(risk, entry * STOP_MIN_PCT), entry * STOP_MAX_PCT)
+    return round(entry - risk, 2)
+
+
+def plan_one(symbol: str, entry: float, stop: float) -> dict:
     cmd = [
         sys.executable,
         str(EXIT_PY),
@@ -38,7 +54,7 @@ def plan_one(symbol: str, entry: float, setup: str) -> dict:
         "--entry",
         str(entry),
         "--stop",
-        "atr:1.5",
+        f"price:{stop}",
         "--target",
         "2R",
         "--cas",
@@ -77,7 +93,9 @@ def main() -> None:
         setups = h.get("setups") or []
         setup = setups[0] if setups else "unknown"
         last = float(h["price"])
-        hi20 = twenty_day_high(sym) if setup == "breakout_20d" else None
+        hi20, daily_atr = daily_stats(sym)
+        if setup != "breakout_20d":
+            hi20 = None
 
         if setup == "breakout_20d" and hi20:
             entry_trigger = round(hi20, 2)
@@ -88,7 +106,7 @@ def main() -> None:
             entry_style = "ORB: first 5m CLOSE above opening-range high (09:15–09:30), after 09:35"
             plan_entry = last  # reference only until OR forms
 
-        detail = plan_one(sym, plan_entry, setup)
+        detail = plan_one(sym, plan_entry, intraday_stop(plan_entry, daily_atr))
         stop = detail.get("stop") if isinstance(detail, dict) else None
         target = detail.get("target") if isinstance(detail, dict) else None
         risk = detail.get("risk_per_share") if isinstance(detail, dict) else None
@@ -96,12 +114,11 @@ def main() -> None:
         note = None
         if isinstance(detail, dict) and detail.get("error"):
             note = str(detail.get("error"))[:300]
-            # fallback pct stop if atr plan failed
-            stop = round(plan_entry * 0.992, 2)
+            stop = intraday_stop(plan_entry, daily_atr)
             risk = round(plan_entry - stop, 2)
             target = round(plan_entry + 2 * risk, 2)
             rr = 2.0
-            note = (note or "") + " | fallback stop=0.8% / target=2R"
+            note = (note or "") + " | fallback stop=0.25 daily ATR / target=2R"
 
         row = {
             "symbol": sym,
@@ -112,7 +129,7 @@ def main() -> None:
             "entry_trigger_level": entry_trigger,
             "plan_ref_entry": plan_entry,
             "stop": stop,
-            "stop_rule": detail.get("stop_rule") if isinstance(detail, dict) else "atr:1.5 or fallback pct",
+            "stop_rule": detail.get("stop_rule") if isinstance(detail, dict) else "0.25 daily ATR (0.4–1.5%)",
             "target": target,
             "target_rule": "2R",
             "risk_per_share": risk,

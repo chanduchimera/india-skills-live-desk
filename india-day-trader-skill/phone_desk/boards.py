@@ -105,13 +105,8 @@ def arm_position(symbol: str, card: dict[str, Any]) -> None:
     entry = _f(card.get("entry_level"))
     stop = _f(card.get("stop"))
     target = _f(card.get("target"))
-    # If plan TGT/SL are stale vs live ORB entry, rebuild 1R/2R from entry
     if entry is not None:
-        if stop is None or stop >= entry:
-            stop = round(entry * 0.997, 2)  # ~0.3% provisional SL
-        if target is None or target <= entry:
-            risk = entry - stop
-            target = round(entry + 2 * risk, 2)
+        stop, target, _ = live_levels(entry, stop, target, card.get("orb"))
     data["positions"][symbol] = {
         "symbol": symbol,
         "armed_at": _now_ist().isoformat(),
@@ -238,6 +233,28 @@ def _f(x: Any) -> float | None:
         return None
 
 
+ORB_RISK_MIN_PCT = 0.004
+ORB_RISK_MAX_PCT = 0.015
+
+
+def live_levels(entry: float, stop: float | None, target: float | None,
+                orb: dict[str, Any] | None) -> tuple[float, float, bool]:
+    """Stop / target that are always ordered stop < entry < target.
+
+    Plan levels come from the prior close and can sit on the wrong side of today's ORB entry.
+    Then the stop is the OR low, kept between 0.4% and 1.5% below entry, and the target is 2R."""
+    if stop is not None and target is not None and stop < entry < target:
+        return stop, target, False
+    or_low = _f((orb or {}).get("or_low"))
+    risk = entry - or_low if or_low is not None and or_low < entry else entry * ORB_RISK_MIN_PCT
+    risk = min(max(risk, entry * ORB_RISK_MIN_PCT), entry * ORB_RISK_MAX_PCT)
+    if stop is None or stop >= entry:
+        stop = entry - risk
+    if target is None or target <= entry:
+        target = entry + 2 * (entry - stop)
+    return round(stop, 2), round(target, 2), True
+
+
 def classify_setup(card: dict[str, Any], quotes: dict[str, Any], armed: dict[str, Any]) -> dict[str, Any]:
     """
     Stages:
@@ -321,18 +338,12 @@ def classify_setup(card: dict[str, Any], quotes: dict[str, Any], armed: dict[str
         c2["watch_note"] = f"Entry level ₹{trigger} ready — waiting for LTP"
         return c2
 
-    # Stale plan target (from prior close) can sit below live ORB entry — ignore for stage
-    target_usable = target
-    if target is not None and trigger is not None and target <= trigger:
-        target_usable = None  # recompute needed after real entry; don't false-exit
+    plan_target = target
+    stop, target_usable, rebuilt = live_levels(trigger, stop, target, orb_info)
+    c2["stop"], c2["target"], c2["levels_rebuilt"] = stop, target_usable, rebuilt
 
     # Gap/rip: already through live entry AND through target without arming → SKIP (not EXIT notify)
-    if (
-        trigger is not None
-        and target_usable is not None
-        and ltp >= trigger
-        and ltp >= target_usable * (1 + GAP_PAST_TGT_PCT)
-    ):
+    if ltp >= trigger and ltp >= target_usable * (1 + GAP_PAST_TGT_PCT):
         c2["status"] = "GAP_SKIP"
         c2["segment"] = "GAP_SKIP"
         c2["watch_note"] = (
@@ -358,8 +369,8 @@ def classify_setup(card: dict[str, Any], quotes: dict[str, Any], armed: dict[str
     c2["segment"] = "FORMING"
     dist = ((trigger - ltp) / trigger * 100) if trigger else 0
     note = f"Setup forming · {dist:.1f}% below entry ₹{trigger}"
-    if target is not None and trigger is not None and target <= trigger:
-        note += " · plan TGT below live ORB entry (will refresh after arm)"
+    if rebuilt:
+        note += f" · plan TGT {plan_target} was stale vs live ORB entry; using SL {stop} / TGT {target_usable} (2R)"
     c2["watch_note"] = note
     return c2
 
