@@ -1,0 +1,2029 @@
+{
+ "generated": "2026-12-23T20:26:58",
+ "holdout_from": "2026-06-22",
+ "count": 100,
+ "rows": [
+  {
+   "symbol": "ABB",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.5,
+   "character": "neutral",
+   "r2_nifty": 0.155,
+   "sector_beyond": 0.307,
+   "results_move_ratio": 2.63,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0462,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ADANIENSOL",
+   "ok": true,
+   "industry": "Power",
+   "driver": "Mixed-driven",
+   "drivers": [
+    "sector",
+    "indicator"
+   ],
+   "range_pct": 3.42,
+   "character": "neutral",
+   "r2_nifty": 0.139,
+   "sector_beyond": 0.532,
+   "results_move_ratio": 1.23,
+   "useful_indicators": [
+    "price_vs_vwap",
+    "adx_di",
+    "supertrend",
+    "rel_volume_bar"
+   ],
+   "significant_indicators": [
+    "ema20_vs_50",
+    "price_vs_vwap",
+    "adx_di",
+    "supertrend",
+    "rel_volume_bar"
+   ],
+   "cost_atr": 0.0316,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ADANIENT",
+   "ok": true,
+   "industry": "Metals & Mining",
+   "driver": "Indicator-driven",
+   "drivers": [
+    "indicator"
+   ],
+   "range_pct": 2.62,
+   "character": "neutral",
+   "r2_nifty": 0.234,
+   "sector_beyond": 0.388,
+   "results_move_ratio": 1.82,
+   "useful_indicators": [
+    "ema9_vs_20",
+    "rsi_60_40",
+    "pivot_r1_s1"
+   ],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "ema20_vs_50",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "adx_di",
+    "supertrend",
+    "rel_volume_bar",
+    "cpr",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0452,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ADANIGREEN",
+   "ok": true,
+   "industry": "Power",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 3.19,
+   "character": "neutral",
+   "r2_nifty": 0.138,
+   "sector_beyond": 0.505,
+   "results_move_ratio": 1.47,
+   "useful_indicators": [
+    "price_vs_vwap"
+   ],
+   "significant_indicators": [
+    "ema20_vs_50",
+    "price_vs_vwap"
+   ],
+   "cost_atr": 0.0367,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ADANIPORTS",
+   "ok": true,
+   "industry": "Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.37,
+   "character": "neutral",
+   "r2_nifty": 0.361,
+   "sector_beyond": -0.022,
+   "results_move_ratio": 1.56,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0555,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ADANIPOWER",
+   "ok": true,
+   "industry": "Power",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 3.32,
+   "character": "neutral",
+   "r2_nifty": 0.142,
+   "sector_beyond": 0.371,
+   "results_move_ratio": 1.45,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0347,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "AMBUJACEM",
+   "ok": true,
+   "industry": "Construction Materials",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.31,
+   "character": "neutral",
+   "r2_nifty": 0.279,
+   "sector_beyond": 0.356,
+   "results_move_ratio": 1.52,
+   "useful_indicators": [
+    "pivot_r1_s1"
+   ],
+   "significant_indicators": [
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0528,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "APOLLOHOSP",
+   "ok": true,
+   "industry": "Healthcare",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.99,
+   "character": "neutral",
+   "r2_nifty": 0.142,
+   "sector_beyond": 0.419,
+   "results_move_ratio": 1.95,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0708,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ASIANPAINT",
+   "ok": true,
+   "industry": "Consumer Durables",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 1.73,
+   "character": "neutral",
+   "r2_nifty": 0.179,
+   "sector_beyond": 0.17,
+   "results_move_ratio": 2.2,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0573,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "DMART",
+   "ok": true,
+   "industry": "Consumer Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.15,
+   "character": "neutral",
+   "r2_nifty": 0.11,
+   "sector_beyond": 0.357,
+   "results_move_ratio": 2.1,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "price_vs_vwap",
+    "bollinger_break",
+    "rel_volume_bar"
+   ],
+   "cost_atr": 0.0571,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "AXISBANK",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.85,
+   "character": "neutral",
+   "r2_nifty": 0.388,
+   "sector_beyond": 0.428,
+   "results_move_ratio": 2.66,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0604,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BSE",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Indicator-driven",
+   "drivers": [
+    "indicator"
+   ],
+   "range_pct": 3.28,
+   "character": "neutral",
+   "r2_nifty": 0.13,
+   "sector_beyond": 0.002,
+   "results_move_ratio": 2.16,
+   "useful_indicators": [
+    "ema9_vs_20",
+    "ema20_vs_50",
+    "price_vs_ema200",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "adx_di",
+    "supertrend",
+    "cpr",
+    "pivot_r1_s1"
+   ],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "ema20_vs_50",
+    "price_vs_ema200",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "adx_di",
+    "supertrend",
+    "cpr",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.034,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BAJAJ-AUTO",
+   "ok": true,
+   "industry": "Automobile and Auto Components",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.89,
+   "character": "neutral",
+   "r2_nifty": 0.202,
+   "sector_beyond": 0.503,
+   "results_move_ratio": 2.31,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "price_vs_vwap"
+   ],
+   "cost_atr": 0.0597,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BAJFINANCE",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 1.99,
+   "character": "neutral",
+   "r2_nifty": 0.391,
+   "sector_beyond": 0.293,
+   "results_move_ratio": 2.79,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.049,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BAJAJFINSV",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.01,
+   "character": "neutral",
+   "r2_nifty": 0.417,
+   "sector_beyond": 0.216,
+   "results_move_ratio": 1.62,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0631,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BAJAJHLDNG",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.48,
+   "character": "neutral",
+   "r2_nifty": 0.137,
+   "sector_beyond": 0.093,
+   "results_move_ratio": 1.32,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "price_vs_vwap"
+   ],
+   "cost_atr": 0.0688,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BANKBARODA",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.53,
+   "character": "neutral",
+   "r2_nifty": 0.332,
+   "sector_beyond": 0.179,
+   "results_move_ratio": 3.12,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0473,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BEL",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.41,
+   "character": "neutral",
+   "r2_nifty": 0.255,
+   "sector_beyond": 0.413,
+   "results_move_ratio": 2.02,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0576,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BPCL",
+   "ok": true,
+   "industry": "Oil Gas & Consumable Fuels",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.38,
+   "character": "neutral",
+   "r2_nifty": 0.264,
+   "sector_beyond": 0.565,
+   "results_move_ratio": 2.05,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.043,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BHARTIARTL",
+   "ok": true,
+   "industry": "Telecommunication",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 1.81,
+   "character": "neutral",
+   "r2_nifty": 0.273,
+   "sector_beyond": 0.248,
+   "results_move_ratio": 1.92,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.064,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BOSCHLTD",
+   "ok": true,
+   "industry": "Automobile and Auto Components",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.07,
+   "character": "mean-reverting (moves fade)",
+   "r2_nifty": 0.284,
+   "sector_beyond": 0.326,
+   "results_move_ratio": 1.91,
+   "useful_indicators": [
+    "bollinger_break"
+   ],
+   "significant_indicators": [
+    "price_vs_vwap",
+    "rsi_60_40",
+    "macd_hist",
+    "bollinger_break",
+    "rel_volume_bar"
+   ],
+   "cost_atr": 0.051,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "BRITANNIA",
+   "ok": true,
+   "industry": "Fast Moving Consumer Goods",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.81,
+   "character": "neutral",
+   "r2_nifty": 0.119,
+   "sector_beyond": 0.559,
+   "results_move_ratio": 2.37,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.083,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "CGPOWER",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 3.0,
+   "character": "neutral",
+   "r2_nifty": 0.144,
+   "sector_beyond": 0.204,
+   "results_move_ratio": 1.95,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0426,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "CANBK",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.62,
+   "character": "neutral",
+   "r2_nifty": 0.384,
+   "sector_beyond": 0.124,
+   "results_move_ratio": 1.79,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "adx_di",
+    "supertrend"
+   ],
+   "cost_atr": 0.0432,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "CHOLAFIN",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.66,
+   "character": "neutral",
+   "r2_nifty": 0.272,
+   "sector_beyond": 0.19,
+   "results_move_ratio": 1.83,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0402,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "CIPLA",
+   "ok": true,
+   "industry": "Healthcare",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.83,
+   "character": "neutral",
+   "r2_nifty": 0.092,
+   "sector_beyond": 0.598,
+   "results_move_ratio": 2.97,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0711,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "COALINDIA",
+   "ok": true,
+   "industry": "Oil Gas & Consumable Fuels",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.18,
+   "character": "neutral",
+   "r2_nifty": 0.192,
+   "sector_beyond": 0.429,
+   "results_move_ratio": 1.92,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0454,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "CUMMINSIND",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.51,
+   "character": "neutral",
+   "r2_nifty": 0.227,
+   "sector_beyond": 0.315,
+   "results_move_ratio": 2.61,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0469,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "DLF",
+   "ok": true,
+   "industry": "Realty",
+   "driver": "Mixed-driven",
+   "drivers": [
+    "market",
+    "sector"
+   ],
+   "range_pct": 2.47,
+   "character": "neutral",
+   "r2_nifty": 0.468,
+   "sector_beyond": 0.771,
+   "results_move_ratio": 1.38,
+   "useful_indicators": [
+    "rsi_60_40"
+   ],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "adx_di",
+    "supertrend",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0415,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "DIVISLAB",
+   "ok": true,
+   "industry": "Healthcare",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.04,
+   "character": "neutral",
+   "r2_nifty": 0.084,
+   "sector_beyond": 0.55,
+   "results_move_ratio": 4.23,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0652,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "DRREDDY",
+   "ok": true,
+   "industry": "Healthcare",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.78,
+   "character": "neutral",
+   "r2_nifty": 0.108,
+   "sector_beyond": 0.549,
+   "results_move_ratio": 2.62,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "rsi_60_40"
+   ],
+   "cost_atr": 0.0611,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "EICHERMOT",
+   "ok": true,
+   "industry": "Automobile and Auto Components",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.1,
+   "character": "neutral",
+   "r2_nifty": 0.28,
+   "sector_beyond": 0.489,
+   "results_move_ratio": 2.91,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0524,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ETERNAL",
+   "ok": true,
+   "industry": "Consumer Services",
+   "driver": "Indicator-driven",
+   "drivers": [
+    "indicator"
+   ],
+   "range_pct": 3.34,
+   "character": "neutral",
+   "r2_nifty": 0.163,
+   "sector_beyond": 0.206,
+   "results_move_ratio": 1.48,
+   "useful_indicators": [
+    "rsi_60_40",
+    "supertrend"
+   ],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "ema20_vs_50",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "supertrend",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0414,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "GAIL",
+   "ok": true,
+   "industry": "Oil Gas & Consumable Fuels",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.37,
+   "character": "neutral",
+   "r2_nifty": 0.254,
+   "sector_beyond": 0.578,
+   "results_move_ratio": 1.6,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0583,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "GODREJCP",
+   "ok": true,
+   "industry": "Fast Moving Consumer Goods",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.23,
+   "character": "mean-reverting (moves fade)",
+   "r2_nifty": 0.118,
+   "sector_beyond": 0.513,
+   "results_move_ratio": 2.34,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0541,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "GRASIM",
+   "ok": true,
+   "industry": "Construction Materials",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.02,
+   "character": "neutral",
+   "r2_nifty": 0.408,
+   "sector_beyond": 0.17,
+   "results_move_ratio": 1.34,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0609,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "HCLTECH",
+   "ok": true,
+   "industry": "Information Technology",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.87,
+   "character": "neutral",
+   "r2_nifty": 0.236,
+   "sector_beyond": 0.76,
+   "results_move_ratio": 2.3,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0466,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "HDFCAMC",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.32,
+   "character": "neutral",
+   "r2_nifty": 0.343,
+   "sector_beyond": 0.081,
+   "results_move_ratio": 1.24,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0427,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "HDFCBANK",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven",
+   "drivers": [
+    "market",
+    "sector"
+   ],
+   "range_pct": 1.49,
+   "character": "neutral",
+   "r2_nifty": 0.495,
+   "sector_beyond": 0.652,
+   "results_move_ratio": 1.59,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0568,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "HDFCLIFE",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.04,
+   "character": "neutral",
+   "r2_nifty": 0.238,
+   "sector_beyond": 0.14,
+   "results_move_ratio": 1.68,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0613,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "HINDALCO",
+   "ok": true,
+   "industry": "Metals & Mining",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.31,
+   "character": "neutral",
+   "r2_nifty": 0.254,
+   "sector_beyond": 0.723,
+   "results_move_ratio": 0.82,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0395,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "HAL",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Indicator-driven",
+   "drivers": [
+    "indicator"
+   ],
+   "range_pct": 2.51,
+   "character": "neutral",
+   "r2_nifty": 0.217,
+   "sector_beyond": 0.364,
+   "results_move_ratio": 1.19,
+   "useful_indicators": [
+    "rsi_60_40",
+    "pivot_r1_s1"
+   ],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "ema20_vs_50",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "macd_hist",
+    "adx_di",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0477,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "HINDUNILVR",
+   "ok": true,
+   "industry": "Fast Moving Consumer Goods",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.62,
+   "character": "neutral",
+   "r2_nifty": 0.138,
+   "sector_beyond": 0.729,
+   "results_move_ratio": 3.7,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0569,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "HINDZINC",
+   "ok": true,
+   "industry": "Metals & Mining",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.28,
+   "character": "neutral",
+   "r2_nifty": 0.108,
+   "sector_beyond": 0.374,
+   "results_move_ratio": 1.51,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "macd_hist"
+   ],
+   "cost_atr": 0.0388,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "POWERINDIA",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 3.57,
+   "character": "neutral",
+   "r2_nifty": 0.065,
+   "sector_beyond": 0.232,
+   "results_move_ratio": 2.41,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "price_vs_vwap"
+   ],
+   "cost_atr": 0.0382,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "HYUNDAI",
+   "ok": true,
+   "industry": "Automobile and Auto Components",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.47,
+   "character": "mean-reverting (moves fade)",
+   "r2_nifty": 0.118,
+   "sector_beyond": 0.264,
+   "results_move_ratio": 1.05,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0514,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ICICIBANK",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven",
+   "drivers": [
+    "market",
+    "sector"
+   ],
+   "range_pct": 1.56,
+   "character": "neutral",
+   "r2_nifty": 0.476,
+   "sector_beyond": 0.51,
+   "results_move_ratio": 1.42,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0651,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ITC",
+   "ok": true,
+   "industry": "Fast Moving Consumer Goods",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.57,
+   "character": "neutral",
+   "r2_nifty": 0.185,
+   "sector_beyond": 0.667,
+   "results_move_ratio": 1.52,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0725,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "IOC",
+   "ok": true,
+   "industry": "Oil Gas & Consumable Fuels",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.17,
+   "character": "neutral",
+   "r2_nifty": 0.255,
+   "sector_beyond": 0.624,
+   "results_move_ratio": 1.9,
+   "useful_indicators": [
+    "pivot_r1_s1"
+   ],
+   "significant_indicators": [
+    "price_vs_vwap",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0562,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "IRFC",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.5,
+   "character": "neutral",
+   "r2_nifty": 0.146,
+   "sector_beyond": -0.03,
+   "results_move_ratio": 1.29,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0623,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "INFY",
+   "ok": true,
+   "industry": "Information Technology",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.73,
+   "character": "neutral",
+   "r2_nifty": 0.265,
+   "sector_beyond": 0.878,
+   "results_move_ratio": 2.03,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.041,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "INDIGO",
+   "ok": true,
+   "industry": "Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.28,
+   "character": "neutral",
+   "r2_nifty": 0.279,
+   "sector_beyond": -0.04,
+   "results_move_ratio": 1.15,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0469,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "JSWSTEEL",
+   "ok": true,
+   "industry": "Metals & Mining",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.14,
+   "character": "neutral",
+   "r2_nifty": 0.373,
+   "sector_beyond": 0.652,
+   "results_move_ratio": 1.62,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0688,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "JINDALSTEL",
+   "ok": true,
+   "industry": "Metals & Mining",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.61,
+   "character": "neutral",
+   "r2_nifty": 0.278,
+   "sector_beyond": 0.69,
+   "results_move_ratio": 2.36,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0564,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "JIOFIN",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.34,
+   "character": "neutral",
+   "r2_nifty": 0.277,
+   "sector_beyond": 0.009,
+   "results_move_ratio": 0.99,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "ema20_vs_50"
+   ],
+   "cost_atr": 0.0546,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "KOTAKBANK",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 1.67,
+   "character": "neutral",
+   "r2_nifty": 0.352,
+   "sector_beyond": 0.351,
+   "results_move_ratio": 2.56,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0575,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "LTM",
+   "ok": true,
+   "industry": "Information Technology",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.28,
+   "character": "neutral",
+   "r2_nifty": 0.239,
+   "sector_beyond": 0.727,
+   "results_move_ratio": 2.25,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0438,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "LT",
+   "ok": true,
+   "industry": "Construction",
+   "driver": "Mixed-driven",
+   "drivers": [
+    "market",
+    "sector"
+   ],
+   "range_pct": 1.8,
+   "character": "neutral",
+   "r2_nifty": 0.466,
+   "sector_beyond": 0.401,
+   "results_move_ratio": 3.33,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "price_vs_vwap",
+    "rsi_60_40"
+   ],
+   "cost_atr": 0.0602,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "M&M",
+   "ok": true,
+   "industry": "Automobile and Auto Components",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.26,
+   "character": "neutral",
+   "r2_nifty": 0.344,
+   "sector_beyond": 0.673,
+   "results_move_ratio": 0.83,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "price_vs_vwap",
+    "supertrend"
+   ],
+   "cost_atr": 0.0479,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "MARUTI",
+   "ok": true,
+   "industry": "Automobile and Auto Components",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.77,
+   "character": "neutral",
+   "r2_nifty": 0.289,
+   "sector_beyond": 0.616,
+   "results_move_ratio": 1.62,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "price_vs_vwap"
+   ],
+   "cost_atr": 0.0567,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "MAXHEALTH",
+   "ok": true,
+   "industry": "Healthcare",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 3.01,
+   "character": "neutral",
+   "r2_nifty": 0.057,
+   "sector_beyond": 0.345,
+   "results_move_ratio": 1.5,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0548,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "MAZDOCK",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Indicator-driven",
+   "drivers": [
+    "indicator"
+   ],
+   "range_pct": 3.5,
+   "character": "neutral",
+   "r2_nifty": 0.147,
+   "sector_beyond": 0.218,
+   "results_move_ratio": 1.9,
+   "useful_indicators": [
+    "price_vs_vwap",
+    "rsi_60_40",
+    "adx_di"
+   ],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "ema20_vs_50",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "adx_di",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0453,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "MUTHOOTFIN",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.31,
+   "character": "neutral",
+   "r2_nifty": 0.169,
+   "sector_beyond": 0.087,
+   "results_move_ratio": 4.46,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0377,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "NTPC",
+   "ok": true,
+   "industry": "Power",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.04,
+   "character": "neutral",
+   "r2_nifty": 0.255,
+   "sector_beyond": 0.597,
+   "results_move_ratio": 1.31,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0523,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "NESTLEIND",
+   "ok": true,
+   "industry": "Fast Moving Consumer Goods",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.72,
+   "character": "neutral",
+   "r2_nifty": 0.13,
+   "sector_beyond": 0.546,
+   "results_move_ratio": 4.21,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0542,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ONGC",
+   "ok": true,
+   "industry": "Oil Gas & Consumable Fuels",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.16,
+   "character": "neutral",
+   "r2_nifty": 0.153,
+   "sector_beyond": 0.629,
+   "results_move_ratio": 1.26,
+   "useful_indicators": [
+    "rel_volume_bar"
+   ],
+   "significant_indicators": [
+    "rel_volume_bar"
+   ],
+   "cost_atr": 0.046,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "PIDILITIND",
+   "ok": true,
+   "industry": "Chemicals",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 1.82,
+   "character": "mean-reverting (moves fade)",
+   "r2_nifty": 0.208,
+   "sector_beyond": 0.013,
+   "results_move_ratio": 2.03,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0705,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "POLYCAB",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.43,
+   "character": "neutral",
+   "r2_nifty": 0.169,
+   "sector_beyond": 0.216,
+   "results_move_ratio": 1.91,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0585,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "PFC",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Indicator-driven",
+   "drivers": [
+    "indicator"
+   ],
+   "range_pct": 2.63,
+   "character": "neutral",
+   "r2_nifty": 0.3,
+   "sector_beyond": 0.08,
+   "results_move_ratio": 1.29,
+   "useful_indicators": [
+    "price_vs_vwap",
+    "pivot_r1_s1"
+   ],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "price_vs_ema200",
+    "price_vs_vwap",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.045,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "POWERGRID",
+   "ok": true,
+   "industry": "Power",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.1,
+   "character": "neutral",
+   "r2_nifty": 0.182,
+   "sector_beyond": 0.5,
+   "results_move_ratio": 1.24,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0565,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "PNB",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.52,
+   "character": "neutral",
+   "r2_nifty": 0.322,
+   "sector_beyond": 0.071,
+   "results_move_ratio": 2.05,
+   "useful_indicators": [
+    "bollinger_break"
+   ],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "supertrend",
+    "bollinger_break",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0605,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "RELIANCE",
+   "ok": true,
+   "industry": "Oil Gas & Consumable Fuels",
+   "driver": "Mixed-driven",
+   "drivers": [
+    "sector",
+    "indicator"
+   ],
+   "range_pct": 1.59,
+   "character": "neutral",
+   "r2_nifty": 0.448,
+   "sector_beyond": 0.477,
+   "results_move_ratio": 2.65,
+   "useful_indicators": [
+    "rsi_60_40",
+    "adx_di",
+    "bollinger_break"
+   ],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "ema20_vs_50",
+    "price_vs_ema200",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "adx_di",
+    "supertrend",
+    "bollinger_break",
+    "cpr",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0615,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "SBILIFE",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.0,
+   "character": "neutral",
+   "r2_nifty": 0.262,
+   "sector_beyond": 0.017,
+   "results_move_ratio": 1.29,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0662,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "MOTHERSON",
+   "ok": true,
+   "industry": "Automobile and Auto Components",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.74,
+   "character": "neutral",
+   "r2_nifty": 0.273,
+   "sector_beyond": 0.369,
+   "results_move_ratio": 2.08,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0367,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "SHRIRAMFIN",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.7,
+   "character": "neutral",
+   "r2_nifty": 0.322,
+   "sector_beyond": 0.214,
+   "results_move_ratio": 2.3,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0428,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ENRIN",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 3.21,
+   "character": "neutral",
+   "r2_nifty": 0.077,
+   "sector_beyond": 0.248,
+   "results_move_ratio": 0.9,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0363,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "SIEMENS",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.42,
+   "character": "neutral",
+   "r2_nifty": 0.216,
+   "sector_beyond": 0.292,
+   "results_move_ratio": 1.43,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0483,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "SOLARINDS",
+   "ok": true,
+   "industry": "Chemicals",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.8,
+   "character": "neutral",
+   "r2_nifty": 0.084,
+   "sector_beyond": 0.201,
+   "results_move_ratio": 1.49,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0425,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "SBIN",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 1.75,
+   "character": "neutral",
+   "r2_nifty": 0.431,
+   "sector_beyond": 0.273,
+   "results_move_ratio": 1.45,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "ema20_vs_50",
+    "price_vs_ema200",
+    "price_vs_vwap",
+    "rsi_60_40",
+    "adx_di",
+    "supertrend",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0595,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "SUNPHARMA",
+   "ok": true,
+   "industry": "Healthcare",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.76,
+   "character": "neutral",
+   "r2_nifty": 0.124,
+   "sector_beyond": 0.688,
+   "results_move_ratio": 2.86,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0721,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TVSMOTOR",
+   "ok": true,
+   "industry": "Automobile and Auto Components",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.34,
+   "character": "neutral",
+   "r2_nifty": 0.262,
+   "sector_beyond": 0.55,
+   "results_move_ratio": 2.34,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0488,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TATACAP",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.14,
+   "character": "neutral",
+   "r2_nifty": 0.227,
+   "sector_beyond": 0.182,
+   "results_move_ratio": 0.95,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0593,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TCS",
+   "ok": true,
+   "industry": "Information Technology",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.62,
+   "character": "neutral",
+   "r2_nifty": 0.262,
+   "sector_beyond": 0.824,
+   "results_move_ratio": 2.8,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "price_vs_vwap",
+    "rsi_60_40"
+   ],
+   "cost_atr": 0.0462,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TATACONSUM",
+   "ok": true,
+   "industry": "Fast Moving Consumer Goods",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.96,
+   "character": "neutral",
+   "r2_nifty": 0.198,
+   "sector_beyond": 0.467,
+   "results_move_ratio": 1.96,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0581,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TMCV",
+   "ok": true,
+   "industry": "Capital Goods",
+   "driver": "Market-driven",
+   "drivers": [
+    "market"
+   ],
+   "range_pct": 3.53,
+   "character": "neutral",
+   "r2_nifty": 0.486,
+   "sector_beyond": -0.049,
+   "results_move_ratio": 1.99,
+   "useful_indicators": [
+    "bollinger_break"
+   ],
+   "significant_indicators": [
+    "bollinger_break"
+   ],
+   "cost_atr": 0.0321,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TMPV",
+   "ok": true,
+   "industry": "Automobile and Auto Components",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.18,
+   "character": "neutral",
+   "r2_nifty": 0.269,
+   "sector_beyond": 0.45,
+   "results_move_ratio": 2.74,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "price_vs_vwap",
+    "adx_di",
+    "supertrend",
+    "pivot_r1_s1"
+   ],
+   "cost_atr": 0.0328,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TATAPOWER",
+   "ok": true,
+   "industry": "Power",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.17,
+   "character": "neutral",
+   "r2_nifty": 0.328,
+   "sector_beyond": 0.489,
+   "results_move_ratio": 1.73,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "price_vs_vwap"
+   ],
+   "cost_atr": 0.057,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TATASTEEL",
+   "ok": true,
+   "industry": "Metals & Mining",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.19,
+   "character": "neutral",
+   "r2_nifty": 0.349,
+   "sector_beyond": 0.808,
+   "results_move_ratio": 2.17,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0526,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TECHM",
+   "ok": true,
+   "industry": "Information Technology",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.13,
+   "character": "neutral",
+   "r2_nifty": 0.222,
+   "sector_beyond": 0.74,
+   "results_move_ratio": 2.3,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0409,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TITAN",
+   "ok": true,
+   "industry": "Consumer Durables",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.82,
+   "character": "neutral",
+   "r2_nifty": 0.248,
+   "sector_beyond": 0.612,
+   "results_move_ratio": 2.36,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0526,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TORNTPHARM",
+   "ok": true,
+   "industry": "Healthcare",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.09,
+   "character": "mean-reverting (moves fade)",
+   "r2_nifty": 0.081,
+   "sector_beyond": 0.452,
+   "results_move_ratio": 2.43,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "price_vs_ema200",
+    "cpr"
+   ],
+   "cost_atr": 0.0551,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "TRENT",
+   "ok": true,
+   "industry": "Consumer Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.66,
+   "character": "neutral",
+   "r2_nifty": 0.211,
+   "sector_beyond": 0.36,
+   "results_move_ratio": 3.85,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0414,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ULTRACEMCO",
+   "ok": true,
+   "industry": "Construction Materials",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 1.8,
+   "character": "neutral",
+   "r2_nifty": 0.379,
+   "sector_beyond": 0.174,
+   "results_move_ratio": 2.1,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "rsi_60_40",
+    "bollinger_break"
+   ],
+   "cost_atr": 0.0608,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "UNIONBANK",
+   "ok": true,
+   "industry": "Financial Services",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.92,
+   "character": "neutral",
+   "r2_nifty": 0.26,
+   "sector_beyond": 0.129,
+   "results_move_ratio": 1.76,
+   "useful_indicators": [
+    "bollinger_break"
+   ],
+   "significant_indicators": [
+    "ema9_vs_20",
+    "ema20_vs_50",
+    "rsi_60_40",
+    "bollinger_break"
+   ],
+   "cost_atr": 0.0447,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "VBL",
+   "ok": true,
+   "industry": "Fast Moving Consumer Goods",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 2.82,
+   "character": "mean-reverting (moves fade)",
+   "r2_nifty": 0.096,
+   "sector_beyond": 0.211,
+   "results_move_ratio": 1.49,
+   "useful_indicators": [],
+   "significant_indicators": [
+    "price_vs_vwap"
+   ],
+   "cost_atr": 0.0442,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "VAML",
+   "ok": false,
+   "reason": "only 5 research sessions (need 120)"
+  },
+  {
+   "symbol": "VEDL",
+   "ok": true,
+   "industry": "Metals & Mining",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.83,
+   "character": "neutral",
+   "r2_nifty": 0.141,
+   "sector_beyond": 0.517,
+   "results_move_ratio": 1.12,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0229,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "IDEA",
+   "ok": true,
+   "industry": "Telecommunication",
+   "driver": "Mixed-driven (no single driver measured)",
+   "drivers": [],
+   "range_pct": 3.91,
+   "character": "mean-reverting (moves fade)",
+   "r2_nifty": 0.148,
+   "sector_beyond": 0.229,
+   "results_move_ratio": 0.97,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0342,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "WIPRO",
+   "ok": true,
+   "industry": "Information Technology",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 1.84,
+   "character": "neutral",
+   "r2_nifty": 0.291,
+   "sector_beyond": 0.642,
+   "results_move_ratio": 3.5,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0452,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  },
+  {
+   "symbol": "ZYDUSLIFE",
+   "ok": true,
+   "industry": "Healthcare",
+   "driver": "Sector-driven",
+   "drivers": [
+    "sector"
+   ],
+   "range_pct": 2.14,
+   "character": "neutral",
+   "r2_nifty": 0.148,
+   "sector_beyond": 0.542,
+   "results_move_ratio": 1.89,
+   "useful_indicators": [],
+   "significant_indicators": [],
+   "cost_atr": 0.0592,
+   "pattern_edges": [],
+   "best_setup": "none significant after costs in the research period; pending Phase 3 backtest"
+  }
+ ]
+}
