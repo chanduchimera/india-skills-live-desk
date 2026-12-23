@@ -18,6 +18,7 @@ import index_signals
 import kite_client
 import momentum_engine
 import swing_signals
+from intraday import service as intraday_service
 import tracker
 import upstox_client
 from formatters import (
@@ -516,6 +517,11 @@ def momentum_backtest() -> dict[str, Any]:
 @app.get("/api/momentum/stock/{symbol}")
 def momentum_stock(symbol: str) -> dict[str, Any]:
     return momentum_engine.analyse(symbol)
+
+
+@app.get("/api/intraday/scan")
+def intraday_scan(force: bool = False) -> dict[str, Any]:
+    return intraday_service.get_scan(force=force)
 
 
 @app.get("/api/momentum/journal")

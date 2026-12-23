@@ -256,6 +256,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <button data-view="viewIndex" class="active">Index option calls</button>
     <button data-view="viewExpiry" class="risk">⚡ Expiry-day risk trades</button>
     <button data-view="viewMomentum">NIFTY 100 momentum</button>
+    <button data-view="viewIntraday">Equity intraday (research)</button>
     <button data-view="viewEquity">Equity swing</button>
     <button data-view="viewCommodity">Gold &amp; Natural gas</button>
     <button data-view="viewJournal">📒 Trade history</button>
@@ -291,6 +292,34 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <details class="fold" style="margin-top:10px"><summary>Setups (not calls) and watchlist</summary><div id="momSetups"></div></details>
     <details class="fold" style="margin-top:10px"><summary>All NIFTY 100 stocks — full analysis</summary><div class="table-wrap" id="momRows"></div></details>
     <p class="note">Data: Yahoo daily bars, Groww live price in market hours, NSE bhavcopy delivery %, india-news for filings. Education and paper trading only.</p>
+  </section>
+  </div>
+
+  <div class="view" id="viewIntraday">
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Equity intraday: step 1, pick the right stocks</h2>
+        <div class="sub">Every NIFTY 100 stock is measured on its last 20 sessions of 5-minute bars and ranked for intraday suitability: enough movement to pay costs, clean directional days, liquidity, relative strength, interest and compression. This is a shortlist to study, not a trade call. Strategy discovery and backtests per stock come next; a stock gets calls only after a strategy validates out of sample.</div>
+      </div>
+      <div class="toolbar"><button id="btnIntraday">Rebuild</button></div>
+    </div>
+    <div class="status" id="intStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <details class="fold"><summary>How the score works</summary>
+      <div class="rules"><ol>
+        <li>Data: Upstox 5-minute bars (split adjusted), completed sessions before the scan date only, so any past day's ranking can be reproduced.</li>
+        <li>Excluded: under 60 sessions of history, no bars last session, price under ₹50, median 5-minute turnover under ₹25 lakh, median day range under 8× the round-trip cost, daily ATR outside 0.8–7%, or a 10%+ move / gap last session.</li>
+        <li>Score 0–100 = percentile ranks among eligible stocks: 25% day range ÷ cost, 20% directional efficiency (|close − open| ÷ range), 15% liquidity, 15% strength vs Nifty (20 and 5 sessions, either direction), 10% relative volume, 10% readiness (inside day, NR7, near 20-day high/low), 5% smoothness.</li>
+        <li>Cost = Zerodha intraday charges plus slippage of 2–5 bps a side by liquidity, for an order up to ₹1 lakh.</li>
+        <li>Bias: LONG when the daily trend is up and the stock beats Nifty over 20 sessions, SHORT for the mirror, BOTH otherwise. News and results dates are not checked yet.</li>
+      </ol></div>
+    </details>
+    <div id="intTiles"></div>
+    <h3>Shortlist</h3>
+    <div class="table-wrap" id="intTop"><div class="ready-empty">Scanning…</div></div>
+    <details class="fold" style="margin-top:10px"><summary>All eligible stocks</summary><div class="table-wrap" id="intAll"></div></details>
+    <details class="fold" style="margin-top:10px"><summary>Excluded today, with reasons</summary><div class="table-wrap" id="intExcluded"></div></details>
+    <p class="note">Research tool, education and paper trading only. No orders are placed.</p>
   </section>
   </div>
 
@@ -1435,6 +1464,59 @@ async function loadMomentum(force) {
 document.getElementById('btnMomentum').onclick = () => loadMomentum(true);
 document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewMomentum') loadMomentum(); }));
 if (localStorage.getItem('mainView') === 'viewMomentum') loadMomentum();
+
+// ---------------- Equity intraday: daily suitability scan
+let intLoaded = false, intTimer = null;
+const INT_HEAD = '<th>#</th><th>Stock</th><th>Score</th><th>Bias</th><th>Price</th><th>ATR %</th><th>Range ÷ cost</th><th>Efficiency</th><th>vs Nifty 20d / 5d</th><th>Rel. volume</th><th>Liquidity (₹ lakh / 5m)</th><th>Readiness</th>';
+function intRow(x) {
+  const m = x.m || {};
+  const biasCls = x.bias === 'LONG' ? 'up' : (x.bias === 'SHORT' ? 'down' : '');
+  return `<tr><td>${esc(x.rank)}</td><td><b>${esc(x.symbol)}</b><div class="muted" style="font-size:11px">${esc(x.industry)}</div></td>
+    <td><b>${num(x.score, 1)}</b></td><td class="${biasCls}">${esc(x.bias)}</td><td style="font-family:var(--mono)">${esc(m.price)}</td>
+    <td>${num(m.atr_pct)}</td><td>${num(m.range_cost, 1)}×</td><td>${num(m.efficiency)}</td>
+    <td><span class="${pctCls(m.rs20)}">${pct(m.rs20)}</span> / <span class="${pctCls(m.rs5)}">${pct(m.rs5)}</span></td>
+    <td>${num(m.rel_volume)}×</td><td>${num(m.bar_value_lakh, 0)}</td><td>${esc((m.readiness || []).join(', ') || '—')}</td></tr>`;
+}
+async function loadIntraday(force) {
+  if (intLoaded && !force) return;
+  intLoaded = true;
+  clearTimeout(intTimer);
+  const st = document.getElementById('intStatus');
+  setStatus(st, 'Loading the suitability scan…', 'busy');
+  try {
+    const r = await api('/api/intraday/scan' + (force ? '?force=true' : ''));
+    if (r.status === 'building') {
+      setStatus(st, `Building the scan for ${esc(r.building_for || r.asof)}: fetching 5-minute bars for 100 stocks, about two minutes…` +
+        (r.ok ? `<br/>Showing the previous scan (${esc(r.asof)}) meanwhile.` : ''), 'busy');
+      intTimer = setTimeout(() => { intLoaded = false; loadIntraday(false); }, 10000);
+    } else if (r.status === 'error' && !r.ok) {
+      setStatus(st, 'Scan failed: ' + esc(r.error), 'bad');
+      intLoaded = false;
+      return;
+    } else {
+      setStatus(st, `Scan for the <b style="color:var(--ink)">${esc(r.asof)}</b> session · bars through ${esc(r.data_through)} · ${esc(r.eligible)} eligible, ${esc(r.excluded_count)} excluded<br/>${esc(r.note)}`);
+    }
+    if (!r.ok) return;
+    const rows = r.rows || [];
+    const longs = rows.slice(0, 15).filter(x => x.bias === 'LONG').length, shorts = rows.slice(0, 15).filter(x => x.bias === 'SHORT').length;
+    document.getElementById('intTiles').innerHTML = `<div class="tiles">
+      ${tile('Eligible', r.eligible, `of ${r.universe} NIFTY 100 stocks`)}
+      ${tile('Top 15 bias', `${longs} long · ${shorts} short`, 'rest: both directions')}
+      ${tile('Top score', rows[0] ? `${rows[0].symbol} ${num(rows[0].score, 1)}` : '—', 'percentile blend, 0–100')}
+    </div>`;
+    document.getElementById('intTop').innerHTML = `<table class="mini"><thead><tr>${INT_HEAD}</tr></thead><tbody>${rows.slice(0, 15).map(intRow).join('')}</tbody></table>`;
+    document.getElementById('intAll').innerHTML = `<table class="mini"><thead><tr>${INT_HEAD}</tr></thead><tbody>${rows.map(intRow).join('')}</tbody></table>`;
+    document.getElementById('intExcluded').innerHTML = (r.excluded || []).length
+      ? `<table class="mini"><thead><tr><th>Stock</th><th>Why</th></tr></thead><tbody>${r.excluded.map(x => `<tr><td><b>${esc(x.symbol)}</b></td><td>${esc((x.reasons || []).join(' · '))}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="ready-empty">None excluded.</div>';
+  } catch (e) {
+    intLoaded = false;
+    setStatus(st, 'Scan failed: ' + esc(e.message || e), 'bad');
+  }
+}
+document.getElementById('btnIntraday').onclick = () => loadIntraday(true);
+document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewIntraday') loadIntraday(); }));
+if (localStorage.getItem('mainView') === 'viewIntraday') loadIntraday();
 
 document.getElementById('btnSegEquity').onclick = () => loadSegment('equity', true);
 document.getElementById('btnSegCommodity').onclick = () => loadSegment('commodity', true);

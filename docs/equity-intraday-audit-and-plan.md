@@ -98,7 +98,7 @@ New package `public-web/intraday/` (one module per service in the request):
 | `universe.py` | NIFTY 100 list, sectors, Upstox instrument keys, sector index map | `momentum_engine.load_universe`, `upstox_client.ensure_symbol_map` |
 | `store.py` | Download + cache 5-min bars per symbol-month (gzip CSV), resample to 15/30-min, data-quality checks (gaps, zero volume, bad ticks), holiday calendar | new |
 | `indicators.py` | One implementation of EMA, Wilder RSI, ATR, ADX, MACD, Bollinger, Supertrend, session VWAP, CPR, pivots (R1–R3/S1–S3), ORB, relative volume, BB width | moved from `momentum_engine`, `index_signals` |
-| `costs.py` | Zerodha intraday charges + slippage model (ticks + fraction of bar range, scaled by liquidity) | `timemachine.charges` |
+| `costs.py` | Zerodha intraday charges + slippage model (2 / 3 / 5 bps a side by median 5-minute turnover, ×1.5 in the first 15 minutes and on stop exits) | `timemachine.charges` |
 | `suitability.py` | Phase 1 daily scanner: volatility, liquidity, momentum, RS, volume, trend, news, setup readiness → score, rank, exclusion reasons | `momentum_engine` rank |
 | `profile.py` | Phase 2 per-stock profile: volatility stats, beta/correlation to NIFTY and sector, gap behaviour, MFE/MAE, indicator predictive value, driver classification | new |
 | `catalysts.py` | Event calendar (results dates, filings, bulk/block deals) and live news flags; event-day performance split | `india-news`, `india-analyst`, `india-insiders` |
