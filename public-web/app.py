@@ -524,6 +524,16 @@ def intraday_scan(force: bool = False) -> dict[str, Any]:
     return intraday_service.get_scan(force=force)
 
 
+@app.get("/api/intraday/profiles")
+def intraday_profiles() -> dict[str, Any]:
+    return intraday_service.get_profiles()
+
+
+@app.get("/api/intraday/stock/{symbol}")
+def intraday_stock(symbol: str) -> dict[str, Any]:
+    return intraday_service.get_stock(symbol)
+
+
 @app.get("/api/momentum/journal")
 def momentum_journal() -> dict[str, Any]:
     return momentum_engine.resolve_journal()

@@ -7,10 +7,20 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import os
 import threading
+import time
 import traceback
+import urllib.request
 
-from . import store, suitability
+from . import config, indicators as ind, store, suitability, universe
+from .bars import by_day
+
+PROFILES_DIR = store.HERE.parent / "workspace" / "intraday" / "profiles"
+RESEARCH_URL = os.environ.get(
+    "INTRADAY_RESEARCH_URL",
+    "https://raw.githubusercontent.com/chanduchimera/india-skills-live-desk/research-data/profiles")
+_remote: dict[str, tuple[float, dict | None]] = {}
 
 SYNC_MONTHS = 7
 CUTOFF = _dt.time(15, 30)
@@ -51,6 +61,76 @@ def _saved() -> dict | None:
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
     except (OSError, ValueError):
         return None
+
+
+def _research_file(name: str) -> dict | None:
+    """A research output: the local workspace copy, else the research-data branch (cached an hour)."""
+    p = PROFILES_DIR / name
+    if p.exists():
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    hit = _remote.get(name)
+    if hit and time.time() - hit[0] < 3600:
+        return hit[1]
+    doc = None
+    try:
+        req = urllib.request.Request("%s/%s" % (RESEARCH_URL, name), headers={"User-Agent": "india-intraday/1.0"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            doc = json.load(r)
+    except Exception:  # noqa: BLE001
+        doc = None
+    _remote[name] = (time.time(), doc)
+    return doc
+
+
+def get_profiles() -> dict:
+    doc = _research_file("_summary.json")
+    if not doc:
+        return {"ok": False, "error": "No profiles published yet (run `py -m intraday.profile` and publish)."}
+    return dict(doc, ok=True)
+
+
+def levels_and_snapshot(sym: str) -> dict:
+    """Next-session levels from the last stored session, and 5-minute indicator readings at its close."""
+    end = store.ist_today()
+    bars = store.load(sym, end - _dt.timedelta(days=45), end)
+    days = by_day(bars)
+    keys = sorted(d for d in days if len(days[d]) >= 40)
+    if not keys:
+        return {"levels": None, "snapshot": None, "note": "no recent bars stored on this server yet: open the scan first"}
+    last = days[keys[-1]]
+    h, l, c = max(b.h for b in last), min(b.l for b in last), last[-1].c
+    lv = {k: round(v, 2) for k, v in ind.pivots(h, l, c).items()}
+    lv.update(pdh=round(h, 2), pdl=round(l, 2), pdc=round(c, 2), from_session=keys[-1].isoformat())
+    flat = [b for d in keys for b in days[d]]
+    cl = [b.c for b in flat]
+
+    def last_of(series, nd=2):
+        v = series[-1] if series else None
+        return None if v is None else round(v, nd)
+    adx, pdi, mdi = ind.adx(flat, 14)
+    mid, up, lo, wd = ind.bollinger(cl, 20, 2)
+    snap = {"at": flat[-1].t.isoformat(timespec="minutes"), "close": round(c, 2),
+            "ema9": last_of(ind.ema(cl, 9)), "ema20": last_of(ind.ema(cl, 20)), "ema50": last_of(ind.ema(cl, 50)),
+            "ema200": last_of(ind.ema(cl, 200)), "vwap": last_of(ind.session_vwap(flat)), "rsi14": last_of(ind.rsi(cl, 14), 1),
+            "macd_hist": last_of(ind.macd(cl)[2], 3), "adx14": last_of(adx, 1), "plus_di": last_of(pdi, 1),
+            "minus_di": last_of(mdi, 1), "supertrend_dir": ind.supertrend(flat, 10, 3)[1][-1],
+            "bb_upper": last_of(up), "bb_lower": last_of(lo), "bb_width_pct": last_of(wd), "atr14_5m": last_of(ind.atr(flat, 14))}
+    return {"levels": lv, "snapshot": snap}
+
+
+def get_stock(sym: str) -> dict:
+    sym = sym.upper()
+    if sym not in {s["symbol"] for s in universe.stocks()}:
+        return {"ok": False, "error": "%s is not in the NIFTY 100 list" % sym}
+    prof = _research_file("%s.json" % sym)
+    try:
+        live = levels_and_snapshot(sym)
+    except Exception as e:  # noqa: BLE001
+        live = {"levels": None, "snapshot": None, "note": "%s: %s" % (type(e).__name__, e)}
+    return {"ok": True, "symbol": sym, "profile": prof, "holdout_from": config.HOLDOUT_START.isoformat(), **live}
 
 
 def get_scan(force: bool = False) -> dict:

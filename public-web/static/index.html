@@ -319,6 +319,11 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <div class="table-wrap" id="intTop"><div class="ready-empty">Scanning…</div></div>
     <details class="fold" style="margin-top:10px"><summary>All eligible stocks</summary><div class="table-wrap" id="intAll"></div></details>
     <details class="fold" style="margin-top:10px"><summary>Excluded today, with reasons</summary><div class="table-wrap" id="intExcluded"></div></details>
+    <h3 style="margin-top:18px">Step 2: how each stock behaves</h3>
+    <div class="sub">Measured on 5-minute bars from January 2022 up to the hold-out date (the last six months are kept unseen for later validation). Every figure is calculated, not assumed; fields that need a strategy backtest say “pending Phase 3”. Click a stock name anywhere on this tab.</div>
+    <div class="toolbar" style="margin:8px 0"><input id="intSymIn" list="intSymList" placeholder="Stock symbol, e.g. RELIANCE" style="width:220px"/><datalist id="intSymList"></datalist><button id="btnIntStock">Open profile</button></div>
+    <div id="intStock"></div>
+    <details class="fold" style="margin-top:10px" id="intProfFold"><summary>All stock profiles: driver class, behaviour, dependency</summary><div class="table-wrap" id="intProfiles"><div class="ready-empty">Loading…</div></div></details>
     <p class="note">Research tool, education and paper trading only. No orders are placed.</p>
   </section>
   </div>
@@ -1471,7 +1476,7 @@ const INT_HEAD = '<th>#</th><th>Stock</th><th>Score</th><th>Bias</th><th>Price</
 function intRow(x) {
   const m = x.m || {};
   const biasCls = x.bias === 'LONG' ? 'up' : (x.bias === 'SHORT' ? 'down' : '');
-  return `<tr><td>${esc(x.rank)}</td><td><b>${esc(x.symbol)}</b><div class="muted" style="font-size:11px">${esc(x.industry)}</div></td>
+  return `<tr><td>${esc(x.rank)}</td><td>${intSym(x.symbol)}<div class="muted" style="font-size:11px">${esc(x.industry)}</div></td>
     <td><b>${num(x.score, 1)}</b></td><td class="${biasCls}">${esc(x.bias)}</td><td style="font-family:var(--mono)">${esc(m.price)}</td>
     <td>${num(m.atr_pct)}</td><td>${num(m.range_cost, 1)}×</td><td>${num(m.efficiency)}</td>
     <td><span class="${pctCls(m.rs20)}">${pct(m.rs20)}</span> / <span class="${pctCls(m.rs5)}">${pct(m.rs5)}</span></td>
@@ -1515,8 +1520,134 @@ async function loadIntraday(force) {
   }
 }
 document.getElementById('btnIntraday').onclick = () => loadIntraday(true);
-document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewIntraday') loadIntraday(); }));
-if (localStorage.getItem('mainView') === 'viewIntraday') loadIntraday();
+document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewIntraday') { loadIntraday(); loadIntProfiles(); } }));
+if (localStorage.getItem('mainView') === 'viewIntraday') { loadIntraday(); loadIntProfiles(); }
+
+// ---------------- Equity intraday: per-stock profiles (Phase 2)
+const intSym = s => `<a href="#" class="intSym" data-sym="${esc(s)}"><b>${esc(s)}</b></a>`;
+const atrF = (v, d = 3) => v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + Number(v).toFixed(d);
+const ciF = (lo, hi) => lo === null || lo === undefined ? '' : `<span class="muted"> [${atrF(lo)}, ${atrF(hi)}]</span>`;
+const verdictCls = v => /edge after|follow/.test(v || '') ? 'up' : (/loses|fade/.test(v || '') ? 'down' : 'muted');
+const kv = rows => `<div class="table-wrap"><table class="mini"><tbody>${rows.filter(r => r).map(([k, v]) => `<tr><td class="muted">${esc(k)}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>`;
+let intProfLoaded = false;
+document.getElementById('viewIntraday').addEventListener('click', e => {
+  const a = e.target.closest('.intSym');
+  if (!a) return;
+  e.preventDefault();
+  openIntStock(a.dataset.sym);
+});
+document.getElementById('btnIntStock').onclick = () => { const v = document.getElementById('intSymIn').value.trim(); if (v) openIntStock(v); };
+document.getElementById('intSymIn').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btnIntStock').click(); });
+
+async function loadIntProfiles() {
+  if (intProfLoaded) return;
+  intProfLoaded = true;
+  const box = document.getElementById('intProfiles');
+  try {
+    const r = await api('/api/intraday/profiles');
+    if (!r.ok) { box.innerHTML = `<div class="ready-empty">${esc(r.error)}</div>`; intProfLoaded = false; return; }
+    const rows = (r.rows || []).filter(x => x.ok);
+    document.getElementById('intSymList').innerHTML = rows.map(x => `<option value="${esc(x.symbol)}">`).join('');
+    const counts = {};
+    rows.forEach(x => { counts[x.driver] = (counts[x.driver] || 0) + 1; });
+    box.innerHTML = `<div class="muted" style="margin:6px 0">${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)}: <b>${n}</b>`).join(' · ')} · generated ${esc(r.generated)}</div>
+      <table class="mini"><thead><tr><th>Stock</th><th>Driver</th><th>Character</th><th>Day range %</th><th>R² vs Nifty</th><th>Sector beyond Nifty</th><th>Results-day move ×</th><th>Useful indicators</th><th>Pattern edges after costs</th></tr></thead><tbody>
+      ${rows.map(x => `<tr><td>${intSym(x.symbol)}<div class="muted" style="font-size:11px">${esc(x.industry)}</div></td><td>${esc(x.driver)}<div class="muted" style="font-size:11px">${esc((x.drivers || []).join(', '))}</div></td>
+        <td>${esc(x.character)}</td><td>${num(x.range_pct)}</td><td>${num(x.r2_nifty)}</td><td>${num(x.sector_beyond)}</td><td>${num(x.results_move_ratio)}</td>
+        <td>${esc((x.useful_indicators || []).length)} <span class="muted">(${esc((x.significant_indicators || []).length)} significant)</span></td><td>${esc((x.pattern_edges || []).join(', ') || '—')}</td></tr>`).join('')}</tbody></table>`;
+  } catch (e) {
+    intProfLoaded = false;
+    box.innerHTML = `<div class="ready-empty">Could not load profiles: ${esc(e.message || e)}</div>`;
+  }
+}
+
+async function openIntStock(sym) {
+  const box = document.getElementById('intStock');
+  box.innerHTML = `<div class="status"><span class="dot"></span> Loading ${esc(sym)}…</div>`;
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  try {
+    const r = await api('/api/intraday/stock/' + encodeURIComponent(sym));
+    if (!r.ok) { box.innerHTML = `<div class="status bad">${esc(r.error)}</div>`; return; }
+    box.innerHTML = renderIntStock(r);
+  } catch (e) {
+    box.innerHTML = `<div class="status bad">Could not load ${esc(sym)}: ${esc(e.message || e)}</div>`;
+  }
+}
+
+function renderIntStock(r) {
+  const p = r.profile, lv = r.levels, sn = r.snapshot;
+  let h = `<section class="card" style="margin:10px 0"><h3 style="margin-top:0">${esc(r.symbol)}${p ? ' · ' + esc(p.name) : ''}</h3>`;
+  if (lv && sn) {
+    h += `<div class="sub">Levels for the next session, from the ${esc(lv.from_session)} session · 5-minute readings at ${esc(sn.at)}</div>
+      <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
+      ${kv([['Previous day high / low / close', `${esc(lv.pdh)} / ${esc(lv.pdl)} / ${esc(lv.pdc)}`], ['Pivot · CPR (BC – TC)', `${esc(lv.pivot)} · ${esc(lv.bc)} – ${esc(lv.tc)} (${esc(lv.cpr_width_pct)}%)`],
+        ['R1 / R2 / R3', `${esc(lv.r1)} / ${esc(lv.r2)} / ${esc(lv.r3)}`], ['S1 / S2 / S3', `${esc(lv.s1)} / ${esc(lv.s2)} / ${esc(lv.s3)}`]])}
+      ${kv([['Close · VWAP', `${esc(sn.close)} · ${esc(sn.vwap)}`], ['EMA 9 / 20 / 50 / 200', `${esc(sn.ema9)} / ${esc(sn.ema20)} / ${esc(sn.ema50)} / ${esc(sn.ema200)}`],
+        ['RSI 14 · MACD hist', `${esc(sn.rsi14)} · ${esc(sn.macd_hist)}`], ['ADX 14 (+DI / −DI)', `${esc(sn.adx14)} (${esc(sn.plus_di)} / ${esc(sn.minus_di)})`],
+        ['Supertrend 10,3', sn.supertrend_dir === 1 ? '<span class="up">up</span>' : (sn.supertrend_dir === -1 ? '<span class="down">down</span>' : '—')],
+        ['Bollinger 20,2', `${esc(sn.bb_lower)} – ${esc(sn.bb_upper)} (width ${esc(sn.bb_width_pct)}%)`], ['ATR 14 (5-minute)', esc(sn.atr14_5m)]])}
+      </div>`;
+  } else {
+    h += `<div class="sub">${esc(r.note || 'No recent bars on this server.')}</div>`;
+  }
+  if (!p) return h + `<div class="ready-empty">No research profile published for ${esc(r.symbol)} yet.</div></section>`;
+  if (!p.ok) return h + `<div class="ready-empty">Profile skipped: ${esc(p.reason)}</div></section>`;
+  const s = p.summary, b = p.behaviour, d = p.dependency, ins = p.indicators, pat = p.patterns, c = p.catalysts, drv = p.driver;
+  h += `<div class="tiles">
+    ${tile('Driver', drv.class, (drv.drivers || []).join(', ') || 'no single driver passed its rule')}
+    ${tile('Day range', num(b.range_pct.median) + '%', `daily ATR ${num(b.atr_pct_median)}% · ${num(b.range_cost_ratio, 1)}× cost`)}
+    ${tile('R² vs Nifty', num(d.r2_nifty), `β ${num(d.beta_nifty)} · sector beyond Nifty ${num(d.sector_beyond_nifty_corr)}`)}
+    ${tile('Results days', c.results_move_ratio ? num(c.results_move_ratio) + '× move' : '—', c.results_days ? `${c.results_days} results · ${c.event_days} event days` : 'not measured')}
+  </div>
+  <div class="sub">Research period ${esc(p.period.from)} to ${esc(p.period.to)} (${esc(p.period.sessions)} sessions; hold-out from ${esc(p.period.holdout_from)} not used). Moves are in units of the previous day's ATR; round-trip cost ≈ ${num(p.cost_atr, 3)} ATR (${esc(p.cost_pct_round_trip)}%).</div>
+  <h3>Profile</h3>${kv([
+    ['Best performing setup', esc(s.best_performing_setup)], ['Best pattern by mean (not significant)', esc(s.best_pattern_by_mean || '—')],
+    ['Preferred market regime', esc(s.preferred_market_regime || '—')], ['Typical intraday volatility', esc(s.typical_intraday_volatility)],
+    ['Most effective timeframe', esc(s.most_effective_timeframe)], ['Best indicator combination', esc(s.best_indicator_combination)],
+    ['Useful single indicators (edge ≥ ½ cost)', esc((s.useful_single_indicators || []).join(', ') || 'none')],
+    ['Significant but too small to trade alone', esc((s.significant_but_small_indicators || []).join(', ') || 'none')],
+    ['News sensitivity', esc(s.news_sensitivity)],
+    ['Average favourable / adverse move', `${atrF(s.average_favourable_move_atr)} / ${atrF(-s.average_adverse_move_atr)} ATR <span class="muted">(${esc(s.favourable_adverse_basis)})</span>`],
+    ['Historical win rate', esc(s.historical_win_rate)], ['Expected trade quality', esc(s.expected_trade_quality)]])}
+  <details class="fold"><summary>Behaviour</summary>${kv([
+    ['Character', `${esc(b.character)} <span class="muted">(5-minute autocorrelation ${esc(b.autocorr_5m)}, 30-minute variance ratio ${esc(b.variance_ratio_30m)})</span>`],
+    ['Day range median / 90th percentile', `${num(b.range_pct.median)}% / ${num(b.range_pct.p90)}%`],
+    ['Gaps', `median ${num(b.gap.median_abs_pct)}%, ${num(b.gap.share_over_1pct, 1)}% of days over 1% · gaps over ½%: ${num(b.gap.fill_rate_pct, 1)}% filled same day, ${num(b.gap.continuation_pct, 1)}% continued (n=${esc(b.gap.n_gaps_over_half_pct)})`],
+    ['Directional efficiency (median)', `${num(b.efficiency_median, 3)} · trend days ${num(b.trend_day_pct, 1)}%`],
+    ['First hour share of day range', num(b.first_hour_share_of_range, 3)],
+    ['Day high set', Object.entries(b.day_high_set_pct || {}).map(([k, v]) => `${esc(k)} ${num(v, 1)}%`).join(' · ')],
+    ['Day low set', Object.entries(b.day_low_set_pct || {}).map(([k, v]) => `${esc(k)} ${num(v, 1)}%`).join(' · ')]])}</details>
+  <details class="fold"><summary>Dependency on market, sector and global cues</summary>${kv([
+    ['Correlation / β / R² vs NIFTY 50', `${num(d.corr_nifty, 3)} / ${num(d.beta_nifty, 3)} / ${num(d.r2_nifty, 3)}`],
+    ['Correlation / β vs sector (' + esc(p.sector_index || '—') + ')', `${num(d.corr_sector, 3)} / ${num(d.beta_sector, 3)} · R² with both ${num(d.r2_nifty_sector, 3)}`],
+    ['Sector beyond Nifty · independence', `${num(d.sector_beyond_nifty_corr, 3)} · ${num(d.independence, 3)}`],
+    ['Up / down capture', `${num(d.up_capture)} / ${num(d.down_capture)}`],
+    ['5-minute correlation with Nifty (last 250 days)', num(d.corr_nifty_5m_last_250d, 3)],
+    ['Opening gap vs previous S&P 500 day', `${num(d.corr_gap_vs_sp500, 3)} <span class="muted">(Nifty itself ${num(d.nifty_corr_gap_vs_sp500, 3)})</span>`]])}
+    <div class="table-wrap"><table class="mini"><thead><tr><th>Regime</th><th>Days</th><th>Median open→close move</th><th>Median range</th><th>Mean open→close</th></tr></thead><tbody>
+    ${Object.entries(d.regimes || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v.days)}</td><td>${num(v.median_directional_move_pct)}%</td><td>${num(v.median_range_pct)}%</td><td class="${pctCls(v.mean_open_to_close_pct)}">${num(v.mean_open_to_close_pct, 3)}%</td></tr>`).join('')}</tbody></table></div></details>
+  <details class="fold"><summary>Indicators: does the reading predict the next move? (${esc(ins.tests)} tests, corrected)</summary>
+    <div class="sub">Signed move after the reading, with this stock's average drift removed. "Follow" = moves in the indicator's direction, "fade" = against it. Intervals shown are 90% for one test, clustered by day; the verdict uses a wider interval corrected for all ${esc(ins.tests)} tests, so a shown interval can exclude zero while the verdict is still "no edge".</div>
+    <div class="table-wrap"><table class="mini"><thead><tr><th>Indicator</th><th>Next 30 min</th><th></th><th>To the close</th><th></th><th>Hit %</th></tr></thead><tbody>
+    ${Object.entries(ins.signals || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td style="font-family:var(--mono)">${atrF(v['30m'].mean_atr, 4)}${ciF(v['30m'].lo90, v['30m'].hi90)}</td><td class="${verdictCls(v['30m'].verdict)}">${esc(v['30m'].verdict)}</td>
+      <td style="font-family:var(--mono)">${atrF(v.close.mean_atr, 4)}${ciF(v.close.lo90, v.close.hi90)}</td><td class="${verdictCls(v.close.verdict)}">${esc(v.close.verdict)}</td><td>${num(v.close.hit_pct, 1)}</td></tr>`).join('')}</tbody></table></div></details>
+  <details class="fold"><summary>Patterns: event study, held to the close after costs (${esc(pat.tests)} tests, corrected)</summary>
+    <div class="table-wrap"><table class="mini"><thead><tr><th>Pattern</th><th>Side</th><th>n</th><th>/ year</th><th>30 min</th><th>Net to close</th><th>Win %</th><th>MFE / MAE</th><th>Typical time</th><th>On event days</th><th>Verdict</th></tr></thead><tbody>
+    ${(pat.rows || []).map(x => `<tr><td>${esc(x.label)}</td><td class="${x.side === 'LONG' ? 'up' : 'down'}">${esc(x.side)}</td><td>${esc(x.n)}</td><td>${num(x.per_year, 0)}</td><td style="font-family:var(--mono)">${atrF(x.ret30_atr)}</td>
+      <td style="font-family:var(--mono)">${atrF(x.net_to_close_atr)}${ciF(x.net_lo90, x.net_hi90)}</td><td>${num(x.win_pct, 1)}</td><td>${num(x.mfe_median_atr)} / ${num(x.mae_median_atr)}</td><td>${esc(x.median_entry || '—')}</td>
+      <td>${x.event_day_n ? atrF(x.event_day_net_atr) + ' <span class="muted">(n=' + esc(x.event_day_n) + ')</span>' : '—'}</td><td class="${verdictCls(x.verdict)}">${esc(x.verdict)}</td></tr>`).join('')}</tbody></table></div></details>
+  <details class="fold"><summary>Catalysts (NSE results and announcements)</summary>${c.missing ? `<div class="ready-empty">${esc(c.missing)}</div>` : kv([
+    ['Results days · other event days · quiet days', `${esc(c.results_days)} · ${esc(c.event_days)} · ${esc(c.quiet_days)}`],
+    ['Results-day move / range vs quiet days', `${num(c.results_move_ratio)}× / ${num(c.results_range_ratio)}× (median results-day move ${num(c.results_median_move_pct)}%)`],
+    ['Other event days move vs quiet', num(c.event_move_ratio) + '×'],
+    ['Biggest 10% of stock-specific moves on event days', `${num(c.big_days_with_event_pct, 1)}% <span class="muted">(raw moves ${num(c.big_raw_days_with_event_pct, 1)}%; ${num(c.base_event_day_pct, 1)}% of all days are event days)</span>`],
+    ['Results-day stock-specific move vs quiet days', c.results_own_move_ratio ? num(c.results_own_move_ratio) + '×' : '—'],
+    ['Results move continues next 3 days', c.post_results_n ? `${num(c.post_results_continuation_pct, 1)}% (n=${esc(c.post_results_n)})` : '—'],
+    ['Announcements by type', Object.entries(c.events_by_tag || {}).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(' · ')]])}</details>
+  <details class="fold"><summary>How the driver class is decided</summary>${kv(Object.entries(drv.rules || {}).map(([k, v]) => [k, esc(v) + ((drv.drivers || []).includes(k) ? ' <span class="up">✓</span>' : '')]))}
+    <div class="sub">Technical-driven = indicator and pattern rules pass and nothing else; one rule = that class; several = Mixed. A price move alone is never read as fundamental strength.</div></details>`;
+  return h + '</section>';
+}
 
 document.getElementById('btnSegEquity').onclick = () => loadSegment('equity', true);
 document.getElementById('btnSegCommodity').onclick = () => loadSegment('commodity', true);
