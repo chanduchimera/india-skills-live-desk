@@ -165,7 +165,7 @@ def feed_status() -> dict[str, Any]:
         if age is not None and age <= QUOTE_MAX_AGE:
             st["message"] = f"Kite cache LIVE (~{int(age)}s old)"
         else:
-            st["message"] = f"Kite cache stale ({age}s) — refresh from Kite MCP / Connect"
+            st["message"] = f"Kite cache stale ({age}s) - refresh from Kite MCP / Connect"
     return st
 
 
@@ -412,7 +412,7 @@ def fetch_index_ohlc_prefer_kite(
 
     iv = INTERVAL_MAP.get(interval, "5minute")
 
-    # 1) Try live kiteconnect pull (best — undelayed)
+    # 1) Try live kiteconnect pull (best - undelayed)
     if load_credentials().get("api_key") and load_credentials().get("access_token"):
         try:
             days = 5 if "5d" in str(period) else 2

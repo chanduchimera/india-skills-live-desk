@@ -1,6 +1,6 @@
 """Best-fit intraday scanner for Nifty / BankNifty / Sensex options.
 
-Conclusion (what to use for index F&O — not screener.in equities):
+Conclusion (what to use for index F&O - not screener.in equities):
 
 1. ChartInk «BANKNIFTY AND NIFTY INTRADAY CALL OPTION SCREENER»
    https://chartink.com/screener/banknifty-and-nifty-intraday-call-option-screener
@@ -10,7 +10,7 @@ Conclusion (what to use for index F&O — not screener.in equities):
 2. Mirror for PE: Close < Lower BB(20,2) AND Close < prior AND RSI < 50
    → PE BUY bias.
 
-3. ORB (09:15–09:30) break after 09:35 — desk golden rule for day trend.
+3. ORB (09:15–09:30) break after 09:35 - desk golden rule for day trend.
 
 4. India VIX regime:
    - VIX rising / high → prefer BUY options (long premium); avoid naked SELL.
@@ -19,7 +19,7 @@ Conclusion (what to use for index F&O — not screener.in equities):
 5. Sensex weekly options: same PA rules on ^BSESN (ChartInk list is Nifty+BN;
    we add Sensex locally).
 
-OI/PCR live needs Kite/Sensibull — optional later. This scanner is PA+VIX first.
+OI/PCR live needs Kite/Sensibull - optional later. This scanner is PA+VIX first.
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ CHARTINK_CE = "https://chartink.com/screener/banknifty-and-nifty-intraday-call-o
 
 # Desk rule: never take a call unless planned reward ≥ 3× risk
 MIN_RR = 3.0
-# Early ORB window (IST) — after this, dual confirm required
+# Early ORB window (IST) - after this, dual confirm required
 ORB_WINDOW = (9, 35, 10, 45)  # start_h, start_m, end_h, end_m
 
 SCAN_CATALOG = {
@@ -82,7 +82,7 @@ SCAN_CATALOG = {
         "why": "ORB break + structure · R:R ≥ 1:3 · early window preferred; else wait.",
     },
     "combined": {
-        "label": "Combined (ORB + ChartInk + VIX) — recommended",
+        "label": "Combined (ORB + ChartInk + VIX) - recommended",
         "source": CHARTINK_CE,
         "why": (
             "Wait for proper setup: dual confirm (ORB+ChartInk) after 10:45, "
@@ -264,48 +264,48 @@ def proper_setup_gate(
     votes = int(gctx.get("risk_votes") or 0)
     early = _in_orb_window()
 
-    # RSI band — avoid chase / washout
+    # RSI band - avoid chase / washout
     if side == "CE":
         if rsi_f is not None and not (50.0 <= rsi_f <= 68.0):
-            return False, f"WAIT proper setup — CE needs RSI 50–68 (now {rsi_f:.1f})"
+            return False, f"WAIT proper setup - CE needs RSI 50–68 (now {rsi_f:.1f})"
     elif side == "PE":
         if rsi_f is not None and not (32.0 < rsi_f <= 50.0):
-            return False, f"WAIT proper setup — PE needs RSI 32–50 (now {rsi_f:.1f})"
+            return False, f"WAIT proper setup - PE needs RSI 32–50 (now {rsi_f:.1f})"
 
     # Global fight
     if side == "CE" and (votes <= -3 or "RISK-OFF" in tone.upper()):
-        return False, "WAIT — global RISK-OFF fighting CE"
+        return False, "WAIT - global RISK-OFF fighting CE"
     if side == "PE" and (votes >= 3 or "RISK-ON" in tone.upper()):
-        return False, "WAIT — global RISK-ON fighting PE"
+        return False, "WAIT - global RISK-ON fighting PE"
 
     # Dual confirm rules
     dual = bool(chartink_hit and orb_hit)
     mixed = "MIXED" in tone.upper()
     if mode == "combined":
         if mixed and not dual:
-            return False, "WAIT proper setup — GLOBAL MIXED needs ORB + ChartInk together"
+            return False, "WAIT proper setup - GLOBAL MIXED needs ORB + ChartInk together"
         if not early and not dual:
             return False, (
-                "WAIT proper setup — after 10:45 IST need ORB + ChartInk dual confirm "
+                "WAIT proper setup - after 10:45 IST need ORB + ChartInk dual confirm "
                 f"(ORB={orb_hit}, ChartInk={chartink_hit})"
             )
         if early and not (orb_hit or chartink_hit):
-            return False, "WAIT — no ORB or ChartInk trigger yet"
+            return False, "WAIT - no ORB or ChartInk trigger yet"
         if early and orb_hit and not chartink_hit and rsi_f is None:
-            return False, "WAIT — early ORB needs RSI reading"
+            return False, "WAIT - early ORB needs RSI reading"
     elif mode == "orb_trend":
         if not early and not chartink_hit:
             # Pure ORB mode still blocks late weak ORB
-            return False, "WAIT — late ORB-only skipped; prefer ChartInk confirm or early window"
+            return False, "WAIT - late ORB-only skipped; prefer ChartInk confirm or early window"
         if not orb_hit:
-            return False, "WAIT — no ORB/structure bias yet"
+            return False, "WAIT - no ORB/structure bias yet"
     elif mode == "chartink_ce_pe":
         if not chartink_hit:
-            return False, "WAIT — ChartInk BB/RSI not triggered"
+            return False, "WAIT - ChartInk BB/RSI not triggered"
 
     # VIX: avoid long premium in dead tape unless dual
     if (vix or {}).get("regime") == "LOW_VOL" and not dual and side in ("CE", "PE"):
-        return False, "WAIT — LOW_VOL; need dual confirm before BUY premium"
+        return False, "WAIT - LOW_VOL; need dual confirm before BUY premium"
 
     return True, f"Proper setup · R:R≥1:{int(MIN_RR)} · {pattern}"
 
@@ -477,7 +477,7 @@ def mark_signal_outcomes(ideas_or_spots: dict[str, float] | None = None) -> int:
                 outcome = "HIT_TGT"
             elif stop is not None and float(spot_now) >= stop:
                 outcome = "HIT_SL"
-        # Do not freeze OPEN — leave outcome null so later scans can re-check
+        # Do not freeze OPEN - leave outcome null so later scans can re-check
         if outcome is None:
             s["pnl_pts_est"] = round(pnl, 2)
             s["outcome_spot"] = round(float(spot_now), 2)
@@ -643,12 +643,12 @@ def scan_index_options(
             else:
                 _wait(gate_reason)
         elif ce_raw and pe_raw:
-            _wait("Both CE and PE flags — conflict, skip (wait proper one-side setup)")
+            _wait("Both CE and PE flags - conflict, skip (wait proper one-side setup)")
         else:
-            # No directional BUY — do NOT auto-fire premium SELL (user wants 1:3 setups only)
+            # No directional BUY - do NOT auto-fire premium SELL (user wants 1:3 setups only)
             _wait(
                 trend.get("reason")
-                or "No CE/PE setup — waiting for proper ORB+ChartInk with R:R ≥ 1:3"
+                or "No CE/PE setup - waiting for proper ORB+ChartInk with R:R ≥ 1:3"
             )
 
     # Soft outcome mark on prior signals using latest spots
@@ -715,7 +715,7 @@ def scan_index_options(
             "After 10:45 IST require ORB+ChartInk dual confirm; RSI in band; no global fight."
         ),
         "disclaimer": (
-            "Index options tooling only — not advice. Signals fire only on proper setup "
+            "Index options tooling only - not advice. Signals fire only on proper setup "
             f"with locked R:R ≥ 1:{int(MIN_RR)}. Logged to index_options_signal_log.json."
         ),
     }

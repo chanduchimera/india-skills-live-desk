@@ -1,4 +1,4 @@
-"""Desk screener — local mirrors of best screener.in day-trade screens.
+"""Desk screener - local mirrors of best screener.in day-trade screens.
 
 Source recipes reviewed on screener.in:
   - INTRADAY SCREENER  https://www.screener.in/screens/3467621/intraday-screener/
@@ -7,7 +7,7 @@ Source recipes reviewed on screener.in:
   - Price Volume Action (weekly vol surge + up day)
 
 Yahoo bars approximate Screener.in ratios (NSE data there is delayed too).
-Not advice — watchlist filter only.
+Not advice - watchlist filter only.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ SCREEN_CATALOG: dict[str, dict[str, Any]] = {
         "source": "https://www.screener.in/screens/3467621/intraday-screener/",
         "why": (
             "Best desk fit: liquid mid/large, abnormal volume, already moving, "
-            "structurally strong (above 50DMA / near 52w high). Watchlist only — not a buy call."
+            "structurally strong (above 50DMA / near 52w high). Watchlist only - not a buy call."
         ),
         "rules_human": [
             "Price > ₹100",
@@ -46,7 +46,7 @@ SCREEN_CATALOG: dict[str, dict[str, Any]] = {
     "momentum_up": {
         "label": "Intraday momentum up",
         "source": "https://www.screener.in/screens/2618923/intraday-momentum-picks/",
-        "why": "Liquid names already green ≥1% and above SMA50 — momentum continuation watch.",
+        "why": "Liquid names already green ≥1% and above SMA50 - momentum continuation watch.",
         "rules_human": [
             "Price > ₹100",
             "Above SMA50",
@@ -58,7 +58,7 @@ SCREEN_CATALOG: dict[str, dict[str, Any]] = {
     "near_52w_high": {
         "label": "Near 52w high / breakout family",
         "source": "https://www.screener.in/screens/",
-        "why": "Darvas / breakout / new-high screens — leaders near highs with volume.",
+        "why": "Darvas / breakout / new-high screens - leaders near highs with volume.",
         "rules_human": [
             "Within 10% of 52w high",
             "Above SMA50",
@@ -307,7 +307,7 @@ def run_screener(
         "hits": hits,
         "disclaimer": (
             "Local clone of screener.in recipe using Yahoo daily bars (can lag). "
-            "Filter for watchlist / FORMING only — not buy/sell advice."
+            "Filter for watchlist / FORMING only - not buy/sell advice."
         ),
     }
     TRADER.mkdir(parents=True, exist_ok=True)
@@ -327,7 +327,7 @@ def load_last_screener() -> dict[str, Any] | None:
 
 
 def load_scanner_watchlist() -> dict[str, Any]:
-    """Dedicated scanner watchlist — separate from equity FORMING watchlist.json."""
+    """Dedicated scanner watchlist - separate from equity FORMING watchlist.json."""
     if not SCANNER_WL.exists():
         return {
             "created_by": "phone_desk_screener",
@@ -363,7 +363,7 @@ def save_scanner_watchlist(scan_payload: dict[str, Any]) -> dict[str, Any]:
                 "screen_label": scan_payload.get("label"),
                 "screener_url": h.get("screener_url"),
                 "stage": "SCANNER_WATCH",
-                "note": "Scanner watchlist only — not equity FORMING until you copy",
+                "note": "Scanner watchlist only - not equity FORMING until you copy",
             }
         )
     data = {
@@ -423,7 +423,7 @@ def push_hits_to_watchlist(hits: list[dict[str, Any]], max_n: int = 15) -> int:
             "volume": h.get("today_vol") or h.get("avg_vol_20"),
             "flat_by_default": "15:00",
             "cas": True,
-            "note": "From desk screener.in clone — FORMING watch",
+            "note": "From desk screener.in clone - FORMING watch",
         }
         added += 1
     existing["hits"] = list(by.values())

@@ -7,7 +7,7 @@ Connectors:
 - webhook  → POST JSON ticket to any URL
 - local    → simulate fill on this machine
 
-MegaBull is paper/virtual capital with live market prices — not real-money brokerage.
+MegaBull is paper/virtual capital with live market prices - not real-money brokerage.
 Live Kite is never called from here.
 """
 
@@ -34,10 +34,10 @@ BOOK_PATH = TRADER / "paper_trading_book.json"
 
 PLATFORMS = {
     "megabull": {
-        "label": "MegaBull (trade.megabull.in) — recommended",
+        "label": "MegaBull (trade.megabull.in) - recommended",
         "why": (
             "Official paper API with live LTP. Auto 1-lot entry on generated calls + "
-            "auto exit on SL/TGT. Virtual money only — https://megabull.in/paper-trading-api-india.html"
+            "auto exit on SL/TGT. Virtual money only - https://megabull.in/paper-trading-api-india.html"
         ),
     },
     "local": {
@@ -218,7 +218,7 @@ def push_to_platform(idea: dict[str, Any], cfg: dict[str, Any] | None = None) ->
             "ok": False,
             "platform": platform,
             "skipped": True,
-            "error": "CE+PE credit ideas are not auto-executed — defined-risk only manually.",
+            "error": "CE+PE credit ideas are not auto-executed - defined-risk only manually.",
         }
 
     ticket = {
@@ -265,7 +265,7 @@ def push_to_platform(idea: dict[str, Any], cfg: dict[str, Any] | None = None) ->
             return {
                 "ok": False,
                 "platform": "megabull",
-                "error": "MegaBull API key missing — Profile → Generate API key on trade.megabull.in",
+                "error": "MegaBull API key missing - Profile → Generate API key on trade.megabull.in",
                 "ticket": ticket,
             }
         # Live LTP drives entry / SL / TGT so UI matches MegaBull fill
@@ -592,7 +592,7 @@ def execute_equity_idea(
     cfg: dict[str, Any] | None = None,
     force: bool = False,
 ) -> dict[str, Any]:
-    """MegaBull BUY equity for a generated stock call — fixed share size (default 100)."""
+    """MegaBull BUY equity for a generated stock call - fixed share size (default 100)."""
     cfg = cfg or load_config()
     if not cfg.get("enabled", True) and not force:
         return {"ok": False, "error": "Paper trading disabled"}
@@ -1031,7 +1031,7 @@ def test_connection(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = cfg or load_config()
     platform = cfg.get("platform") or "local"
     if platform == "local":
-        return {"ok": True, "platform": "local", "message": "Local paper book ready — no network needed."}
+        return {"ok": True, "platform": "local", "message": "Local paper book ready - no network needed."}
     if platform == "megabull":
         try:
             from megabull_client import test_auth

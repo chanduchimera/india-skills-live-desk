@@ -1,11 +1,11 @@
-"""Pre-market & post-market daily wrap — DAY TRADER తెలుగు style.
+"""Pre-market & post-market daily wrap - DAY TRADER తెలుగు style.
 
 Reference channel: https://www.youtube.com/@daytradertelugu
 Reference video:  https://youtu.be/QJb2ebeFXcc
 
 Chapter pattern learned from that channel:
   1) Market Update (Nifty / Bank / mid-small / month)
-  2) Why it moved (drivers — FII, rupee, crude, data, rebalance)
+  2) Why it moved (drivers - FII, rupee, crude, data, rebalance)
   3) Important data & upcoming events
   4) FII / flow pulse
   5) Gold & Silver (+ DXY / USDINR)
@@ -65,7 +65,7 @@ GLOBAL_MAP = {
     "Silver": "SI=F",
 }
 
-# Soft calendar (IST dates) — refreshed manually as year rolls; used as checklist
+# Soft calendar (IST dates) - refreshed manually as year rolls; used as checklist
 UPCOMING_EVENTS = [
     {"when": "Dec 4", "what": "RBI monetary policy"},
     {"when": "Dec 6", "what": "US markets 23-hr trading window (NYSE plan)"},
@@ -245,7 +245,7 @@ def _classify_news(news: list[dict[str, str]]) -> dict[str, list[str]]:
 
 
 def _extract_fii_pulse(news: list[dict[str, str]]) -> list[str]:
-    """Pull FII/DII crore mentions from headlines — DAY TRADER style flow block."""
+    """Pull FII/DII crore mentions from headlines - DAY TRADER style flow block."""
     points: list[str] = []
     crore_re = re.compile(
         r"(FII|FPI|DII|foreign)[^.]{0,80}?([\d,]+\.?\d*)\s*(lakh\s*)?crore",
@@ -262,14 +262,14 @@ def _extract_fii_pulse(news: list[dict[str, str]]) -> list[str]:
             points.append(t[:140])
     if not points:
         points.append(
-            "FII/DII exact print not in free RSS yet — refresh wrap after NSE/NSDL numbers, "
+            "FII/DII exact print not in free RSS yet - refresh wrap after NSE/NSDL numbers, "
             "or cross-check Moneycontrol / NSDL."
         )
     return points[:5]
 
 
 def build_levels(indices: list[dict[str, Any]]) -> list[str]:
-    """Simple next-session levels from today's range — like channel 'watch these levels'."""
+    """Simple next-session levels from today's range - like channel 'watch these levels'."""
     nifty = _row(indices, "Nifty 50")
     bank = _row(indices, "Bank Nifty")
     out: list[str] = []
@@ -284,19 +284,19 @@ def build_levels(indices: list[dict[str, Any]]) -> list[str]:
             f"Watch sustain above {psych:,.0f}; support ~{support:,.0f}, resistance ~{resist:,.0f}."
         )
         out.append(
-            "If cash late spike (rebalance / FII) — next day flat/neutral open can still be constructive; "
+            "If cash late spike (rebalance / FII) - next day flat/neutral open can still be constructive; "
             "judge first hour vs yesterday high."
         )
     if bank:
         out.append(
-            f"Bank Nifty {bank['last']:,.0f} ({bank['chg_pct']:+.2f}%) — "
+            f"Bank Nifty {bank['last']:,.0f} ({bank['chg_pct']:+.2f}%) - "
             f"range {bank['low']:,.0f}–{bank['high']:,.0f}."
         )
     return out
 
 
 def build_market_update(indices: list[dict[str, Any]], sectors: list[dict[str, Any]]) -> list[str]:
-    """Section 1 — Market Update."""
+    """Section 1 - Market Update."""
     bullets: list[str] = []
     nifty = _row(indices, "Nifty 50")
     bank = _row(indices, "Bank Nifty")
@@ -324,12 +324,12 @@ def build_market_update(indices: list[dict[str, Any]], sectors: list[dict[str, A
             ) + " the tape."
         bullets.append(line)
     if mid:
-        bullets.append(f"Midcaps {mid['chg_pct']:+.2f}% — breadth check.")
+        bullets.append(f"Midcaps {mid['chg_pct']:+.2f}% - breadth check.")
     if small:
-        bullets.append(f"Smallcaps {small['chg_pct']:+.2f}% — risk appetite gauge.")
+        bullets.append(f"Smallcaps {small['chg_pct']:+.2f}% - risk appetite gauge.")
     if vix:
         bullets.append(
-            f"India VIX {vix['last']} ({vix['chg_pct']:+.2f}%) — "
+            f"India VIX {vix['last']} ({vix['chg_pct']:+.2f}%) - "
             f"{'vol expanding' if vix['chg_pct'] > 2 else 'vol easing' if vix['chg_pct'] < -2 else 'vol steady'}."
         )
     if sectors:
@@ -366,14 +366,14 @@ def build_top3_reasons(
         candidates.append(
             (
                 3.0 + abs(fx["chg_pct"]),
-                f"Rupee {side}: USD/INR {fx['last']:.2f} ({fx['chg_pct']:+.2f}%) — often tracks FII / risk tone.",
+                f"Rupee {side}: USD/INR {fx['last']:.2f} ({fx['chg_pct']:+.2f}%) - often tracks FII / risk tone.",
             )
         )
     if crude and abs(crude.get("chg_pct") or 0) >= 0.8:
         candidates.append(
             (
                 2.4 + abs(crude["chg_pct"]) * 0.3,
-                f"Crude swing: Brent {crude['last']:.1f} ({crude['chg_pct']:+.2f}%) — macro & OMC cue.",
+                f"Crude swing: Brent {crude['last']:.1f} ({crude['chg_pct']:+.2f}%) - macro & OMC cue.",
             )
         )
     if sectors:
@@ -402,7 +402,7 @@ def build_top3_reasons(
         candidates.append(
             (
                 2.1,
-                f"Size of move: Nifty {nifty['chg_pct']:+.2f}% — check one-time flow (MSCI/rebalance) vs clean trend.",
+                f"Size of move: Nifty {nifty['chg_pct']:+.2f}% - check one-time flow (MSCI/rebalance) vs clean trend.",
             )
         )
 
@@ -418,7 +418,7 @@ def build_top3_reasons(
         if len(top) == 3:
             break
     while len(top) < 3:
-        top.append("Additional driver thin in free feeds — refresh after evening FII print.")
+        top.append("Additional driver thin in free feeds - refresh after evening FII print.")
     # Label clearly as Top 3
     return [f"#{i+1} {t}" for i, t in enumerate(top)]
 
@@ -431,7 +431,7 @@ def build_why_moved(
     buckets: dict[str, list[str]],
     fii_pulse: list[str] | None = None,
 ) -> list[str]:
-    """Section 2 — Why it moved (DAY TRADER 'Market Fall/Move Explained')."""
+    """Section 2 - Why it moved (DAY TRADER 'Market Fall/Move Explained')."""
     fii_pulse = fii_pulse or []
     bullets = build_top3_reasons(indices, sectors, global_rows, buckets, fii_pulse)
     nifty = _row(indices, "Nifty 50")
@@ -442,24 +442,24 @@ def build_why_moved(
 
     if nifty and abs(nifty["chg_pct"]) >= 0.8:
         bullets.append(
-            f"Tape note: Nifty {nifty['chg_pct']:+.2f}% — separate one-time flows "
+            f"Tape note: Nifty {nifty['chg_pct']:+.2f}% - separate one-time flows "
             f"(MSCI/index rebalance, FII cash) from clean trend days."
         )
     if fx:
         bullets.append(
-            f"USD/INR {fx['last']:.2f} ({fx['chg_pct']:+.2f}%) — rupee "
+            f"USD/INR {fx['last']:.2f} ({fx['chg_pct']:+.2f}%) - rupee "
             f"{'softer (imported inflation / FII outflow risk)' if fx['chg_pct'] > 0 else 'firmer (often with FII buy / risk-on)'}."
         )
     if crude:
         bullets.append(
-            f"Brent {crude['last']:.1f} ({crude['chg_pct']:+.2f}%) — energy/input cue for macros & OMCs."
+            f"Brent {crude['last']:.1f} ({crude['chg_pct']:+.2f}%) - energy/input cue for macros & OMCs."
         )
     if gold:
         extra = ""
         if dxy:
             extra = f" · DXY {dxy['last']} ({dxy['chg_pct']:+.2f}%)"
         bullets.append(
-            f"Gold {gold['last']:.1f} ({gold['chg_pct']:+.2f}%){extra} — channel rule: read bullion with DXY + rupee together."
+            f"Gold {gold['last']:.1f} ({gold['chg_pct']:+.2f}%){extra} - channel rule: read bullion with DXY + rupee together."
         )
 
     for t in (buckets.get("macro") or [])[:2]:
@@ -468,7 +468,7 @@ def build_why_moved(
         bullets.append(f"Policy/news: {t[:120]}")
 
     if len(bullets) <= 3:
-        bullets.append("Insufficient secondary detail — refresh after FII print & evening headlines.")
+        bullets.append("Insufficient secondary detail - refresh after FII print & evening headlines.")
     return bullets
 
 
@@ -481,7 +481,7 @@ def build_gold_silver_block(global_rows: list[dict[str, Any]], buckets: dict[str
     for t in (buckets.get("gold") or [])[:3]:
         points.append(t[:130])
     if len(points) <= 1:
-        points.append("Gold/silver detail thin in RSS — watch COMEX + MCX vs DXY/rupee together.")
+        points.append("Gold/silver detail thin in RSS - watch COMEX + MCX vs DXY/rupee together.")
     return points
 
 
@@ -500,7 +500,7 @@ def build_pre_market(
     nifty = _row(indices, "Nifty 50")
     if nifty:
         points.append(
-            f"Prior Nifty close {nifty['last']:,.2f} ({nifty['chg_pct']:+.2f}%) — "
+            f"Prior Nifty close {nifty['last']:,.2f} ({nifty['chg_pct']:+.2f}%) - "
             "watch ORB 09:15–09:30 for day trend."
         )
     for n in news[:4]:
@@ -581,7 +581,7 @@ def build_market_brief() -> dict[str, Any]:
             {
                 "title": "7 · India big news",
                 "bullets": [t[:130] for t in india_news[:5]]
-                or ["No major policy headline in free RSS — refresh later."],
+                or ["No major policy headline in free RSS - refresh later."],
             },
             {"title": "8 · Levels to watch", "bullets": levels},
             {
@@ -623,7 +623,7 @@ def build_market_brief() -> dict[str, Any]:
         "news": news,
         "disclaimer": (
             "Research wrap inspired by DAY TRADER తెలుగు chapter style. "
-            "Free Yahoo/RSS feeds can lag. Not advice — verify FII/DII on NSDL/NSE."
+            "Free Yahoo/RSS feeds can lag. Not advice - verify FII/DII on NSDL/NSE."
         ),
     }
     TRADER.mkdir(parents=True, exist_ok=True)
@@ -666,7 +666,7 @@ def _chips_html(
         elif isinstance(chg, (int, float)):
             label = f"{r['name']} {chg:+.2f}%"
         else:
-            label = str(r.get("name") or "—")
+            label = str(r.get("name") or "-")
         chips.append(f'<span class="chip {cls}">{label}</span>')
     if not chips:
         return ""
@@ -688,7 +688,7 @@ def _next_event_line(brief: dict[str, Any]) -> str:
     if not events:
         return ""
     e = events[0]
-    return f"Next: {e.get('when')} — {e.get('what')}"
+    return f"Next: {e.get('when')} - {e.get('what')}"
 
 
 def _clean_reason(text: str) -> str:
@@ -700,7 +700,7 @@ def _clean_reason(text: str) -> str:
 
 
 def format_brief_html(brief: dict[str, Any] | None = None) -> str:
-    """Short pre/post wrap — DAY TRADER process-video factor checklist only."""
+    """Short pre/post wrap - DAY TRADER process-video factor checklist only."""
     brief = brief or load_market_brief()
     if not brief:
         return ""

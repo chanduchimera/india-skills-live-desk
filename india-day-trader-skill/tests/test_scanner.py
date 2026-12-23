@@ -14,6 +14,7 @@ from _load import load, FIX
 scan = load("india-scanner", "scan")
 # hermetic: never read a trader-in/fo_list.txt cache from wherever the tests run
 scan.DEFAULT_FO_LIST = os.path.join(tempfile.gettempdir(), "india-scanner-tests-no-cache", "fo_list.txt")
+scan.DEFAULT_UNIVERSE = os.path.join(tempfile.gettempdir(), "india-scanner-tests-no-cache", "universe.txt")
 
 SDIR = os.path.join(FIX, "india-scanner")
 WALL = os.path.join(SDIR, "nifty50-5m-2026-10-19.json.gz")      # NIFTY 50, real Yahoo 5-min, Oct 16 tail + Oct 19

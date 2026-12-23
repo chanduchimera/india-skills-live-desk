@@ -84,6 +84,8 @@ class Repo(unittest.TestCase):
         for s in SKILLS:
             folder = os.path.join(ROOT, s)
             for f in os.listdir(folder):
+                if not os.path.isfile(os.path.join(folder, f)):
+                    continue
                 with open(os.path.join(folder, f), encoding="utf-8", errors="replace") as fh:
                     text = fh.read()
                 for old in US_ONLY:

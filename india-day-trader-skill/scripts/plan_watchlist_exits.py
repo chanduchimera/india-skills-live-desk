@@ -12,7 +12,7 @@ import yfinance as yf
 ROOT = Path(__file__).resolve().parents[1]
 WATCH = ROOT / "trader-in" / "watchlist.json"
 OUT = ROOT / "trader-in" / "watchlist_plans.json"
-EXIT_PY = Path(r"c:\Users\KambalaChandrasekhar\.cursor\skills\india-exit\exit.py")
+EXIT_PY = ROOT / "india-exit" / "exit.py"
 
 
 STOP_DAILY_ATR = 0.25
@@ -138,7 +138,7 @@ def main() -> None:
             "no_entries_after": "14:45",
             "cas": True,
             "square_off": "15:12",
-            "status": "PLAN AHEAD — market closed; ORB levels form Mon 09:15–09:30",
+            "status": "PLAN AHEAD - market closed; ORB levels form Mon 09:15–09:30",
             "exit_detail": detail if isinstance(detail, dict) and "error" not in detail else None,
             "note": note,
         }

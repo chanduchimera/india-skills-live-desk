@@ -1,4 +1,4 @@
-"""India Trade Desk — live charts, BUY/SELL boards, alerts, prompt/voice."""
+"""India Trade Desk - live charts, BUY/SELL boards, alerts, prompt/voice."""
 
 from __future__ import annotations
 
@@ -363,7 +363,7 @@ def _fmt_px(v):
     try:
         return f"{float(v):,.2f}"
     except (TypeError, ValueError):
-        return "—"
+        return "-"
 
 
 st.markdown(
@@ -377,7 +377,7 @@ st.markdown(
     <div class="tick"><div class="tick-label">Bank Nifty</div><div class="tick-val">{_fmt_px(bank)}</div></div>
     <div class="tick"><div class="tick-label">Sensex</div><div class="tick-val">{_fmt_px(sensex)}</div></div>
   </div>
-  <p class="src-line">Quotes · <b>{q.get('source','—')}</b> · Kite-first (undelayed) when synced</p>
+  <p class="src-line">Quotes · <b>{q.get('source','-')}</b> · Kite-first (undelayed) when synced</p>
 </div>
 """,
     unsafe_allow_html=True,
@@ -389,7 +389,7 @@ st.markdown(
     f"""
 <div class="status-bar">
   <span class="pill {'pill-live' if _ks_ok else 'pill-amber'}">{'KITE LIVE' if _ks_ok else 'YAHOO / WAIT KITE'}</span>
-  {_ks.get('message') or '—'}
+  {_ks.get('message') or '-'}
 </div>
 """,
     unsafe_allow_html=True,
@@ -409,13 +409,13 @@ with _bc1:
         build_market_brief()
         st.rerun()
 with _bc2:
-    st.caption(f"Session: {(_brief or {}).get('phase', '—')} · pre-market overnight + post-market why-moved")
+    st.caption(f"Session: {(_brief or {}).get('phase', '-')} · pre-market overnight + post-market why-moved")
 
 
 # ---- 1) Primary focus: Equity | Index Option | Scanner ----
 st.markdown('<p class="seg-label">Choose page</p>', unsafe_allow_html=True)
 _pages = ["Equity", "Index Option", "Scanner"]
-# Old session values (e.g. "Paper trading") break the radio — reset to Equity
+# Old session values (e.g. "Paper trading") break the radio - reset to Equity
 if st.session_state.get("desk_segment") not in _pages:
     st.session_state.desk_segment = "Equity"
 segment = st.radio(
@@ -507,7 +507,7 @@ if is_options:
             sym = x.get("trading_symbol") or x.get("instrument_name") or f"{x.get('underlying')} {x.get('strike')}{side}"
             src = x.get("premium_source") or "estimate"
             src_lbl = "MegaBull fill" if src.startswith("megabull") or x.get("filled") else "live LTP" if src == "megabull_ltp" else "estimate"
-            exp_lbl = x.get("expiry_label") or x.get("expiry") or "—"
+            exp_lbl = x.get("expiry_label") or x.get("expiry") or "-"
             cards_html.append(
                 f"""
 <div class="prem-card {cls}">
@@ -528,13 +528,13 @@ if is_options:
         st.markdown("".join(cards_html), unsafe_allow_html=True)
     else:
         st.markdown(
-            '<div class="prem-empty">No CE/PE calls yet — tap <b>Run CE/PE strategy → MegaBull</b>.</div>',
+            '<div class="prem-empty">No CE/PE calls yet - tap <b>Run CE/PE strategy → MegaBull</b>.</div>',
             unsafe_allow_html=True,
         )
 
 # ---- 3) Tools & refresh (secondary) ----
 with st.expander("Tools · refresh · scans", expanded=False):
-    st.caption("Secondary controls — segment content is primary.")
+    st.caption("Secondary controls - segment content is primary.")
     t1, t2, t3, t4, t5, t6 = st.columns(6)
     with t1:
         do_full = st.button("Full brief", type="primary")
@@ -552,9 +552,9 @@ with st.expander("Tools · refresh · scans", expanded=False):
         f"""
 <div class="status-bar">
   <span class="dot {'dot-on' if auto else 'dot-off'}"></span>
-  {"Live boards on — Kite-first · charts cache ~45s"
+  {"Live boards on - Kite-first · charts cache ~45s"
    if auto else
-   "Live boards off — tap Sync Kite / Refresh quotes"}
+   "Live boards off - tap Sync Kite / Refresh quotes"}
 </div>
 """,
         unsafe_allow_html=True,
@@ -572,7 +572,7 @@ with st.expander("Tools · refresh · scans", expanded=False):
         if st.button("Save Kite credentials", key="save_kite_creds"):
             if kite_api_key and kite_access:
                 kite_save_credentials(kite_api_key, kite_access)
-                st.success("Saved — use Sync Kite feed")
+                st.success("Saved - use Sync Kite feed")
             else:
                 st.error("Both api_key and access_token required")
 
@@ -587,12 +587,12 @@ if do_kite:
     try:
         res = refresh_all_kiteconnect()
         if res.get("ok"):
-            st.success("Kite Connect sync OK — indexes LTP + 5m candles updated")
+            st.success("Kite Connect sync OK - indexes LTP + 5m candles updated")
             st.rerun()
         else:
             st.warning(
                 res.get("error")
-                or "No Kite Connect credentials — ask Cursor to sync Kite MCP, or save api_key + access_token above."
+                or "No Kite Connect credentials - ask Cursor to sync Kite MCP, or save api_key + access_token above."
             )
             refresh_quotes_kite_first(quiet_refresh_symbols())
     except Exception as exc:
@@ -617,7 +617,7 @@ if not is_screener and not is_paper:
         if yahoo_sym:
             try:
                 df = fetch_index_ohlc(yahoo_sym, interval="5m", period="5d", last_session_only=True)
-                _feed = (LAST_OHLC_META or {}).get("feed") or (LAST_OHLC_META or {}).get("source") or "—"
+                _feed = (LAST_OHLC_META or {}).get("feed") or (LAST_OHLC_META or {}).get("source") or "-"
                 st.caption(
                     f"Feed · **{_feed}** · bars {len(df) if df is not None else 0} · "
                     f"{(LAST_OHLC_META or {}).get('updated_at_ist') or ''}"
@@ -655,14 +655,14 @@ elif is_screener:
         st.markdown(
             """
 **Chosen for this desk**
-1. **INTRADAY SCREENER** — best fit: liquid, volume spike, already moving, near strength (50DMA / 52w).  
+1. **INTRADAY SCREENER** - best fit: liquid, volume spike, already moving, near strength (50DMA / 52w).  
    Source: [screener.in/3467621](https://www.screener.in/screens/3467621/intraday-screener/)
-2. **Intraday momentum picks** — green ≥1% + above 50DMA.  
+2. **Intraday momentum picks** - green ≥1% + above 50DMA.  
    Source: [screener.in/2618923](https://www.screener.in/screens/2618923/intraday-momentum-picks/)
-3. **Near 52w high / Darvas / breakout family** — leaders near highs.
-4. **Price + volume surge** — participation expanding with up day.
+3. **Near 52w high / Darvas / breakout family** - leaders near highs.
+4. **Price + volume surge** - participation expanding with up day.
 
-**Skipped on purpose:** Magic Formula, Coffee Can, Graham/Buffett, dividend yield — investing screens, not day-trade setup forming.
+**Skipped on purpose:** Magic Formula, Coffee Can, Graham/Buffett, dividend yield - investing screens, not day-trade setup forming.
 """
         )
 
@@ -710,11 +710,11 @@ elif is_screener:
     st.caption(
         f"Separate file `trader-in/scanner_watchlist.json` · "
         f"{sw.get('label') or 'no screen yet'} · {len(items)} names · "
-        f"updated {sw.get('updated_at') or '—'}"
+        f"updated {sw.get('updated_at') or '-'}"
     )
 
     if not items:
-        st.info("Scanner watchlist empty — pick a screen and tap **Run → Scanner watchlist**.")
+        st.info("Scanner watchlist empty - pick a screen and tap **Run → Scanner watchlist**.")
     else:
         st.dataframe(
             [
@@ -746,7 +746,7 @@ elif is_screener:
   <div class="row"><span class="label">Price:</span> ₹{h.get('price')} · day {h.get('day_ret_pct')}% · week {h.get('week_ret_pct')}%</div>
   <div class="row"><span class="label">Structure:</span> {h.get('from_52w_high_pct')}% off 52w · range {h.get('range_pos_52w')}%</div>
   <div class="row"><span class="label">Why:</span> {', '.join(h.get('reasons') or [])}</div>
-  <div class="muted">Scanner idea only — copy to Watchlist Buy when ready</div>
+  <div class="muted">Scanner idea only - copy to Watchlist Buy when ready</div>
 </div>
 """,
                 unsafe_allow_html=True,
@@ -830,7 +830,7 @@ elif is_options:
                     "strategy_name": _pcfg.get("strategy_name") or "IndiaTradeDesk",
                 }
             )
-            st.success("Saved — CE/PE calls will auto 1-lot on MegaBull")
+            st.success("Saved - CE/PE calls will auto 1-lot on MegaBull")
             st.rerun()
     opens = _psm.get("positions") or []
     if opens:
@@ -883,10 +883,10 @@ elif is_options:
         st.markdown(
             f"""
 <div class="card opt">
-  <div class="sym">{pre.get('global_tone') or '—'} · VIX {(pre.get('india_vix') or {}).get('regime')}</div>
+  <div class="sym">{pre.get('global_tone') or '-'} · VIX {(pre.get('india_vix') or {}).get('regime')}</div>
   <div class="row">India VIX {(pre.get('india_vix') or {}).get('last')} ({(pre.get('india_vix') or {}).get('chg_pct')}%) ·
-    GIFT {(pre.get('gift_nifty') or {}).get('last') or '—'} ({(pre.get('gift_nifty') or {}).get('chg_pct')}%)</div>
-  <div class="row">News · {(pre.get('news_bias') or {}).get('bias')} — {(pre.get('news_bias') or {}).get('note')}</div>
+    GIFT {(pre.get('gift_nifty') or {}).get('last') or '-'} ({(pre.get('gift_nifty') or {}).get('chg_pct')}%)</div>
+  <div class="row">News · {(pre.get('news_bias') or {}).get('bias')} - {(pre.get('news_bias') or {}).get('note')}</div>
   <div class="muted">asof {pre.get('asof_ist') or strat.get('asof_ist')}</div>
 </div>
 """,
@@ -965,7 +965,7 @@ elif is_options:
                     else:
                         st.error(pr.get("error") or "MegaBull execute failed")
             else:
-                st.info(f"{b.get('underlying')}: **NO TRADE** — wait for cleaner regime / OR acceptance.")
+                st.info(f"{b.get('underlying')}: **NO TRADE** - wait for cleaner regime / OR acceptance.")
         st.caption(strat.get("disclaimer") or "")
     else:
         st.info("Tap **Run strategy engine** to classify regime and build CPR/VWAP/OR levels + calls.")
@@ -979,7 +979,7 @@ elif is_options:
         st.markdown(
             """
 **Best public scan for index option *direction*:**  
-[ChartInk — Nifty & BankNifty intraday CALL screener](https://chartink.com/screener/banknifty-and-nifty-intraday-call-option-screener)
+[ChartInk - Nifty & BankNifty intraday CALL screener](https://chartink.com/screener/banknifty-and-nifty-intraday-call-option-screener)
 
 | Bias | Rules (3m on ChartInk → we use 5m) |
 |------|-------------------------------------|
@@ -989,7 +989,7 @@ elif is_options:
 | **VIX** | High/rising → prefer BUY premium; low + range → SELL premium only with hedge |
 | **Sensex** | Same PA locally (ChartInk list is Nifty+BN) |
 
-**Not best here:** screener.in equity screens (fundamentals) — wrong segment for index options.
+**Not best here:** screener.in equity screens (fundamentals) - wrong segment for index options.
 """
         )
     iol = {k: v["label"] for k, v in IDX_OPT_SCANS.items()}
@@ -1020,7 +1020,7 @@ elif is_options:
         st.markdown(
             f"""
 <div class="card opt">
-  <div class="sym">India VIX · {vix_r.get('regime','—')}</div>
+  <div class="sym">India VIX · {vix_r.get('regime','-')}</div>
   <div class="row">Last {vix_r.get('last')} · day {vix_r.get('chg_pct')}%</div>
   <div class="muted">HIGH_VOL → BUY options bias · LOW_VOL + range → premium sell only with hedge</div>
 </div>
@@ -1040,7 +1040,7 @@ elif is_options:
     with opt_tabs[0]:
         ideas = (st.session_state.get("index_strategy") or {}).get("ideas") or []
         if not ideas:
-            st.caption("No strategy calls yet — run the strategy engine above (NO TRADE days stay empty).")
+            st.caption("No strategy calls yet - run the strategy engine above (NO TRADE days stay empty).")
         for call in ideas:
             st.markdown(
                 f"""
@@ -1093,8 +1093,8 @@ elif is_options:
 <div class="card {kind}">
   <div class="sym">{x.get('underlying')} {x.get('action')} {x.get('side')} {x.get('strike')}
     <span class="pill pill-live">R:R 1:{rr}</span></div>
-  <div class="row"><span class="label">Signal time (IST):</span> <b>{x.get('timestamp_ist') or '—'}</b></div>
-  <div class="row"><span class="label">Bar time (IST):</span> {x.get('bar_time_ist') or '—'}</div>
+  <div class="row"><span class="label">Signal time (IST):</span> <b>{x.get('timestamp_ist') or '-'}</b></div>
+  <div class="row"><span class="label">Bar time (IST):</span> {x.get('bar_time_ist') or '-'}</div>
   <div class="row"><span class="label">signal_id:</span> <span class="muted">{x.get('signal_id')}</span></div>
   <div class="row"><span class="label">Expiry:</span> {x.get('expiry')} · lots {x.get('lots')} · lot size {x.get('lot_size')}</div>
   <div class="row"><span class="label">Spot / entry / SL / TGT (index):</span>
@@ -1127,13 +1127,13 @@ elif is_options:
                         st.error(pr.get("error") or "Paper execute failed")
         else:
             st.info(
-                "No live call — waiting for a **proper setup** with **R:R ≥ 1:3**. "
+                "No live call - waiting for a **proper setup** with **R:R ≥ 1:3**. "
                 "Check the Waiting tab."
             )
 
     with opt_tabs[2]:
         st.caption(
-            "Append-only log `trader-in/index_options_signal_log.json` — use timestamps to backtest CE/PE hits."
+            "Append-only log `trader-in/index_options_signal_log.json` - use timestamps to backtest CE/PE hits."
         )
         today_ist = __import__("datetime").datetime.now(
             __import__("zoneinfo").ZoneInfo("Asia/Kolkata")
@@ -1194,7 +1194,7 @@ elif is_options:
                 f"""
 <div class="card wait">
   <div class="sym">{w.get('underlying')} WAIT</div>
-  <div class="row"><span class="label">Time:</span> {w.get('timestamp_ist') or '—'}</div>
+  <div class="row"><span class="label">Time:</span> {w.get('timestamp_ist') or '-'}</div>
   <div class="row">{w.get('reason')}</div>
 </div>
 """,
@@ -1205,7 +1205,7 @@ elif is_options:
 
     with opt_tabs[4]:
         st.caption(
-            "Why each logged CE/PE call hit SL or target — lessons to tighten ORB / ChartInk / VIX filters."
+            "Why each logged CE/PE call hit SL or target - lessons to tighten ORB / ChartInk / VIX filters."
         )
         ca1, ca2 = st.columns([1, 1])
         with ca1:
@@ -1252,13 +1252,13 @@ elif is_options:
         s3.metric("Losses (SL)", stats.get("losses") or 0)
         s4.metric(
             "Win rate",
-            f"{stats['win_rate_pct']}%" if stats.get("win_rate_pct") is not None else "—",
+            f"{stats['win_rate_pct']}%" if stats.get("win_rate_pct") is not None else "-",
         )
         if stats.get("avg_win_pts") is not None or stats.get("avg_loss_pts") is not None:
             st.caption(
                 f"Avg win ≈ {stats.get('avg_win_pts')} pts · "
                 f"Avg loss ≈ {stats.get('avg_loss_pts')} pts · "
-                f"asof {report.get('asof_ist') or '—'}"
+                f"asof {report.get('asof_ist') or '-'}"
             )
 
         tips = report.get("tips") or []
@@ -1269,7 +1269,7 @@ elif is_options:
 
         cards = report.get("cards") or []
         if not cards:
-            st.info("No logged signals yet — run the index options scanner first.")
+            st.info("No logged signals yet - run the index options scanner first.")
         for c in cards[:40]:
             outcome = c.get("outcome") or "OPEN"
             a = c.get("analysis") or {}
@@ -1301,10 +1301,10 @@ elif is_options:
                 f"""
 <div class="card {css}">
   <div class="sym">{c.get('underlying')} {c.get('action')} {c.get('side')} {c.get('strike')} · {badge}</div>
-  <div class="row"><span class="label">When:</span> {c.get('timestamp_ist') or '—'} · {c.get('pattern') or '—'}</div>
+  <div class="row"><span class="label">When:</span> {c.get('timestamp_ist') or '-'} · {c.get('pattern') or '-'}</div>
   <div class="row"><span class="label">Levels:</span> entry {m.get('entry')} · SL {m.get('stop')} ({m.get('sl_width')} pts) · TGT {m.get('target')} · R:R {m.get('rr')}</div>
   <div class="row"><span class="label">Context:</span> RSI {m.get('rsi')} · VIX {m.get('vix_regime')} · {m.get('global')} · PnL≈ {c.get('pnl_pts_est')} pts</div>
-  <div class="row"><span class="label">Why:</span> {a.get('summary') or '—'}</div>
+  <div class="row"><span class="label">Why:</span> {a.get('summary') or '-'}</div>
   {reason_html}
   {flag_html}
   {lesson_html}
@@ -1342,7 +1342,7 @@ elif is_options:
 
 # ===================== EQUITY SEGMENT =====================
 elif not is_options and not is_screener and not is_paper:
-    # Keep equity watchlist visible — data was never deleted (trader-in/watchlist.json)
+    # Keep equity watchlist visible - data was never deleted (trader-in/watchlist.json)
     try:
         from orchestrator import _load_watch as _eq_load_watch
     except ImportError:
@@ -1356,7 +1356,7 @@ elif not is_options and not is_screener and not is_paper:
     if _eq_syms:
         st.caption(" · ".join(_eq_syms) + "  · from `trader-in/watchlist.json`")
     else:
-        st.warning("Watchlist file empty — run **Scan** / **Full brief** in Tools to rebuild.")
+        st.warning("Watchlist file empty - run **Scan** / **Full brief** in Tools to rebuild.")
 
     _eq_cfg = paper_load_config()
     with st.expander("MegaBull equity auto (×100 shares)", expanded=False):
@@ -1373,7 +1373,7 @@ elif not is_options and not is_screener and not is_paper:
         eq_qty = st.number_input("Share size", min_value=1, max_value=1000, value=int(_eq_cfg.get("equity_qty") or 100), step=1)
         if st.button("Save equity MegaBull settings", key="eq_mb_save"):
             paper_save_config({**_eq_cfg, "auto_execute_equity": eq_auto, "equity_qty": int(eq_qty), "platform": "megabull", "enabled": True})
-            st.success(f"Saved — equity auto {'ON' if eq_auto else 'OFF'} · qty {int(eq_qty)}")
+            st.success(f"Saved - equity auto {'ON' if eq_auto else 'OFF'} · qty {int(eq_qty)}")
             st.rerun()
         _eq_open = [p for p in (paper_summary().get("positions") or []) if p.get("instrument_type") == "EQUITY"]
         if _eq_open:
@@ -1446,17 +1446,17 @@ elif not is_options and not is_screener and not is_paper:
         pill = "sell" if kind in ("sell", "gap") else ("amber" if kind == "opt" else "buy")
         stage = _stage_label(c.get("status"), kind)
         entry_txt = c.get("entry_level")
-        entry_txt = f"₹{entry_txt}" if entry_txt is not None else "—"
-        note = c.get("watch_note") or c.get("reason") or c.get("exit_reason") or "—"
+        entry_txt = f"₹{entry_txt}" if entry_txt is not None else "-"
+        note = c.get("watch_note") or c.get("reason") or c.get("exit_reason") or "-"
         st.markdown(
             f"""
 <div class="card {css}">
   <div class="sym">{c['symbol']} <span class="pill pill-{pill}">{stage}</span></div>
-  <div class="row"><span class="label">Price:</span> ₹{c.get('ltp') if c.get('ltp') is not None else '—'}</div>
+  <div class="row"><span class="label">Price:</span> ₹{c.get('ltp') if c.get('ltp') is not None else '-'}</div>
   <div class="row"><span class="label">Note:</span> {note}</div>
   <div class="row"><span class="label">Entry:</span> {entry_txt}
-    &nbsp; <span class="bad">SL ₹{c.get('stop') or '—'}</span>
-    &nbsp; <span class="ok">TGT ₹{c.get('target') or '—'}</span></div>
+    &nbsp; <span class="bad">SL ₹{c.get('stop') or '-'}</span>
+    &nbsp; <span class="ok">TGT ₹{c.get('target') or '-'}</span></div>
 </div>
 """,
             unsafe_allow_html=True,
@@ -1520,9 +1520,9 @@ elif not is_options and not is_screener and not is_paper:
         )
 
         with tabs[0]:
-            st.caption("Names to buy — watch setups + near/entry. Arm after you take the trade.")
+            st.caption("Names to buy - watch setups + near/entry. Arm after you take the trade.")
             if not buy_list:
-                st.info("Buy watchlist empty — run **Scan** or **Full brief**.")
+                st.info("Buy watchlist empty - run **Scan** or **Full brief**.")
             for c in buy_list:
                 near = c.get("segment") == "ENTRY" or c.get("status") in ("NEAR_ENTRY", "ENTRY_ZONE")
                 _render_equity_card(c, "buy" if near else "form")
@@ -1546,7 +1546,7 @@ elif not is_options and not is_screener and not is_paper:
                     )
 
         with tabs[1]:
-            st.caption("Names to sell / exit — armed exits + manual sell list.")
+            st.caption("Names to sell / exit - armed exits + manual sell list.")
             if not sell_list:
                 st.info("Sell watchlist empty.")
             for c in sell_list:
@@ -1559,9 +1559,9 @@ elif not is_options and not is_screener and not is_paper:
                 )
 
         with tabs[2]:
-            st.caption("Open trades you started — exit alerts on.")
+            st.caption("Open trades you started - exit alerts on.")
             if not in_prog:
-                st.info("Nothing in progress — open **Watchlist Buy** and tap **Start** after you buy.")
+                st.info("Nothing in progress - open **Watchlist Buy** and tap **Start** after you buy.")
             for c in in_prog:
                 _render_equity_card(c, "opt")
                 st.link_button(
@@ -1603,8 +1603,8 @@ elif not is_options and not is_screener and not is_paper:
                     st.caption("No older history.")
             _sw_eq = load_scanner_watchlist()
             _sw_items = _sw_eq.get("items") or []
-            with st.expander(f"Scanner ideas ({len(_sw_items)}) — optional"):
-                st.caption("From Screener.in desk — copy into Equity when you want.")
+            with st.expander(f"Scanner ideas ({len(_sw_items)}) - optional"):
+                st.caption("From Screener.in desk - copy into Equity when you want.")
                 if _sw_items:
                     st.dataframe(
                         [
@@ -1629,7 +1629,7 @@ elif not is_options and not is_screener and not is_paper:
                 _live_equity_boards()
             except Exception as _eq_exc:
                 st.error(f"Watchlist boards error: {_eq_exc}")
-                st.caption("Names still on file: " + (", ".join(_eq_syms) if _eq_syms else "—"))
+                st.caption("Names still on file: " + (", ".join(_eq_syms) if _eq_syms else "-"))
 
         _boards_fragment()
     else:
@@ -1637,7 +1637,7 @@ elif not is_options and not is_screener and not is_paper:
             _live_equity_boards()
         except Exception as _eq_exc:
             st.error(f"Watchlist boards error: {_eq_exc}")
-            st.caption("Names still on file: " + (", ".join(_eq_syms) if _eq_syms else "—"))
+            st.caption("Names still on file: " + (", ".join(_eq_syms) if _eq_syms else "-"))
 
 # Manual sell list helper
 with st.expander("Add to Watchlist Sell (manual)"):
@@ -1669,7 +1669,7 @@ if result:
 
 with st.expander("All skills (always on)"):
     for s in SKILL_CATALOG:
-        st.markdown(f"**{s['name']}** — {s['does']}")
+        st.markdown(f"**{s['name']}** - {s['does']}")
 
 st.caption(
     "Tooling only, not advice. Equity: Watchlist Buy → Start (In progress) → Watchlist Sell / Completed. "

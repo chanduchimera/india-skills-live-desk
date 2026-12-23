@@ -1,4 +1,4 @@
-"""BUY / SELL boards — forming → entry → active → exit (no gap false exits)."""
+"""BUY / SELL boards - forming → entry → active → exit (no gap false exits)."""
 
 from __future__ import annotations
 
@@ -258,12 +258,12 @@ def live_levels(entry: float, stop: float | None, target: float | None,
 def classify_setup(card: dict[str, Any], quotes: dict[str, Any], armed: dict[str, Any]) -> dict[str, Any]:
     """
     Stages:
-      FORMING  — setup on list, entry not live / price not near trigger (watch eye)
-      NEAR_ENTRY — within 0.5% of live entry
-      ENTRY_ZONE — crossed entry, not gapped past target
-      GAP_SKIP — already through target without a clean entry (no EXIT notify)
-      ACTIVE — armed by user / desk
-      EXIT_SIGNAL — armed only, then SL/TGT
+      FORMING  - setup on list, entry not live / price not near trigger (watch eye)
+      NEAR_ENTRY - within 0.5% of live entry
+      ENTRY_ZONE - crossed entry, not gapped past target
+      GAP_SKIP - already through target without a clean entry (no EXIT notify)
+      ACTIVE - armed by user / desk
+      EXIT_SIGNAL - armed only, then SL/TGT
     """
     sym = card["symbol"]
     plans = _load_plans()
@@ -314,12 +314,12 @@ def classify_setup(card: dict[str, Any], quotes: dict[str, Any], armed: dict[str
             c2["status"] = "EXIT_SIGNAL"
             c2["segment"] = "EXIT"
             c2["exit_reason"] = f"Target hit while ACTIVE (LTP {ltp:.2f} ≥ TGT {tgt_a})"
-            c2["live_exit"] = "EXIT NOW — target"
+            c2["live_exit"] = "EXIT NOW - target"
         elif ltp is not None and stop_a is not None and ltp <= stop_a:
             c2["status"] = "EXIT_SIGNAL"
             c2["segment"] = "EXIT"
             c2["exit_reason"] = f"Stop hit while ACTIVE (LTP {ltp:.2f} ≤ SL {stop_a})"
-            c2["live_exit"] = "EXIT NOW — stop"
+            c2["live_exit"] = "EXIT NOW - stop"
         else:
             c2["live_exit"] = "Hold ACTIVE · trail toward target · fallback if news spike"
         return c2
@@ -329,13 +329,13 @@ def classify_setup(card: dict[str, Any], quotes: dict[str, Any], armed: dict[str
         c2["status"] = "FORMING"
         c2["segment"] = "FORMING"
         c2["watch_note"] = (orb_info or {}).get("reason") or "Waiting for live entry / ORB levels"
-        c2["live_exit"] = "Not entered — do not exit-notify"
+        c2["live_exit"] = "Not entered - do not exit-notify"
         return c2
 
     if ltp is None:
         c2["status"] = "FORMING"
         c2["segment"] = "FORMING"
-        c2["watch_note"] = f"Entry level ₹{trigger} ready — waiting for LTP"
+        c2["watch_note"] = f"Entry level ₹{trigger} ready - waiting for LTP"
         return c2
 
     plan_target = target
@@ -348,7 +348,7 @@ def classify_setup(card: dict[str, Any], quotes: dict[str, Any], armed: dict[str
         c2["segment"] = "GAP_SKIP"
         c2["watch_note"] = (
             f"Already through entry {trigger} and target {target_usable} (LTP {ltp:.2f}). "
-            "No EXIT alert — do not chase."
+            "No EXIT alert - do not chase."
         )
         c2["live_exit"] = "Do not chase · no false exit notify"
         return c2
@@ -356,7 +356,7 @@ def classify_setup(card: dict[str, Any], quotes: dict[str, Any], armed: dict[str
     if ltp >= trigger:
         c2["status"] = "ENTRY_ZONE"
         c2["segment"] = "ENTRY"
-        c2["watch_note"] = f"LTP {ltp:.2f} ≥ entry {trigger} — arm if you take it"
+        c2["watch_note"] = f"LTP {ltp:.2f} ≥ entry {trigger} - arm if you take it"
         return c2
 
     if trigger > 0 and ltp >= trigger * (1 - NEAR_PCT):
@@ -441,7 +441,7 @@ def build_sell_board() -> list[dict[str, Any]]:
                 "target": plan.get("target"),
                 "ltp": ltp_for(sym),
                 "live_exit": "Manual watch",
-                "news_impact": "—",
+                "news_impact": "-",
                 "status": "SELL_WATCH",
                 "flat_by": plan.get("flat_by", "15:00"),
             }
@@ -468,7 +468,7 @@ def today_watchlist_view() -> list[dict[str, Any]]:
 
 
 def check_entry_notifications(buy_cards: list[dict[str, Any]] | None = None) -> list[str]:
-    """Notify forming (soft once), near/entry, and ACTIVE exits — never gap-skip exits."""
+    """Notify forming (soft once), near/entry, and ACTIVE exits - never gap-skip exits."""
     state = _alert_state()
     fired = state.setdefault("fired", {})
     today = _today()
@@ -480,7 +480,7 @@ def check_entry_notifications(buy_cards: list[dict[str, Any]] | None = None) -> 
         if fired.get(key):
             continue
         # only once per day soft watch
-        msg = f"{c['symbol']} FORMING — {c.get('watch_note')}"
+        msg = f"{c['symbol']} FORMING - {c.get('watch_note')}"
         fired[key] = _now_ist().isoformat()
         msgs.append(msg)
         append_call_history(
@@ -500,7 +500,7 @@ def check_entry_notifications(buy_cards: list[dict[str, Any]] | None = None) -> 
         key = f"{today}:{c['symbol']}:{st_}"
         if fired.get(key):
             continue
-        msg = f"{c['symbol']} {st_} — LTP {c.get('ltp')} vs entry {c.get('entry_level')}"
+        msg = f"{c['symbol']} {st_} - LTP {c.get('ltp')} vs entry {c.get('entry_level')}"
         fired[key] = _now_ist().isoformat()
         msgs.append(msg)
         try_toast(f"{st_} · {c['symbol']}", msg)
@@ -559,7 +559,7 @@ def check_entry_notifications(buy_cards: list[dict[str, Any]] | None = None) -> 
         key = f"{today}:{c['symbol']}:exit"
         if fired.get(key):
             continue
-        msg = f"{c['symbol']} EXIT — {c.get('exit_reason')}"
+        msg = f"{c['symbol']} EXIT - {c.get('exit_reason')}"
         fired[key] = _now_ist().isoformat()
         msgs.append(msg)
         try_toast(f"Exit · {c['symbol']}", msg)
@@ -595,7 +595,7 @@ def check_entry_notifications(buy_cards: list[dict[str, Any]] | None = None) -> 
         except Exception:
             pass
 
-    # Log gap skips once (no toast — avoids false exit panic)
+    # Log gap skips once (no toast - avoids false exit panic)
     for c in segs["GAP_SKIP"]:
         key = f"{today}:{c['symbol']}:gap_skip"
         if fired.get(key):

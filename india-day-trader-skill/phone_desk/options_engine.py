@@ -1,4 +1,4 @@
-"""Nifty / Bank Nifty / Sensex options desk — trend-first signals + fallback hedge."""
+"""Nifty / Bank Nifty / Sensex options desk - trend-first signals + fallback hedge."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ UNDERLYINGS: dict[str, dict[str, Any]] = {
         "strike_step": 100,
         "lot_size": 30,
         "exchange": "NFO",
-        # Monthly expiry (last Tuesday of month) — no weekly BN currently
+        # Monthly expiry (last Tuesday of month) - no weekly BN currently
         "expiry_weekday": 1,
         "expiry_mode": "monthly",
         "fallback_pts": 180,
@@ -191,7 +191,7 @@ def identify_day_trend(df: pd.DataFrame, spot: float, buffer_pts: float) -> dict
             "trend": "UNKNOWN",
             "bias": "WAIT",
             "pattern": "no_bars",
-            "reason": "No index bars yet — wait for open structure",
+            "reason": "No index bars yet - wait for open structure",
             "or_high": None,
             "or_low": None,
             "or_mid": None,
@@ -214,7 +214,7 @@ def identify_day_trend(df: pd.DataFrame, spot: float, buffer_pts: float) -> dict
     pattern = "range"
     trend = "SIDEWAYS"
     bias = "WAIT"
-    reason = "Inside range — no clean pattern yet"
+    reason = "Inside range - no clean pattern yet"
 
     if or_high is not None and spot >= or_high + buffer_pts and hh and hl:
         pattern = "ORB_BREAKOUT_UP"
@@ -240,7 +240,7 @@ def identify_day_trend(df: pd.DataFrame, spot: float, buffer_pts: float) -> dict
         pattern = "INSIDE_OPENING_RANGE"
         trend = "SIDEWAYS"
         bias = "WAIT"
-        reason = f"Still inside OR ({or_low:.0f}–{or_high:.0f}) — no signal"
+        reason = f"Still inside OR ({or_low:.0f}–{or_high:.0f}) - no signal"
 
     return {
         "trend": trend,
@@ -258,7 +258,7 @@ def identify_day_trend(df: pd.DataFrame, spot: float, buffer_pts: float) -> dict
 
 
 def fetch_global_context() -> dict[str, Any]:
-    """Parallel global tape — overnight risk-on/off."""
+    """Parallel global tape - overnight risk-on/off."""
     import yfinance as yf
 
     rows = []
@@ -349,12 +349,12 @@ def news_bias(headlines: list[dict[str, str]]) -> dict[str, str]:
     if bear >= 2 and bear > bull:
         return {
             "bias": "CAUTION_BEARISH",
-            "note": "Macro headlines lean risk-off — prefer PE or wait; tighten SL",
+            "note": "Macro headlines lean risk-off - prefer PE or wait; tighten SL",
         }
     if bull >= 2 and bull > bear:
         return {
             "bias": "CAUTION_BULLISH",
-            "note": "Macro headlines lean risk-on — CE ok only if day trend agrees",
+            "note": "Macro headlines lean risk-on - CE ok only if day trend agrees",
         }
     return {"bias": "NEUTRAL", "note": "No extreme macro spike in recent headlines"}
 
@@ -382,7 +382,7 @@ def size_lots(
 ) -> tuple[int, float | None, str]:
     """Optional capital → lots. Default 1 lot if capital not set."""
     if not capital or capital <= 0 or premium <= 0:
-        return 1, None, "Capital off — default 1 lot (enable capital for auto size)"
+        return 1, None, "Capital off - default 1 lot (enable capital for auto size)"
     risk_budget = capital * (risk_pct / 100.0)
     risk_per_lot = max(0.5, premium - premium_stop) * lot_size
     by_risk = int(risk_budget // risk_per_lot) if risk_per_lot > 0 else 0
@@ -392,9 +392,9 @@ def size_lots(
     if lots < 1 and by_cash >= 1:
         # Still show a tradeable 1-lot idea; risk % is just too tight
         lots = 1
-        note_extra = f" · risk {risk_pct}% too tight vs SL (needs ~₹{risk_per_lot:,.0f}/lot) — using 1 cash-fit lot"
+        note_extra = f" · risk {risk_pct}% too tight vs SL (needs ~₹{risk_per_lot:,.0f}/lot) - using 1 cash-fit lot"
     if lots < 1:
-        return 0, 0.0, "Capital too small for 1 lot premium — add capital"
+        return 0, 0.0, "Capital too small for 1 lot premium - add capital"
     used = lots * premium * lot_size
     return lots, used, f"Sized by ₹{capital:,.0f} · risk {risk_pct}% · {lots} lot(s){note_extra}"
 
@@ -466,7 +466,7 @@ def build_primary_signal(
             "status": "WAIT",
             "trend": trend_info["trend"],
             "pattern": trend_info["pattern"],
-            "reason": "Bullish PA blocked by global/news risk-off — no CE yet",
+            "reason": "Bullish PA blocked by global/news risk-off - no CE yet",
             "news_note": nb["note"],
             "global_note": gctx.get("tone"),
             "expiry": expiry.isoformat(),
@@ -481,7 +481,7 @@ def build_primary_signal(
             "status": "WAIT",
             "trend": trend_info["trend"],
             "pattern": trend_info["pattern"],
-            "reason": "Bearish PA blocked by global risk-on — no PE until tape cools or PA reconfirms",
+            "reason": "Bearish PA blocked by global risk-on - no PE until tape cools or PA reconfirms",
             "news_note": nb["note"],
             "global_note": gctx.get("tone"),
             "expiry": expiry.isoformat(),
@@ -508,7 +508,7 @@ def build_primary_signal(
         prefer = "atm"  # expiry day: stick to ATM
     strike = round_strike(spot, int(meta["strike_step"]), side, prefer=prefer)
 
-    # Index levels — always ≥ 1:3 R:R (desk rule)
+    # Index levels - always ≥ 1:3 R:R (desk rule)
     min_rr = 3.0
     buf = float(meta["orb_buffer_pts"])
     risk = max(buf * 3.0, day_range * 0.15, 1.0)
@@ -545,7 +545,7 @@ def build_primary_signal(
         f"SL {stop_index:.0f} / TGT {target_index:.0f} · R:R 1:{int(min_rr)} · prem SL~{prem_stop} TGT~{prem_tgt}",
     ]
     if lots == 0:
-        notify.append("Size blocked — raise capital or risk %")
+        notify.append("Size blocked - raise capital or risk %")
 
     status = "SIGNAL" if lots >= 1 else "SIZE_BLOCKED"
     return OptionSignal(
@@ -611,7 +611,7 @@ def evaluate_fallback(
     if not adverse and not event:
         return None
 
-    # Premium SL not hit — we only have estimate; if user marked sl_hit, skip
+    # Premium SL not hit - we only have estimate; if user marked sl_hit, skip
     if active.get("premium_sl_hit"):
         return None
 
@@ -628,7 +628,7 @@ def evaluate_fallback(
         "news_note": nb["note"],
         "primary": f"{side} {active.get('strike')}",
         "notify": [
-            f"FALLBACK: BUY {underlying} {opp} {strike} — hedge primary {side} {active.get('strike')}"
+            f"FALLBACK: BUY {underlying} {opp} {strike} - hedge primary {side} {active.get('strike')}"
         ],
     }
 
@@ -724,7 +724,7 @@ def scan_all_options(
         "new_alerts": new_alerts,
         "active": state.get("active") or {},
         "disclaimer": (
-            "Rule-based options tooling only — not advice. "
+            "Rule-based options tooling only - not advice. "
             "Premiums are estimates unless refreshed from Kite option chain. "
             "Confirm lot size, expiry & liquidity on your broker."
         ),

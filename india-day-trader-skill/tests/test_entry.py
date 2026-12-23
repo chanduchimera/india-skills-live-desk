@@ -398,7 +398,12 @@ class Network(unittest.TestCase):
 
     def test_still_busy_is_one_plain_error(self):
         self.answers(429, 429, 429, 429)
-        code, out, err = run(["check", "RELIANCE", "--now", "2026-10-19 09:50"])
+        real_now = entry.utc_now
+        entry.utc_now = lambda: DT(2026, 10, 19, 4, 20)
+        try:
+            code, out, err = run(["check", "RELIANCE", "--now", "2026-10-19 09:50"])
+        finally:
+            entry.utc_now = real_now
         self.assertEqual(code, 1)
         self.assertIn("HTTP 429", err)
         self.assertNotIn("Traceback", err)

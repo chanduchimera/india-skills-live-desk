@@ -240,7 +240,7 @@ def plotly_candles(df: pd.DataFrame, title: str) -> Any:
     if df is None or df.empty:
         fig = go.Figure()
         fig.update_layout(
-            title=f"{title} — no data",
+            title=f"{title} - no data",
             template="plotly_white",
             height=380,
             paper_bgcolor="#ffffff",

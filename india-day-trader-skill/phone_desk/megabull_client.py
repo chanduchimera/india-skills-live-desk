@@ -1,9 +1,9 @@
-"""MegaBull paper trading API client — https://trade.megabull.in
+"""MegaBull paper trading API client - https://trade.megabull.in
 
 Docs: https://megabull.in/paper-trading-api-india.html
 Base: https://api.megabull.in  · Auth header: api-key
 
-This is virtual/paper capital with live LTP — not real-money brokerage.
+This is virtual/paper capital with live LTP - not real-money brokerage.
 """
 
 from __future__ import annotations
@@ -120,7 +120,7 @@ def place_order(
     trigger_price: float | None = None,
     base_url: str = DEFAULT_BASE,
 ) -> dict[str, Any]:
-    """POST /api/order/buysell — type BUY/SELL, orderType LIMIT|MKT|SL."""
+    """POST /api/order/buysell - type BUY/SELL, orderType LIMIT|MKT|SL."""
     payload: dict[str, Any] = {
         "instrumentToken": str(instrument_token),
         "qty": int(qty),
@@ -349,7 +349,7 @@ def find_option_instrument(
             sc += 40
         if weekly_code and weekly_code in ts:
             sc += 40
-        # Month-only soft match (weaker — avoids picking wrong weekly)
+        # Month-only soft match (weaker - avoids picking wrong weekly)
         elif want and want.strftime("%b").upper() in name:
             sc += 5
         exp_dt = _parse_name_expiry(name)
@@ -396,7 +396,7 @@ def find_equity_instrument(
     if not sym:
         return None
     def _looks_like_option(ts: str) -> bool:
-        # RELIANCE ends with "CE" as letters — require digit before CE/PE
+        # RELIANCE ends with "CE" as letters - require digit before CE/PE
         return bool(re.search(r"\d(CE|PE)$", ts)) or bool(re.search(r"\d{2}([A-Z]|O|N|D)\d{2}\d+(CE|PE)$", ts))
 
     # Exact tradingSymbol first
@@ -464,7 +464,7 @@ def premium_levels_from_ltp(
             return entry, stop, tgt
         except Exception:
             pass
-    # Fallback only if structure missing — still not a huge flat cut
+    # Fallback only if structure missing - still not a huge flat cut
     stop = round(entry * 0.88, 2)
     risk = max(0.05, entry - stop)
     tgt = round(entry + min_rr * risk, 2)
@@ -566,7 +566,7 @@ def test_auth(api_key: str, base_url: str = DEFAULT_BASE) -> dict[str, Any]:
     if not user.get("ok"):
         return {
             "ok": False,
-            "message": user.get("error") or "Auth failed — key invalid/expired (keys last ~1 month).",
+            "message": user.get("error") or "Auth failed - key invalid/expired (keys last ~1 month).",
             "raw": user.get("data"),
         }
     data = user.get("data") or {}
@@ -596,7 +596,7 @@ def test_auth(api_key: str, base_url: str = DEFAULT_BASE) -> dict[str, Any]:
         "ok": True,
         "message": (
             f"Connected to MegaBull · virtual bal≈{bal} · {inst_msg}. "
-            "Paper only (live LTP, virtual money) — https://trade.megabull.in"
+            "Paper only (live LTP, virtual money) - https://trade.megabull.in"
         ),
         "user": data,
         "instruments_ok": inst_ok,

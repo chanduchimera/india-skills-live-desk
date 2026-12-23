@@ -1,4 +1,4 @@
-"""Postmortem for logged index-option calls — why HIT_SL / HIT_TGT / still open.
+"""Postmortem for logged index-option calls - why HIT_SL / HIT_TGT / still open.
 
 Uses 5m bar path after signal time (first touch of stop vs target) and builds
 actionable lessons so you can tighten the scanner rules.
@@ -254,7 +254,7 @@ def explain_call(sig: dict[str, Any]) -> dict[str, Any]:
     u = sig.get("underlying") or "?"
     side = sig.get("side") or "?"
     action = sig.get("action") or "BUY"
-    pattern = sig.get("pattern") or "—"
+    pattern = sig.get("pattern") or "-"
     outcome = sig.get("outcome") or "OPEN"
     entry = float(sig.get("entry_index") if sig.get("entry_index") is not None else sig.get("spot") or 0)
     stop = float(sig["stop_index"]) if sig.get("stop_index") is not None else None
@@ -285,7 +285,7 @@ def explain_call(sig: dict[str, Any]) -> dict[str, Any]:
             )
             if outcome == "HIT_SL":
                 fail_reasons.append(
-                    f"Stop only {sl_w:.0f} pts from entry — price tagged SL before thesis played out."
+                    f"Stop only {sl_w:.0f} pts from entry - price tagged SL before thesis played out."
                 )
                 lessons.append(
                     f"Widen {u} index SL to ≥ {buf * 4:.0f} pts (or use OR mid reclaim), "
@@ -294,7 +294,7 @@ def explain_call(sig: dict[str, Any]) -> dict[str, Any]:
 
     # Time of day
     if hour is not None and NOISE_HOURS[0] <= hour < NOISE_HOURS[1]:
-        risk_flags.append(f"Signal at {hour:02d}h IST — mid-session chop / late ORB noise window.")
+        risk_flags.append(f"Signal at {hour:02d}h IST - mid-session chop / late ORB noise window.")
         if outcome == "HIT_SL" and "ORB" in str(pattern).upper():
             fail_reasons.append(
                 "ORB-style entry after 11:00 often is a false break / mean-reversion, not a fresh opening drive."
@@ -303,14 +303,14 @@ def explain_call(sig: dict[str, Any]) -> dict[str, Any]:
 
     # RSI extremes
     if action == "BUY" and side == "PE" and rsi_f is not None and rsi_f <= 35:
-        risk_flags.append(f"RSI {rsi_f:.1f} oversold on PE buy — bounce / short-cover risk.")
+        risk_flags.append(f"RSI {rsi_f:.1f} oversold on PE buy - bounce / short-cover risk.")
         if outcome == "HIT_SL":
             fail_reasons.append(
                 f"Bought PE into oversold RSI {rsi_f:.1f}; index bounced and hit SL above entry."
             )
             lessons.append("For PE buys require RSI 35–48 (momentum down, not washed-out). Skip PE if RSI < 32.")
     if action == "BUY" and side == "CE" and rsi_f is not None and rsi_f >= 70:
-        risk_flags.append(f"RSI {rsi_f:.1f} overbought on CE buy — pullback risk.")
+        risk_flags.append(f"RSI {rsi_f:.1f} overbought on CE buy - pullback risk.")
         if outcome == "HIT_SL":
             fail_reasons.append(f"Bought CE into overbought RSI {rsi_f:.1f}; pullback tagged SL.")
             lessons.append("For CE buys prefer RSI 52–68. Skip fresh CE if RSI > 72 without pause.")
@@ -320,20 +320,20 @@ def explain_call(sig: dict[str, Any]) -> dict[str, Any]:
     if action == "BUY" and side == "PE" and "RISK-ON" in gt:
         risk_flags.append("Global RISK-ON while buying PE.")
         if outcome == "HIT_SL":
-            fail_reasons.append("Global tape was RISK-ON — PE was fighting the broad bias.")
-            lessons.append("Block PE when global tone is RISK-ON (already partly coded at ±3 votes — tighten).")
+            fail_reasons.append("Global tape was RISK-ON - PE was fighting the broad bias.")
+            lessons.append("Block PE when global tone is RISK-ON (already partly coded at ±3 votes - tighten).")
     if action == "BUY" and side == "CE" and "RISK-OFF" in gt:
         risk_flags.append("Global RISK-OFF while buying CE.")
         if outcome == "HIT_SL":
             fail_reasons.append("Global RISK-OFF fought the CE long.")
             lessons.append("Block CE on GLOBAL RISK-OFF.")
     if "MIXED" in gt and outcome == "HIT_SL":
-        fail_reasons.append("Global MIXED — no external confirmation; pure local PA was enough to stop out.")
+        fail_reasons.append("Global MIXED - no external confirmation; pure local PA was enough to stop out.")
         lessons.append("When global is MIXED, demand both ORB + ChartInk agreement (combined mode only).")
 
     # VIX
     if vix_regime == "LOW_VOL" and action == "BUY" and outcome == "HIT_SL":
-        fail_reasons.append("LOW_VOL regime — premium decay + small moves; long options struggle.")
+        fail_reasons.append("LOW_VOL regime - premium decay + small moves; long options struggle.")
         lessons.append("In LOW_VOL prefer premium-sell defined-risk or skip BUY unless strong ORB + BB.")
     if vix_regime in ("MID_VOL", "HIGH_VOL") and outcome == "HIT_TGT":
         win_reasons.append(f"VIX {vix_regime} supported option premium expansion / follow-through.")
@@ -371,11 +371,11 @@ def explain_call(sig: dict[str, Any]) -> dict[str, Any]:
 
     summary = ""
     if outcome == "HIT_SL":
-        summary = "FAILED — " + (fail_reasons[0] if fail_reasons else "stop hit.")
+        summary = "FAILED - " + (fail_reasons[0] if fail_reasons else "stop hit.")
     elif outcome == "HIT_TGT":
-        summary = "SUCCEEDED — " + (win_reasons[0] if win_reasons else "target hit.")
+        summary = "SUCCEEDED - " + (win_reasons[0] if win_reasons else "target hit.")
     else:
-        summary = "OPEN — waiting for stop or target on path."
+        summary = "OPEN - waiting for stop or target on path."
 
     return {
         "summary": summary,
@@ -413,9 +413,9 @@ def strategy_tips(analyses: list[dict[str, Any]]) -> list[str]:
     # Always add baseline desk rules if empty
     if not tips:
         tips = [
-            "Log more CE/PE signals — tips appear after HIT_SL / HIT_TGT outcomes.",
+            "Log more CE/PE signals - tips appear after HIT_SL / HIT_TGT outcomes.",
             "Prefer combined mode (ORB + ChartInk) over ORB-only after 11:00.",
-            "Nifty index SL of ~30 pts (buf*2) is tight — consider buf*4 or OR-mid reclaim.",
+            "Nifty index SL of ~30 pts (buf*2) is tight - consider buf*4 or OR-mid reclaim.",
         ]
     return tips[:12]
 

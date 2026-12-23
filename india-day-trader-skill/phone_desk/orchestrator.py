@@ -12,7 +12,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 TRADER = ROOT / "trader-in"
-SKILLS = Path(r"c:\Users\KambalaChandrasekhar\.cursor\skills")
+SKILLS = ROOT
 SCAN_PY = SKILLS / "india-scanner" / "scan.py"
 ENTRY_PY = SKILLS / "india-entry" / "entry.py"
 EXIT_PY = SKILLS / "india-exit" / "exit.py"
@@ -240,7 +240,7 @@ def action_strategy(logs: list[str]) -> str:
 
 
 def cards_to_share_text(cards: list[dict[str, Any]], summary: str) -> str:
-    lines = [summary, "", "Setups matched a rule — not buy calls.", ""]
+    lines = [summary, "", "Setups matched a rule - not buy calls.", ""]
     for c in cards:
         lines += [
             f"*{c['symbol']}*",
@@ -265,8 +265,8 @@ def run_prompt(prompt: str) -> OrchestratorResult:
 
     if intent == "share":
         summary = (
-            "Share modes: (1) Phone Desk LAN link while PC runs — anyone on same Wi‑Fi. "
-            "(2) Copy WhatsApp text from Full brief. (3) Cursor chat — others chat their own agent. "
+            "Share modes: (1) Phone Desk LAN link while PC runs - anyone on same Wi‑Fi. "
+            "(2) Copy WhatsApp text from Full brief. (3) Cursor chat - others chat their own agent. "
             "All India skills stay available by default from one prompt."
         )
         return OrchestratorResult(intent, summary, logs=logs)

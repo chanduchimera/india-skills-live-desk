@@ -1,4 +1,4 @@
-"""Index options strategy engine — Regime + CPR + VWAP + OR + OI workflow.
+"""Index options strategy engine - Regime + CPR + VWAP + OR + OI workflow.
 
 Research-first stack (not every indicator at once):
   1) Pre-market intelligence
@@ -128,7 +128,7 @@ def pick_structure_stop(
     notes: list[str] = []
 
     if side == "CE":
-        # Prefer demand under entry — pattern bias
+        # Prefer demand under entry - pattern bias
         preferred = []
         if "BREAKOUT" in play or "RETEST" in play:
             preferred = ["OR_MID", "OR_LOW", "CPR_PIVOT", "CPR_BC", "VWAP"]
@@ -151,7 +151,7 @@ def pick_structure_stop(
             notes.append(f"CE SL beyond demand {name}={lvl:.0f} (−{pad:.0f} pad)")
         else:
             stop = entry - max(buf * 1.5, pad * 3)
-            notes.append("CE SL fallback — no clear demand below; used OR buffer")
+            notes.append("CE SL fallback - no clear demand below; used OR buffer")
         # Cap / floor width
         if entry - stop < buf:
             stop = entry - buf
@@ -164,7 +164,7 @@ def pick_structure_stop(
             label = f"{notes[0]} · {notes[-1]}"
         return stop, label, notes
 
-    # PE — stop above nearest supply
+    # PE - stop above nearest supply
     preferred = []
     if "BREAKOUT" in play or "RETEST" in play:
         preferred = ["OR_MID", "OR_HIGH", "CPR_PIVOT", "CPR_TC", "VWAP"]
@@ -187,7 +187,7 @@ def pick_structure_stop(
         notes.append(f"PE SL beyond supply {name}={lvl:.0f} (+{pad:.0f} pad)")
     else:
         stop = entry + max(buf * 1.5, pad * 3)
-        notes.append("PE SL fallback — no clear supply above; used OR buffer")
+        notes.append("PE SL fallback - no clear supply above; used OR buffer")
     if stop - entry < buf:
         stop = entry + buf
         notes.append(f"widened to min {buf:.0f} pts")
@@ -304,7 +304,7 @@ def _prev_day_ohlc(df: pd.DataFrame) -> dict[str, float] | None:
     work["day"] = work["Date"].dt.date
     days = sorted(work["day"].unique())
     if len(days) < 2:
-        # only one session in frame — use that as "prev" proxy carefully
+        # only one session in frame - use that as "prev" proxy carefully
         d0 = days[-1]
         g = work[work["day"] == d0]
         return {
@@ -385,7 +385,7 @@ def calc_opening_range(session: pd.DataFrame, minutes: int = 15) -> dict[str, An
 
 
 def calc_vwap(session: pd.DataFrame) -> dict[str, Any]:
-    """Intraday VWAP. Index volume often 0 on Kite — use equal-weight typical price cummean."""
+    """Intraday VWAP. Index volume often 0 on Kite - use equal-weight typical price cummean."""
     if session is None or session.empty:
         return {"vwap": None, "method": None}
     tp = (session["High"] + session["Low"] + session["Close"]) / 3.0
@@ -421,7 +421,7 @@ def _india_vix() -> dict[str, Any]:
 
 
 def _gift_nifty() -> dict[str, Any]:
-    """Best-effort overnight Nifty proxy (GIFT/Yahoo). Soft-fail — never block strategy."""
+    """Best-effort overnight Nifty proxy (GIFT/Yahoo). Soft-fail - never block strategy."""
     import logging
 
     import yfinance as yf
@@ -448,7 +448,7 @@ def _gift_nifty() -> dict[str, Any]:
 
 def load_oi_cache(underlying: str) -> dict[str, Any]:
     if not OI_CACHE.exists():
-        return {"status": "PENDING", "note": "No Kite option-chain cache — sync OI later"}
+        return {"status": "PENDING", "note": "No Kite option-chain cache - sync OI later"}
     try:
         raw = json.loads(OI_CACHE.read_text(encoding="utf-8"))
     except Exception:
@@ -541,7 +541,7 @@ def classify_regime(
         evidence.append("Global RISK-OFF")
 
     if vix.get("regime") == "HIGH_VOL":
-        evidence.append(f"India VIX {vix.get('last')} HIGH_VOL — size down / wider levels")
+        evidence.append(f"India VIX {vix.get('last')} HIGH_VOL - size down / wider levels")
 
     if votes >= 2:
         regime = "BULLISH"
@@ -588,7 +588,7 @@ def select_day_strategy(regime_info: dict[str, Any], cpr: dict[str, Any], orb: d
     if pb == "NO_TRADE":
         return {
             "name": "NO TRADE",
-            "why": "Unclear regime / mixed votes — protect capital; wait for clean OR break + CPR side.",
+            "why": "Unclear regime / mixed votes - protect capital; wait for clean OR break + CPR side.",
             "rules": [
                 "Do not force CE/PE",
                 "Reassess after OR completes and price accepts above TC or below BC",
@@ -596,7 +596,7 @@ def select_day_strategy(regime_info: dict[str, Any], cpr: dict[str, Any], orb: d
         }
     if pb.endswith("CE"):
         return {
-            "name": "Trend day — CE breakout & retest",
+            "name": "Trend day - CE breakout & retest",
             "why": "Bullish regime + structure supports upside follow-through.",
             "rules": [
                 f"Prefer break & hold above OR high {orb.get('high')} / CPR TC {cpr.get('tc')}",
@@ -607,7 +607,7 @@ def select_day_strategy(regime_info: dict[str, Any], cpr: dict[str, Any], orb: d
         }
     if pb.endswith("PE"):
         return {
-            "name": "Trend day — PE breakout & retest",
+            "name": "Trend day - PE breakout & retest",
             "why": "Bearish regime + structure supports downside follow-through.",
             "rules": [
                 f"Prefer break & hold below OR low {orb.get('low')} / CPR BC {cpr.get('bc')}",
@@ -617,8 +617,8 @@ def select_day_strategy(regime_info: dict[str, Any], cpr: dict[str, Any], orb: d
             ],
         }
     return {
-        "name": "Sideways — rejection / reversal at confirmed levels",
-        "why": "Range regime — fade extremes only at CPR / OR / PDH-PDL with confirmation.",
+        "name": "Sideways - rejection / reversal at confirmed levels",
+        "why": "Range regime - fade extremes only at CPR / OR / PDH-PDL with confirmation.",
         "rules": [
             f"Sell CE strength into CPR TC/R1 only with rejection wick (or buy PE)",
             f"Sell PE weakness into CPR BC/S1 only with rejection (or buy CE)",
@@ -649,9 +649,9 @@ def confirm_strike(
     # Soft liquidity score from cache if strikes present
     evidence = [f"ATM {atm}{side} · expiry {expiry}", f"Nearby strikes {nearby}"]
     if liq_ok:
-        evidence.append("OI cache present — prefer strike with rising OI + tight spread")
+        evidence.append("OI cache present - prefer strike with rising OI + tight spread")
     else:
-        evidence.append(f"OI {oi_note} — confirm on Kite/Sensibull before size-up")
+        evidence.append(f"OI {oi_note} - confirm on Kite/Sensibull before size-up")
 
     return {
         "status": "CANDIDATE" if bias in ("CE", "PE") else "WAIT",

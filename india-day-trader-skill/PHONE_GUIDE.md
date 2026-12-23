@@ -1,12 +1,12 @@
-# India Trade Desk — phone, voice, share
+# India Trade Desk - phone, voice, share
 
 ## New dashboard (default home)
 
 Opens with:
-- **Live TradingView charts** — Nifty, Bank Nifty, Sensex + sector tabs
-- **BUY board** — reason, trend, entry, stop, target, live exit, news
-- **SELL / EXIT board** — separate list (target/stop hit, RSI trim, manual)
-- **Entry notifications** — Windows toast + browser alert when LTP reaches entry
+- **Live TradingView charts** - Nifty, Bank Nifty, Sensex + sector tabs
+- **BUY board** - reason, trend, entry, stop, target, live exit, news
+- **SELL / EXIT board** - separate list (target/stop hit, RSI trim, manual)
+- **Entry notifications** - Windows toast + browser alert when LTP reaches entry
 - Prompt / voice + Full brief / Scan / ORB (existing)
 
 Refresh stock LTP: button **Refresh quotes** (Yahoo fallback) or ask Cursor **“refresh kite quotes”** for live Kite prices in market hours.
@@ -55,7 +55,7 @@ One prompt runs the flow:
 Notes for the Cloudflare link:
 - Works on mobile data / other Wi‑Fi.
 - Link is **temporary** and changes each restart.
-- Anyone with the live link can open the desk — stop the bat when done.
+- Anyone with the live link can open the desk - stop the bat when done.
 - No Windows admin / MSI install required.
 
 ## Live exit (when it’s going wrong)

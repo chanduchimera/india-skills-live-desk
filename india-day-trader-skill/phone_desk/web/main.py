@@ -1,4 +1,4 @@
-"""India Trade Desk — fresh FastAPI website (Equity / Index Options / Scanner)."""
+"""India Trade Desk - fresh FastAPI website (Equity / Index Options / Scanner)."""
 
 from __future__ import annotations
 
