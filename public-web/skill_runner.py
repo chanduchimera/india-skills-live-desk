@@ -46,6 +46,8 @@ def run_skill(script: Path, args: list[str], timeout: int = 180) -> dict[str, An
             cwd=str(WORKSPACE),
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             env={**os.environ, "PYTHONUTF8": "1"},
         )
