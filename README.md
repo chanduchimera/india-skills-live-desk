@@ -1,1 +1,1 @@
-Research outputs for the equity intraday tab (data only): `profiles/` from `py -m intraday.profile`, `strategies/` (walk-forward validation) from `py -m intraday.discovery`. Not investment advice.
+Research outputs for the equity intraday tab (data only): `profiles/` from `py -m intraday.profile`, `strategies/` (walk-forward validation) from `py -m intraday.discovery`, `learning/` (strategy versions) from `py -m intraday.learning sync`. Not investment advice.
