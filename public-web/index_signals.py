@@ -372,7 +372,7 @@ def _build_call(name: str, cfg: dict[str, Any], direction: str, pat: dict[str, A
     }
 
 
-FLUSH = True  # flush-reversal setup: sharp drop/rally holds a level, then a strong candle breaks the base
+FLUSH = False  # flush-reversal setup (-0.04R avg over the last 55 sessions): sharp drop/rally holds a level, then a strong candle breaks the base
 FLUSH_ATR = 2.5  # the move into the base must be at least this many ATR
 FLUSH_BASE = 3  # bars that form the base before the trigger candle
 FLUSH_BASE_MAX_ATR = 1.6  # base range no wider than this
@@ -421,6 +421,127 @@ def _flush_reversal(today: list[Bar], prev: list[Bar], levels: list[dict[str, An
             return {"direction": direction, "origin": origin, "move": move, "base_lo": b_lo, "base_hi": b_hi,
                     "base": base, "trigger": x, "level": level, "touches": touches}
     return None
+
+
+STRUCT = True  # higher-low breakout / lower-high breakdown after the day's extreme holds
+STRUCT_MIN_BARS = 6  # the day's low/high must be at least this many bars old
+STRUCT_BOUNCE_ATR = 1.0  # first bounce off the day's low before a higher low can form
+STRUCT_HL_ATR = 1.0  # the higher low must sit this many ATR above the day's low
+STRUCT_BODY_ATR = 1.0
+STRUCT_CLOSE_POS = 0.7  # trigger closes in the top (bottom) 30% of its range
+STRUCT_ROOM_R = 0.0  # next level this many R away (0 = levels are not checked: the breakout clears them)
+STRUCT_LUNCH = True  # allow the breakout during 12:00-13:00 (still positive there in the backtest)
+STRUCT_SL = "trigger"  # "trigger" = below the trigger candle, "hl" = below the higher low
+
+
+def _structure_break(today: list[Bar], a: float) -> dict[str, Any] | None:
+    """Day's low holds, a higher low forms, then a strong candle closes above everything since the low."""
+    if len(today) < STRUCT_MIN_BARS + 2:
+        return None
+    x, done = today[-1], today[:-1]
+    rp = (x.c - x.l) / x.rng if x.rng > 0 else 0.5
+    for direction in ("long", "short"):
+        long = direction == "long"
+        k = min(range(len(done)), key=lambda i: done[i].l) if long else max(range(len(done)), key=lambda i: done[i].h)
+        after = done[k + 1:]
+        if len(after) < STRUCT_MIN_BARS:
+            continue
+        ext = done[k].l if long else done[k].h
+        # the higher low is the pullback after the first bounce away from the extreme, not the bottoming bars
+        j = next((i for i, b in enumerate(after)
+                  if (b.h >= ext + STRUCT_BOUNCE_ATR * a if long else b.l <= ext - STRUCT_BOUNCE_ATR * a)), None)
+        if j is None or j + 1 >= len(after):
+            continue
+        pull = after[j + 1:]
+        if long:
+            hl = min(b.l for b in pull)
+            box = max(b.h for b in done[k:])
+            ok = (hl >= ext + STRUCT_HL_ATR * a and x.green and x.c > box and x.body >= STRUCT_BODY_ATR * a
+                  and rp >= STRUCT_CLOSE_POS and x.l >= hl)
+        else:
+            hl = max(b.h for b in pull)
+            box = min(b.l for b in done[k:])
+            ok = (hl <= ext - STRUCT_HL_ATR * a and x.red and x.c < box and x.body >= STRUCT_BODY_ATR * a
+                  and rp <= 1 - STRUCT_CLOSE_POS and x.h <= hl)
+        if ok:
+            return {"direction": direction, "extreme": ext, "extreme_t": done[k].t, "hl": hl, "box": box,
+                    "trigger": x, "bars_since": len(after)}
+    return None
+
+
+def _try_struct(out: dict[str, Any], name: str, cfg: dict[str, Any], today: list[Bar],
+                levels: list[dict[str, Any]], a: float, buf: float, now: datetime, day: date,
+                tr: dict[str, Any]) -> None:
+    sb = _structure_break(today, a)
+    if not sb:
+        out["structure"] = None
+        return
+    long = sb["direction"] == "long"
+    x = sb["trigger"]
+    if STRUCT_SL == "hl":
+        anchor = {"name": "Higher low" if long else "Lower high", "price": sb["hl"]}
+    else:
+        anchor = {"name": "Trigger candle " + ("low" if long else "high"), "price": x.l if long else x.h}
+    pat = {"low": anchor["price"], "high": anchor["price"], "bars": [x]}
+    opposite = (min((l for l in levels if l["price"] > x.c + 0.1 * a), key=lambda l: l["price"], default=None) if long
+                else max((l for l in levels if l["price"] < x.c - 0.1 * a), key=lambda l: l["price"], default=None))
+    call = _build_call(name, cfg, sb["direction"], pat, anchor, opposite, x.c, a, buf, day)
+    checks: list[dict[str, Any]] = []
+
+    def check(n: str, ok: bool, d: str) -> None:
+        checks.append({"check": n, "ok": bool(ok), "detail": d})
+
+    check("Day's " + ("low" if long else "high") + " held", True,
+          f"{sb['extreme']:.2f} at {sb['extreme_t']:%H:%M}, not broken for {sb['bars_since']} candles")
+    check("Higher low" if long else "Lower high", True,
+          f"{sb['hl']:.2f}, {abs(sb['hl'] - sb['extreme']) / a:.1f} ATR {'above' if long else 'below'} the day's "
+          f"{'low' if long else 'high'} (need {STRUCT_HL_ATR:g}+)")
+    check("Breakout candle", True,
+          f"{x.t:%H:%M} closed {x.c:.2f} {'above' if long else 'below'} the range since the "
+          f"{'low' if long else 'high'} ({sb['box']:.2f}), body {x.body / a:.1f} ATR")
+    check("Stop loss width OK", call["risk_points"] <= MAX_RISK_ATR * a,
+          f"SL {call['sl_points']:.2f} pts = {call['risk_atr']} ATR (max {MAX_RISK_ATR:g})")
+    if STRUCT_ROOM_R:
+        check("Room to the next opposite level", (call["room_r"] or 99) >= STRUCT_ROOM_R,
+              f"{opposite['name'] if opposite else 'none'} is {call['room_r']}R away (need {STRUCT_ROOM_R:g}R+)")
+    t = now.time()
+    check("Inside trading window", out["live_session"] and FIRST_ENTRY <= t <= LAST_ENTRY,
+          f"New calls only {FIRST_ENTRY:%H:%M} to {LAST_ENTRY:%H:%M} IST on a live session (now {now:%H:%M})")
+    if SKIP_LUNCH and not STRUCT_LUNCH:
+        check("Not lunch-hour chop", not (LUNCH[0] <= t < LUNCH[1]), "No new calls 12:00-13:00")
+    out["structure"] = {"direction": sb["direction"], "passed": sum(c["ok"] for c in checks), "total": len(checks),
+                        "checks": checks}
+    if not all(c["ok"] for c in checks):
+        return
+    word = "low" if long else "high"
+    call["reasons"] = [
+        f"Trend change: the day's {word} {sb['extreme']:.2f} ({sb['extreme_t']:%H:%M}) held for {sb['bars_since']} "
+        f"candles and price made a {'higher low' if long else 'lower high'} at {sb['hl']:.2f}.",
+        f"Breakout: {x.t:%H:%M} candle closed {x.c:.2f}, {'above' if long else 'below'} everything since the "
+        f"{word} ({sb['box']:.2f}), with a {x.body:.1f}-pt body: "
+        f"{'buyers' if long else 'sellers'} took over (intraday trend read was {tr['trend']}).",
+        f"Stop loss {call['stop_loss']:.2f} = {call['sl_points']:.2f} pts "
+        f"({anchor['name'].lower()}{', widened to 1 ATR' if call['stop_widened'] else ''}).",
+        f"Target {call['target']:.2f} = {call['target_points']:.2f} pts (1:3).",
+        f"Manage: at {call['breakeven_trigger']:.2f} (+1R) move SL to entry; at {call['trail_trigger']:.2f} "
+        f"(+2R) move SL to {call['trail_stop']:.2f}.",
+    ]
+    call.update({
+        "id": f"{name}-{day.isoformat()}-{x.t:%H%M}-{sb['direction']}-struct",
+        "generated_at": f"{x.end:%H:%M}", "pattern": "Higher-low breakout" if long else "Lower-high breakdown",
+        "trend": tr["trend"],
+        "data_points": [
+            {"item": "Index LTP", "value": out["ltp"]},
+            {"item": f"Day's {word}", "value": r2(sb["extreme"])},
+            {"item": "Higher low" if long else "Lower high", "value": r2(sb["hl"])},
+            {"item": "Range since the " + word, "value": r2(sb["box"])},
+            {"item": "ATR(14, 5-min)", "value": out["atr"]},
+            {"item": "Trigger candle", "value": f"{x.t:%H:%M} O{x.o:.1f} H{x.h:.1f} L{x.l:.1f} C{x.c:.1f}"},
+        ],
+    })
+    out.update({"checks": checks, "passed": len(checks), "total": len(checks), "status": "READY", "missing": [],
+                "call": call, "setup": "Structure breakout",
+                "looking_for": "CE (higher-low breakout)" if long else "PE (lower-high breakdown)"})
 
 
 def analyse(name: str, bars: list[Bar], now: datetime,
@@ -638,6 +759,8 @@ def analyse(name: str, bars: list[Bar], now: datetime,
     out["setup"] = "Trend reversal at level"
     if FLUSH and out["status"] != "READY":
         _try_flush(out, name, cfg, today, prev, levels, a, buf, now, day, tr)
+    if STRUCT and out["status"] != "READY":
+        _try_struct(out, name, cfg, today, levels, a, buf, now, day, tr)
     return out
 
 
@@ -953,11 +1076,14 @@ def _grade_and_context(res: dict[str, Any], glob: dict[str, Any], vix: dict[str,
 
     w = sum(1 for r in rows if r["stance"] == "with")
     a = sum(1 for r in rows if r["stance"] == "against")
-    flush = call.get("pattern") == "Flush reversal"
-    grade = "B" if flush else "A"
+    pattern = call.get("pattern")
+    grade = "B" if pattern in ("Flush reversal", "Higher-low breakout", "Lower-high breakdown") else "A"
     call["grade"] = grade
-    call["grade_note"] = ("Counter-trend flush reversal: smaller edge in backtest (+0.49R avg), take half size"
-                          if flush else "Trend setup at a level: main strategy (+1.18R avg in backtest)")
+    call["grade_note"] = {
+        "Flush reversal": "Counter-trend flush reversal: no edge in the last 55 sessions, take half size",
+        "Higher-low breakout": "Trend-change breakout: smaller edge in backtest (+0.58R avg), take half size",
+        "Lower-high breakdown": "Trend-change breakdown: smaller edge in backtest (+0.30R avg), take half size",
+    }.get(pattern, "Trend setup at a level: main strategy (+1.2R avg in backtest)")
     call["context"] = rows
     call["context_score"] = {"with": w, "against": a}
     call["reasons"].append(f"Big picture: {w} factor(s) with the trade, {a} against "

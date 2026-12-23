@@ -381,7 +381,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
         <li>Stop beyond the pattern and level, at least 1 ATR; next opposite level (incl. OI call/put walls when live) at least 2R away.</li>
         <li>Target exactly 1:3 · SL to entry at +1R · lock +1R at +2R · exit by 15:15 · no calls 12:00–13:00.</li>
         <li>Option: next non-same-day expiry, delta ~0.55 (ATM to 2 strikes ITM), premium reward 1:2.5+ after decay.</li>
-        <li><b>Grade A</b> = the trend setup above. <b>Grade B</b> = flush reversal: a sharp 2.5 ATR+ drop/rally into a support/resistance, a 3-bar base that holds, then a strong candle out of the base, with 3R+ room back to where the move started (catches gap-down flushes that reverse). Weaker edge, take half size.</li>
+        <li><b>Grade A</b> = the trend setup above. <b>Grade B</b> = trend change: the day's low holds, price bounces 1 ATR, the pullback stays 1 ATR+ above the low (higher low), then a candle with a 1 ATR+ body closes above everything since the low (mirror for PE: lower high, then a breakdown). Runs whatever the trend score and through lunch; stop below the breakout candle. Weaker edge than Grade A, take half size. (The old flush-reversal setup is off: no edge in the last 55 sessions.)</li>
         <li>Daily trend, 15-min trend, gap, global markets, VIX and OI are shown on every call as <i>with / against</i>. They are information, not filters: in the backtest, blocking on them removed more winners than losers.</li>
       </ol></div>
     </details>
@@ -1021,6 +1021,7 @@ function marketRowHtml(x) {
       ${x.looking_for ? `<p class="note" style="margin-top:8px">Looking for <b style="color:var(--ink)">${esc(x.looking_for)}</b> · last bar ${esc(x.last_bar)} · ATR ${esc(x.atr)} · trend score ${esc(x.trend_score || '')}</p>` : ''}
       ${checksHtml(x.checks)}
       ${x.flush ? `<div class="group-label">Flush reversal watch (${esc(x.flush.direction === 'long' ? 'bounce from support' : 'drop from resistance')}) · ${esc(x.flush.passed)}/${esc(x.flush.total)}</div>${checksHtml(x.flush.checks)}` : ''}
+      ${x.structure ? `<div class="group-label">Trend-change watch (${esc(x.structure.direction === 'long' ? 'higher-low breakout' : 'lower-high breakdown')}) · ${esc(x.structure.passed)}/${esc(x.structure.total)}</div>${checksHtml(x.structure.checks)}` : ''}
       ${(x.reasons || []).length ? `<details class="fold" style="margin-top:8px"><summary>Trend votes</summary><p class="note" style="margin-top:2px">${(x.reasons || []).map(esc).join('<br/>')}</p></details>` : ''}
       ${levels ? `<div class="levels-line"><b>Levels:</b> ${levels}</div>` : ''}
     </div>
