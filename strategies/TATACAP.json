@@ -1,0 +1,8 @@
+{
+ "symbol": "TATACAP",
+ "verdict": "NO TRADE",
+ "failed": [
+  "history"
+ ],
+ "reason": "only 295 sessions of history"
+}

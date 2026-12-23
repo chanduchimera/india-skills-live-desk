@@ -1,0 +1,465 @@
+{
+ "symbol": "ENRIN",
+ "generated": "2026-12-23T22:28:59",
+ "code": "25e6cf8",
+ "data": {
+  "from": "2025-06-19",
+  "to": "2026-12-23",
+  "sessions": 374,
+  "holdout_from": "2026-06-22"
+ },
+ "configs_tested": 1632,
+ "verdict": "NO TRADE",
+ "checks": {
+  "wf_trades": {
+   "rule": "at least 60 out-of-sample walk-forward trades",
+   "pass": false
+  },
+  "wf_expectancy": {
+   "rule": "walk-forward expectancy > 0 with the bootstrap 90 % lower bound > 0",
+   "pass": false
+  },
+  "wf_profit_factor": {
+   "rule": "walk-forward profit factor >= 1.2",
+   "pass": false
+  },
+  "wf_folds": {
+   "rule": "positive in at least 60 % of the folds that traded",
+   "pass": false
+  },
+  "wf_regimes": {
+   "rule": "positive when NIFTY 50 is above and when it is below its 50-day average (each with >= 10 trades)",
+   "pass": false
+  },
+  "wf_drawdown": {
+   "rule": "walk-forward drawdown no worse than 95 % of random orderings of the same trades",
+   "pass": true
+  },
+  "beats_random": {
+   "rule": "walk-forward expectancy above random entries in the same engine",
+   "pass": true
+  },
+  "holdout_trades": {
+   "rule": "at least 15 hold-out trades",
+   "pass": true
+  },
+  "holdout_result": {
+   "rule": "hold-out expectancy > 0 and profit factor >= 1.1",
+   "pass": false
+  }
+ },
+ "failed": [
+  "wf_trades",
+  "wf_expectancy",
+  "wf_profit_factor",
+  "wf_folds",
+  "wf_regimes",
+  "holdout_result"
+ ],
+ "strategy": null,
+ "final_choice": {
+  "chosen": {
+   "strategy": "sr_reversal",
+   "label": "Support and resistance reversal",
+   "params": {
+    "levels": "prev_day",
+    "wick": 0.6
+   },
+   "timeframe": 5,
+   "side": "SHORT",
+   "exit": "hold_to_close"
+  },
+  "key": "sr_reversal|{\"levels\": \"prev_day\", \"wick\": 0.6}|5|SHORT|hold_to_close",
+  "train_window": [
+   "2025-06-19",
+   "2026-06-19"
+  ],
+  "train_stats": {
+   "n": 112,
+   "mean_r": 0.3657,
+   "sd": 2.1163,
+   "se": 0.2,
+   "pf": 1.6067,
+   "net": 23065.54,
+   "lb": 0.1657
+  },
+  "holdout": {
+   "from": "2026-06-22",
+   "to": "2026-12-23",
+   "sessions": 127,
+   "n": 50,
+   "mean_r": -0.4411,
+   "sd": 1.4673,
+   "se": 0.2075,
+   "pf": 0.4951,
+   "net": -12488.95
+  },
+  "holdout_trades": [
+   {
+    "date": "2026-07-01",
+    "net_r": -1.277,
+    "net": -709.54
+   },
+   {
+    "date": "2026-07-09",
+    "net_r": -1.277,
+    "net": -716.03
+   },
+   {
+    "date": "2026-07-10",
+    "net_r": -1.277,
+    "net": -727.24
+   },
+   {
+    "date": "2026-07-13",
+    "net_r": 5.277,
+    "net": 2968.52
+   },
+   {
+    "date": "2026-07-17",
+    "net_r": -1.277,
+    "net": -720.53
+   },
+   {
+    "date": "2026-07-17",
+    "net_r": 0.224,
+    "net": 126.06
+   },
+   {
+    "date": "2026-07-20",
+    "net_r": -1.277,
+    "net": -718.25
+   },
+   {
+    "date": "2026-07-20",
+    "net_r": -1.277,
+    "net": -718.46
+   },
+   {
+    "date": "2026-07-22",
+    "net_r": -1.277,
+    "net": -716.92
+   },
+   {
+    "date": "2026-07-27",
+    "net_r": -1.277,
+    "net": -713.05
+   },
+   {
+    "date": "2026-07-29",
+    "net_r": -1.277,
+    "net": -719.14
+   },
+   {
+    "date": "2026-07-29",
+    "net_r": -1.277,
+    "net": -720.28
+   },
+   {
+    "date": "2026-08-05",
+    "net_r": 2.559,
+    "net": 1429.81
+   },
+   {
+    "date": "2026-08-13",
+    "net_r": -1.277,
+    "net": -713.3
+   },
+   {
+    "date": "2026-08-18",
+    "net_r": 0.545,
+    "net": 305.6
+   },
+   {
+    "date": "2026-08-20",
+    "net_r": 1.788,
+    "net": 1000.15
+   },
+   {
+    "date": "2026-08-26",
+    "net_r": 2.686,
+    "net": 1510.13
+   },
+   {
+    "date": "2026-09-04",
+    "net_r": 1.136,
+    "net": 635.43
+   },
+   {
+    "date": "2026-09-09",
+    "net_r": 0.632,
+    "net": 357.78
+   },
+   {
+    "date": "2026-09-10",
+    "net_r": 0.096,
+    "net": 54.08
+   },
+   {
+    "date": "2026-09-11",
+    "net_r": -1.277,
+    "net": -719.3
+   },
+   {
+    "date": "2026-09-16",
+    "net_r": -1.277,
+    "net": -723.21
+   },
+   {
+    "date": "2026-09-18",
+    "net_r": -1.277,
+    "net": -726.42
+   },
+   {
+    "date": "2026-09-23",
+    "net_r": -1.277,
+    "net": -727.18
+   },
+   {
+    "date": "2026-09-23",
+    "net_r": -0.027,
+    "net": -15.29
+   },
+   {
+    "date": "2026-09-25",
+    "net_r": -1.277,
+    "net": -719.38
+   },
+   {
+    "date": "2026-09-29",
+    "net_r": -1.277,
+    "net": -723.06
+   },
+   {
+    "date": "2026-10-01",
+    "net_r": -1.277,
+    "net": -724.71
+   },
+   {
+    "date": "2026-10-06",
+    "net_r": -1.277,
+    "net": -724.71
+   },
+   {
+    "date": "2026-10-07",
+    "net_r": -1.277,
+    "net": -721.56
+   },
+   {
+    "date": "2026-10-07",
+    "net_r": -1.277,
+    "net": -712.48
+   },
+   {
+    "date": "2026-10-12",
+    "net_r": 1.446,
+    "net": 818.76
+   },
+   {
+    "date": "2026-10-14",
+    "net_r": -1.277,
+    "net": -724.61
+   },
+   {
+    "date": "2026-10-14",
+    "net_r": -1.277,
+    "net": -726.11
+   },
+   {
+    "date": "2026-10-19",
+    "net_r": 2.074,
+    "net": 1165.56
+   },
+   {
+    "date": "2026-10-21",
+    "net_r": 2.488,
+    "net": 1406.25
+   },
+   {
+    "date": "2026-10-28",
+    "net_r": -1.277,
+    "net": -724.87
+   },
+   {
+    "date": "2026-10-28",
+    "net_r": -0.825,
+    "net": -467.09
+   },
+   {
+    "date": "2026-10-29",
+    "net_r": -1.277,
+    "net": -722.08
+   },
+   {
+    "date": "2026-10-29",
+    "net_r": -1.277,
+    "net": -723.47
+   },
+   {
+    "date": "2026-11-16",
+    "net_r": 0.822,
+    "net": 466.32
+   },
+   {
+    "date": "2026-11-19",
+    "net_r": -1.277,
+    "net": -715.48
+   },
+   {
+    "date": "2026-11-23",
+    "net_r": -1.277,
+    "net": -727.34
+   },
+   {
+    "date": "2026-11-23",
+    "net_r": -0.044,
+    "net": -24.71
+   },
+   {
+    "date": "2026-11-25",
+    "net_r": -1.277,
+    "net": -717.44
+   },
+   {
+    "date": "2026-11-27",
+    "net_r": -1.277,
+    "net": -715.12
+   },
+   {
+    "date": "2026-12-02",
+    "net_r": -1.277,
+    "net": -721.21
+   },
+   {
+    "date": "2026-12-08",
+    "net_r": -1.277,
+    "net": -718.98
+   },
+   {
+    "date": "2026-12-16",
+    "net_r": -0.797,
+    "net": -452.2
+   },
+   {
+    "date": "2026-12-17",
+    "net_r": -1.277,
+    "net": -722.65
+   }
+  ]
+ },
+ "folds": [
+  {
+   "train": [
+    "2025-01-01",
+    "2026-01-01"
+   ],
+   "validate": [
+    "2026-01-01",
+    "2026-04-01"
+   ],
+   "train_sessions": 133,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "sr_reversal",
+    "label": "Support and resistance reversal",
+    "params": {
+     "levels": "pivots",
+     "wick": 0.5
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "key": "sr_reversal|{\"levels\": \"pivots\", \"wick\": 0.5}|30|SHORT|target_2R",
+   "train_stats": {
+    "n": 37,
+    "mean_r": 0.2308,
+    "sd": 1.3016,
+    "se": 0.214,
+    "pf": 1.4378,
+    "net": 4937.7,
+    "lb": 0.0168
+   },
+   "validate_stats": {
+    "n": 15,
+    "mean_r": -0.4686,
+    "sd": 1.0737,
+    "se": 0.2772,
+    "pf": 0.3925,
+    "net": -4376.37
+   }
+  },
+  {
+   "train": [
+    "2025-04-01",
+    "2026-04-01"
+   ],
+   "validate": [
+    "2026-04-01",
+    "2026-06-22"
+   ],
+   "train_sessions": 193,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "sr_reversal",
+    "label": "Support and resistance reversal",
+    "params": {
+     "levels": "prev_day",
+     "wick": 0.6
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "key": "sr_reversal|{\"levels\": \"prev_day\", \"wick\": 0.6}|5|SHORT|hold_to_close",
+   "train_stats": {
+    "n": 88,
+    "mean_r": 0.3248,
+    "sd": 2.1725,
+    "se": 0.2316,
+    "pf": 1.5363,
+    "net": 16622.21,
+    "lb": 0.0932
+   },
+   "validate_stats": {
+    "n": 24,
+    "mean_r": 0.5155,
+    "sd": 1.932,
+    "se": 0.3944,
+    "pf": 1.9173,
+    "net": 6443.33
+   }
+  }
+ ],
+ "walk_forward": {
+  "trades": 39,
+  "days": 37,
+  "expectancy_r": 0.137,
+  "ci90_r": [
+   -0.2979,
+   0.6268
+  ],
+  "profit_factor": 1.15,
+  "net_rupees": 2066.96,
+  "win_rate": 43.6,
+  "folds_traded": 2,
+  "folds_positive_pct": 50.0,
+  "regimes": {
+   "nifty_up": {
+    "n": 7,
+    "expectancy_r": -0.5311
+   },
+   "nifty_down": {
+    "n": 32,
+    "expectancy_r": 0.2832
+   }
+  },
+  "max_drawdown_r": 8.51,
+  "drawdown_95pct_random_order_r": 12.0,
+  "max_losing_streak": 7,
+  "random_entry_expectancy_r": -0.2243,
+  "families_chosen": {
+   "sr_reversal": 2
+  }
+ }
+}

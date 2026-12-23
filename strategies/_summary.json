@@ -1,0 +1,4482 @@
+{
+ "generated": "2026-12-23T22:38:58",
+ "holdout_from": "2026-06-22",
+ "checks": {
+  "wf_trades": "at least 60 out-of-sample walk-forward trades",
+  "wf_expectancy": "walk-forward expectancy > 0 with the bootstrap 90 % lower bound > 0",
+  "wf_profit_factor": "walk-forward profit factor >= 1.2",
+  "wf_folds": "positive in at least 60 % of the folds that traded",
+  "wf_regimes": "positive when NIFTY 50 is above and when it is below its 50-day average (each with >= 10 trades)",
+  "wf_drawdown": "walk-forward drawdown no worse than 95 % of random orderings of the same trades",
+  "beats_random": "walk-forward expectancy above random entries in the same engine",
+  "holdout_trades": "at least 15 hold-out trades",
+  "holdout_result": "hold-out expectancy > 0 and profit factor >= 1.1"
+ },
+ "count": 100,
+ "validated": 0,
+ "rows": [
+  {
+   "symbol": "ABB",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "day",
+     "strength": 0.6
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 193,
+   "wf_expectancy_r": -0.1539,
+   "wf_ci90_r": [
+    -0.3022,
+    -0.0109
+   ],
+   "wf_profit_factor": 0.75,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 32,
+    "mean_r": -0.1812,
+    "sd": 1.0246,
+    "se": 0.1811,
+    "pf": 0.6247,
+    "net": -4044.35
+   }
+  },
+  {
+   "symbol": "ADANIENSOL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "pdh_pdl",
+    "label": "Previous day high / low breakout",
+    "params": {
+     "buffer": 0.0,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 142,
+   "wf_expectancy_r": -0.1483,
+   "wf_ci90_r": [
+    -0.3187,
+    0.0323
+   ],
+   "wf_profit_factor": 0.86,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 9,
+    "mean_r": -0.5659,
+    "sd": 1.0857,
+    "se": 0.3619,
+    "pf": 0.3679,
+    "net": -3470.55
+   }
+  },
+  {
+   "symbol": "ADANIENT",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "ema_trend",
+    "label": "EMA 20/50 trend continuation",
+    "params": {
+     "adx": 25,
+     "n": 3
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 225,
+   "wf_expectancy_r": -0.0218,
+   "wf_ci90_r": [
+    -0.1817,
+    0.1426
+   ],
+   "wf_profit_factor": 1.13,
+   "wf_folds_positive_pct": 64.3,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 28,
+    "mean_r": 0.4047,
+    "sd": 1.9922,
+    "se": 0.3765,
+    "pf": 1.651,
+    "net": 6332.36
+   }
+  },
+  {
+   "symbol": "ADANIGREEN",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "ema_pullback",
+    "label": "EMA 9/20 pullback",
+    "params": {
+     "adx": 0,
+     "touch": 20
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 174,
+   "wf_expectancy_r": -0.0797,
+   "wf_ci90_r": [
+    -0.2601,
+    0.1024
+   ],
+   "wf_profit_factor": 0.97,
+   "wf_folds_positive_pct": 42.9,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 20,
+    "mean_r": -0.457,
+    "sd": 0.7815,
+    "se": 0.1747,
+    "pf": 0.2492,
+    "net": -6303.28
+   }
+  },
+  {
+   "symbol": "ADANIPORTS",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "pdh_pdl",
+    "label": "Previous day high / low breakout",
+    "params": {
+     "buffer": 0.1,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 154,
+   "wf_expectancy_r": -0.3101,
+   "wf_ci90_r": [
+    -0.4643,
+    -0.1419
+   ],
+   "wf_profit_factor": 0.87,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 27,
+    "mean_r": -0.1079,
+    "sd": 1.1693,
+    "se": 0.225,
+    "pf": 0.8091,
+    "net": -1637.66
+   }
+  },
+  {
+   "symbol": "ADANIPOWER",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "prev_day",
+     "strength": 0.7
+    },
+    "timeframe": 30,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 195,
+   "wf_expectancy_r": -0.0345,
+   "wf_ci90_r": [
+    -0.1877,
+    0.1194
+   ],
+   "wf_profit_factor": 1.01,
+   "wf_folds_positive_pct": 50.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 15,
+    "mean_r": 0.1157,
+    "sd": 1.0713,
+    "se": 0.2766,
+    "pf": 1.3458,
+    "net": 1088.94
+   }
+  },
+  {
+   "symbol": "AMBUJACEM",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "rsi_momentum",
+    "label": "RSI momentum continuation",
+    "params": {
+     "adx": 0,
+     "level": 60
+    },
+    "timeframe": 30,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 135,
+   "wf_expectancy_r": -0.0456,
+   "wf_ci90_r": [
+    -0.2492,
+    0.1677
+   ],
+   "wf_profit_factor": 0.82,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 11,
+    "mean_r": -0.6842,
+    "sd": 0.5392,
+    "se": 0.1626,
+    "pf": 0.0365,
+    "net": -5686.36
+   }
+  },
+  {
+   "symbol": "APOLLOHOSP",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.1,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 148,
+   "wf_expectancy_r": -0.1741,
+   "wf_ci90_r": [
+    -0.3179,
+    -0.0275
+   ],
+   "wf_profit_factor": 0.72,
+   "wf_folds_positive_pct": 15.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 18,
+    "mean_r": -0.7074,
+    "sd": 0.8003,
+    "se": 0.1886,
+    "pf": 0.1581,
+    "net": -6249.98
+   }
+  },
+  {
+   "symbol": "ASIANPAINT",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "ema_trend",
+    "label": "EMA 20/50 trend continuation",
+    "params": {
+     "adx": 25,
+     "n": 3
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 182,
+   "wf_expectancy_r": -0.3427,
+   "wf_ci90_r": [
+    -0.4671,
+    -0.2256
+   ],
+   "wf_profit_factor": 0.45,
+   "wf_folds_positive_pct": 15.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 13,
+    "mean_r": -0.8721,
+    "sd": 0.4389,
+    "se": 0.1217,
+    "pf": 0.0003,
+    "net": -7073.7
+   }
+  },
+  {
+   "symbol": "AXISBANK",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "macd_cross",
+    "label": "MACD momentum confirmation",
+    "params": {
+     "trend": true,
+     "zero": false
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 159,
+   "wf_expectancy_r": -0.2763,
+   "wf_ci90_r": [
+    -0.4208,
+    -0.129
+   ],
+   "wf_profit_factor": 0.56,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 15,
+    "mean_r": -0.3093,
+    "sd": 0.6415,
+    "se": 0.1656,
+    "pf": 0.2815,
+    "net": -2567.49
+   }
+  },
+  {
+   "symbol": "BAJAJ-AUTO",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_breakout",
+    "label": "VWAP breakout",
+    "params": {
+     "run": 3,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 170,
+   "wf_expectancy_r": -0.2286,
+   "wf_ci90_r": [
+    -0.3531,
+    -0.103
+   ],
+   "wf_profit_factor": 0.61,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 38,
+    "mean_r": -0.3307,
+    "sd": 0.9855,
+    "se": 0.1599,
+    "pf": 0.427,
+    "net": -7728.87
+   }
+  },
+  {
+   "symbol": "BAJAJFINSV",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "day",
+     "strength": 0.7
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 224,
+   "wf_expectancy_r": -0.3066,
+   "wf_ci90_r": [
+    -0.4352,
+    -0.173
+   ],
+   "wf_profit_factor": 0.54,
+   "wf_folds_positive_pct": 0.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 54,
+    "mean_r": -0.5189,
+    "sd": 1.0564,
+    "se": 0.1438,
+    "pf": 0.3503,
+    "net": -15963.09
+   }
+  },
+  {
+   "symbol": "BAJAJHLDNG",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_breakout",
+    "label": "VWAP breakout",
+    "params": {
+     "run": 6,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 115,
+   "wf_expectancy_r": 0.0123,
+   "wf_ci90_r": [
+    -0.1658,
+    0.1891
+   ],
+   "wf_profit_factor": 1.03,
+   "wf_folds_positive_pct": 50.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 30,
+    "mean_r": -0.0913,
+    "sd": 0.839,
+    "se": 0.1532,
+    "pf": 0.7726,
+    "net": -1956.06
+   }
+  },
+  {
+   "symbol": "BAJFINANCE",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "orb",
+    "label": "Opening range breakout",
+    "params": {
+     "minutes": 30,
+     "stop": "mid"
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 124,
+   "wf_expectancy_r": -0.1131,
+   "wf_ci90_r": [
+    -0.2928,
+    0.0712
+   ],
+   "wf_profit_factor": 0.82,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 34,
+    "mean_r": -0.1916,
+    "sd": 0.9489,
+    "se": 0.1627,
+    "pf": 0.6034,
+    "net": -4930.86
+   }
+  },
+  {
+   "symbol": "BANKBARODA",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_breakout",
+    "label": "VWAP breakout",
+    "params": {
+     "run": 6,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 187,
+   "wf_expectancy_r": -0.1938,
+   "wf_ci90_r": [
+    -0.3362,
+    -0.047
+   ],
+   "wf_profit_factor": 0.74,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 29,
+    "mean_r": -0.0863,
+    "sd": 1.1808,
+    "se": 0.2193,
+    "pf": 0.8086,
+    "net": -1596.11
+   }
+  },
+  {
+   "symbol": "BEL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "ema_pullback",
+    "label": "EMA 9/20 pullback",
+    "params": {
+     "adx": 0,
+     "touch": 20
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 166,
+   "wf_expectancy_r": -0.095,
+   "wf_ci90_r": [
+    -0.2554,
+    0.0605
+   ],
+   "wf_profit_factor": 0.79,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 22,
+    "mean_r": -0.1973,
+    "sd": 0.8094,
+    "se": 0.1726,
+    "pf": 0.4768,
+    "net": -2952.34
+   }
+  },
+  {
+   "symbol": "BHARTIARTL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": false,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 163,
+   "wf_expectancy_r": -0.153,
+   "wf_ci90_r": [
+    -0.3056,
+    0.011
+   ],
+   "wf_profit_factor": 0.73,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 17,
+    "mean_r": 0.1702,
+    "sd": 1.413,
+    "se": 0.3427,
+    "pf": 1.3236,
+    "net": 1584.93
+   }
+  },
+  {
+   "symbol": "BOSCHLTD",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "sr_reversal",
+    "label": "Support and resistance reversal",
+    "params": {
+     "levels": "pivots",
+     "wick": 0.5
+    },
+    "timeframe": 30,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 85,
+   "wf_expectancy_r": -0.4354,
+   "wf_ci90_r": [
+    -0.634,
+    -0.2368
+   ],
+   "wf_profit_factor": 0.44,
+   "wf_folds_positive_pct": 14.3,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 42,
+    "mean_r": -0.4627,
+    "sd": 0.9862,
+    "se": 0.1522,
+    "pf": 0.359,
+    "net": -11093.18
+   }
+  },
+  {
+   "symbol": "BPCL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "supertrend",
+    "label": "Supertrend trend following",
+    "params": {
+     "mult": 3.0,
+     "vwap": false
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 142,
+   "wf_expectancy_r": -0.1463,
+   "wf_ci90_r": [
+    -0.307,
+    0.0306
+   ],
+   "wf_profit_factor": 0.74,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 38,
+    "mean_r": -0.0687,
+    "sd": 0.7088,
+    "se": 0.115,
+    "pf": 0.7138,
+    "net": -2234.18
+   }
+  },
+  {
+   "symbol": "BRITANNIA",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "breakout_retest",
+    "label": "Breakout and retest",
+    "params": {
+     "level": "or",
+     "window": 60
+    },
+    "timeframe": 30,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 211,
+   "wf_expectancy_r": -0.0979,
+   "wf_ci90_r": [
+    -0.1976,
+    0.0018
+   ],
+   "wf_profit_factor": 0.79,
+   "wf_folds_positive_pct": 46.2,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 32,
+    "mean_r": -0.3269,
+    "sd": 1.1436,
+    "se": 0.2022,
+    "pf": 0.509,
+    "net": -5460.64
+   }
+  },
+  {
+   "symbol": "BSE",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "sr_reversal",
+    "label": "Support and resistance reversal",
+    "params": {
+     "levels": "pivots",
+     "wick": 0.6
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 162,
+   "wf_expectancy_r": 0.0467,
+   "wf_ci90_r": [
+    -0.1842,
+    0.2934
+   ],
+   "wf_profit_factor": 0.95,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 21,
+    "mean_r": -0.4505,
+    "sd": 1.2409,
+    "se": 0.2708,
+    "pf": 0.4047,
+    "net": -5816.68
+   }
+  },
+  {
+   "symbol": "CANBK",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "wf_drawdown",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "sr_reversal",
+    "label": "Support and resistance reversal",
+    "params": {
+     "levels": "pivots",
+     "wick": 0.6
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 139,
+   "wf_expectancy_r": -0.1301,
+   "wf_ci90_r": [
+    -0.2924,
+    0.0327
+   ],
+   "wf_profit_factor": 0.74,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 24,
+    "mean_r": -0.2226,
+    "sd": 0.92,
+    "se": 0.1878,
+    "pf": 0.6029,
+    "net": -2483.75
+   }
+  },
+  {
+   "symbol": "CGPOWER",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.1,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 158,
+   "wf_expectancy_r": -0.1454,
+   "wf_ci90_r": [
+    -0.3101,
+    0.0268
+   ],
+   "wf_profit_factor": 0.86,
+   "wf_folds_positive_pct": 50.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 47,
+    "mean_r": -0.411,
+    "sd": 1.0042,
+    "se": 0.1465,
+    "pf": 0.3736,
+    "net": -11197.64
+   }
+  },
+  {
+   "symbol": "CHOLAFIN",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "wf_drawdown",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_pullback",
+    "label": "VWAP reclaim and rejection",
+    "params": {
+     "run": 6,
+     "trend": false
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 135,
+   "wf_expectancy_r": -0.366,
+   "wf_ci90_r": [
+    -0.5158,
+    -0.2172
+   ],
+   "wf_profit_factor": 0.45,
+   "wf_folds_positive_pct": 14.3,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 19,
+    "mean_r": -0.3843,
+    "sd": 0.9174,
+    "se": 0.2105,
+    "pf": 0.3693,
+    "net": -4196.53
+   }
+  },
+  {
+   "symbol": "CIPLA",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "ema_pullback",
+    "label": "EMA 9/20 pullback",
+    "params": {
+     "adx": 20,
+     "touch": 9
+    },
+    "timeframe": 30,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 136,
+   "wf_expectancy_r": -0.3986,
+   "wf_ci90_r": [
+    -0.519,
+    -0.2698
+   ],
+   "wf_profit_factor": 0.33,
+   "wf_folds_positive_pct": 0.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 33,
+    "mean_r": -0.5218,
+    "sd": 0.8683,
+    "se": 0.1512,
+    "pf": 0.2816,
+    "net": -9514.71
+   }
+  },
+  {
+   "symbol": "COALINDIA",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": false,
+     "vol": false
+    },
+    "timeframe": 30,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 184,
+   "wf_expectancy_r": -0.3625,
+   "wf_ci90_r": [
+    -0.5042,
+    -0.2065
+   ],
+   "wf_profit_factor": 0.49,
+   "wf_folds_positive_pct": 14.3,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 12,
+    "mean_r": -0.5361,
+    "sd": 0.5871,
+    "se": 0.1695,
+    "pf": 0.0624,
+    "net": -3448.04
+   }
+  },
+  {
+   "symbol": "CUMMINSIND",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "prev_day",
+     "strength": 0.7
+    },
+    "timeframe": 30,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 180,
+   "wf_expectancy_r": -0.1035,
+   "wf_ci90_r": [
+    -0.2533,
+    0.0539
+   ],
+   "wf_profit_factor": 0.84,
+   "wf_folds_positive_pct": 50.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 21,
+    "mean_r": -0.4339,
+    "sd": 0.9005,
+    "se": 0.1965,
+    "pf": 0.3638,
+    "net": -5470.37
+   }
+  },
+  {
+   "symbol": "DIVISLAB",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "prev_day",
+     "strength": 0.6
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 177,
+   "wf_expectancy_r": -0.1624,
+   "wf_ci90_r": [
+    -0.2988,
+    -0.0218
+   ],
+   "wf_profit_factor": 0.7,
+   "wf_folds_positive_pct": 42.9,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 39,
+    "mean_r": -0.5707,
+    "sd": 0.9033,
+    "se": 0.1446,
+    "pf": 0.2502,
+    "net": -10670.22
+   }
+  },
+  {
+   "symbol": "DLF",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "orb",
+    "label": "Opening range breakout",
+    "params": {
+     "minutes": 15,
+     "stop": "far"
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 218,
+   "wf_expectancy_r": -0.2094,
+   "wf_ci90_r": [
+    -0.3421,
+    -0.0704
+   ],
+   "wf_profit_factor": 0.66,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 7,
+    "mean_r": -0.5807,
+    "sd": 1.1155,
+    "se": 0.4216,
+    "pf": 0.1839,
+    "net": -4421.43
+   }
+  },
+  {
+   "symbol": "DMART",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "macd_cross",
+    "label": "MACD momentum confirmation",
+    "params": {
+     "trend": false,
+     "zero": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 177,
+   "wf_expectancy_r": -0.2829,
+   "wf_ci90_r": [
+    -0.4184,
+    -0.1453
+   ],
+   "wf_profit_factor": 0.51,
+   "wf_folds_positive_pct": 7.1,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 24,
+    "mean_r": -0.447,
+    "sd": 0.8548,
+    "se": 0.1745,
+    "pf": 0.3079,
+    "net": -6181.81
+   }
+  },
+  {
+   "symbol": "DRREDDY",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.2,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 112,
+   "wf_expectancy_r": -0.0943,
+   "wf_ci90_r": [
+    -0.2707,
+    0.0969
+   ],
+   "wf_profit_factor": 0.81,
+   "wf_folds_positive_pct": 38.5,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 21,
+    "mean_r": -0.2698,
+    "sd": 1.1513,
+    "se": 0.2512,
+    "pf": 0.5211,
+    "net": -3418.14
+   }
+  },
+  {
+   "symbol": "EICHERMOT",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "orb",
+    "label": "Opening range breakout",
+    "params": {
+     "minutes": 15,
+     "stop": "mid"
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 205,
+   "wf_expectancy_r": -0.3336,
+   "wf_ci90_r": [
+    -0.4573,
+    -0.2058
+   ],
+   "wf_profit_factor": 0.5,
+   "wf_folds_positive_pct": 14.3,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 43,
+    "mean_r": -0.2076,
+    "sd": 0.8845,
+    "se": 0.1349,
+    "pf": 0.5708,
+    "net": -5289.41
+   }
+  },
+  {
+   "symbol": "ENRIN",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_trades",
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "sr_reversal",
+    "label": "Support and resistance reversal",
+    "params": {
+     "levels": "prev_day",
+     "wick": 0.6
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 39,
+   "wf_expectancy_r": 0.137,
+   "wf_ci90_r": [
+    -0.2979,
+    0.6268
+   ],
+   "wf_profit_factor": 1.15,
+   "wf_folds_positive_pct": 50.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 50,
+    "mean_r": -0.4411,
+    "sd": 1.4673,
+    "se": 0.2075,
+    "pf": 0.4951,
+    "net": -12488.95
+   }
+  },
+  {
+   "symbol": "ETERNAL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "breakout_retest",
+    "label": "Breakout and retest",
+    "params": {
+     "level": "prev_day",
+     "window": 60
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 147,
+   "wf_expectancy_r": 0.0146,
+   "wf_ci90_r": [
+    -0.1739,
+    0.2189
+   ],
+   "wf_profit_factor": 1.06,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 29,
+    "mean_r": -0.1696,
+    "sd": 1.4147,
+    "se": 0.2627,
+    "pf": 0.8698,
+    "net": -1622.25
+   }
+  },
+  {
+   "symbol": "GAIL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "supertrend",
+    "label": "Supertrend trend following",
+    "params": {
+     "mult": 3.0,
+     "vwap": true
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 157,
+   "wf_expectancy_r": -0.1419,
+   "wf_ci90_r": [
+    -0.2868,
+    0.0047
+   ],
+   "wf_profit_factor": 0.68,
+   "wf_folds_positive_pct": 14.3,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 28,
+    "mean_r": -0.2276,
+    "sd": 0.6934,
+    "se": 0.131,
+    "pf": 0.4079,
+    "net": -3968.58
+   }
+  },
+  {
+   "symbol": "GODREJCP",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "sr_reversal",
+    "label": "Support and resistance reversal",
+    "params": {
+     "levels": "prev_day",
+     "wick": 0.6
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 145,
+   "wf_expectancy_r": -0.4563,
+   "wf_ci90_r": [
+    -0.5792,
+    -0.3225
+   ],
+   "wf_profit_factor": 0.3,
+   "wf_folds_positive_pct": 16.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 49,
+    "mean_r": -0.5451,
+    "sd": 0.9373,
+    "se": 0.1339,
+    "pf": 0.2563,
+    "net": -16228.38
+   }
+  },
+  {
+   "symbol": "GRASIM",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "orb",
+    "label": "Opening range breakout",
+    "params": {
+     "minutes": 15,
+     "stop": "far"
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 147,
+   "wf_expectancy_r": -0.1514,
+   "wf_ci90_r": [
+    -0.2882,
+    -0.0149
+   ],
+   "wf_profit_factor": 0.67,
+   "wf_folds_positive_pct": 23.1,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 13,
+    "mean_r": 0.0627,
+    "sd": 1.1034,
+    "se": 0.306,
+    "pf": 1.3843,
+    "net": 1522.01
+   }
+  },
+  {
+   "symbol": "HAL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": false,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 179,
+   "wf_expectancy_r": -0.1059,
+   "wf_ci90_r": [
+    -0.2632,
+    0.0677
+   ],
+   "wf_profit_factor": 0.87,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 12,
+    "mean_r": -0.48,
+    "sd": 1.1721,
+    "se": 0.3384,
+    "pf": 0.4094,
+    "net": -2969.24
+   }
+  },
+  {
+   "symbol": "HCLTECH",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "wf_drawdown",
+    "beats_random",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "pdh_pdl",
+    "label": "Previous day high / low breakout",
+    "params": {
+     "buffer": 0.1,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 149,
+   "wf_expectancy_r": -0.3189,
+   "wf_ci90_r": [
+    -0.4495,
+    -0.1849
+   ],
+   "wf_profit_factor": 0.44,
+   "wf_folds_positive_pct": 15.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 10,
+    "mean_r": -0.0737,
+    "sd": 1.4897,
+    "se": 0.4711,
+    "pf": 1.0102,
+    "net": 46.47
+   }
+  },
+  {
+   "symbol": "HDFCAMC",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": true,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 146,
+   "wf_expectancy_r": -0.2748,
+   "wf_ci90_r": [
+    -0.4174,
+    -0.1281
+   ],
+   "wf_profit_factor": 0.53,
+   "wf_folds_positive_pct": 14.3,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 16,
+    "mean_r": -0.2285,
+    "sd": 1.2863,
+    "se": 0.3216,
+    "pf": 0.6609,
+    "net": -2107.2
+   }
+  },
+  {
+   "symbol": "HDFCBANK",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "sr_reversal",
+    "label": "Support and resistance reversal",
+    "params": {
+     "levels": "prev_day",
+     "wick": 0.6
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 141,
+   "wf_expectancy_r": -0.3205,
+   "wf_ci90_r": [
+    -0.4634,
+    -0.1898
+   ],
+   "wf_profit_factor": 0.52,
+   "wf_folds_positive_pct": 23.1,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 32,
+    "mean_r": -0.6394,
+    "sd": 0.8412,
+    "se": 0.1487,
+    "pf": 0.1965,
+    "net": -10267.05
+   }
+  },
+  {
+   "symbol": "HDFCLIFE",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "prev_day",
+     "strength": 0.7
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 253,
+   "wf_expectancy_r": -0.1616,
+   "wf_ci90_r": [
+    -0.286,
+    -0.0409
+   ],
+   "wf_profit_factor": 0.72,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 26,
+    "mean_r": -0.1847,
+    "sd": 1.1293,
+    "se": 0.2215,
+    "pf": 0.6935,
+    "net": -2756.78
+   }
+  },
+  {
+   "symbol": "HINDALCO",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "day",
+     "strength": 0.7
+    },
+    "timeframe": 30,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 148,
+   "wf_expectancy_r": -0.1792,
+   "wf_ci90_r": [
+    -0.3176,
+    -0.0378
+   ],
+   "wf_profit_factor": 0.68,
+   "wf_folds_positive_pct": 30.8,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 38,
+    "mean_r": -0.096,
+    "sd": 1.2963,
+    "se": 0.2103,
+    "pf": 0.8307,
+    "net": -1812.22
+   }
+  },
+  {
+   "symbol": "HINDUNILVR",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "sr_reversal",
+    "label": "Support and resistance reversal",
+    "params": {
+     "levels": "prev_day",
+     "wick": 0.6
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 113,
+   "wf_expectancy_r": -0.1257,
+   "wf_ci90_r": [
+    -0.2786,
+    0.0342
+   ],
+   "wf_profit_factor": 0.76,
+   "wf_folds_positive_pct": 25.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 19,
+    "mean_r": -0.2288,
+    "sd": 0.9645,
+    "se": 0.2213,
+    "pf": 0.5332,
+    "net": -2483.19
+   }
+  },
+  {
+   "symbol": "HINDZINC",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "mean_reversion",
+    "label": "Mean reversion to VWAP",
+    "params": {
+     "k": 1.5,
+     "rsi": 25
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 140,
+   "wf_expectancy_r": -0.3066,
+   "wf_ci90_r": [
+    -0.4329,
+    -0.1752
+   ],
+   "wf_profit_factor": 0.45,
+   "wf_folds_positive_pct": 18.2,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 20,
+    "mean_r": -0.4558,
+    "sd": 1.1756,
+    "se": 0.2629,
+    "pf": 0.4315,
+    "net": -5054.36
+   }
+  },
+  {
+   "symbol": "HYUNDAI",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "supertrend",
+    "label": "Supertrend trend following",
+    "params": {
+     "mult": 3.0,
+     "vwap": false
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 61,
+   "wf_expectancy_r": 0.0757,
+   "wf_ci90_r": [
+    -0.2345,
+    0.4213
+   ],
+   "wf_profit_factor": 0.98,
+   "wf_folds_positive_pct": 25.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 33,
+    "mean_r": 0.021,
+    "sd": 0.8545,
+    "se": 0.1488,
+    "pf": 0.9665,
+    "net": -207.1
+   }
+  },
+  {
+   "symbol": "ICICIBANK",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "breakout_retest",
+    "label": "Breakout and retest",
+    "params": {
+     "level": "prev_day",
+     "window": 120
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 199,
+   "wf_expectancy_r": -0.1739,
+   "wf_ci90_r": [
+    -0.2936,
+    -0.0471
+   ],
+   "wf_profit_factor": 0.67,
+   "wf_folds_positive_pct": 16.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 16,
+    "mean_r": -0.2154,
+    "sd": 1.2634,
+    "se": 0.3158,
+    "pf": 0.7516,
+    "net": -1281.64
+   }
+  },
+  {
+   "symbol": "IDEA",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.2,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 135,
+   "wf_expectancy_r": 0.1004,
+   "wf_ci90_r": [
+    -0.1567,
+    0.3798
+   ],
+   "wf_profit_factor": 0.98,
+   "wf_folds_positive_pct": 42.9,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 25,
+    "mean_r": -0.3081,
+    "sd": 1.1491,
+    "se": 0.2298,
+    "pf": 0.5162,
+    "net": -6133.49
+   }
+  },
+  {
+   "symbol": "INDIGO",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "breakout_retest",
+    "label": "Breakout and retest",
+    "params": {
+     "level": "or",
+     "window": 60
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 111,
+   "wf_expectancy_r": -0.0941,
+   "wf_ci90_r": [
+    -0.3104,
+    0.1307
+   ],
+   "wf_profit_factor": 0.84,
+   "wf_folds_positive_pct": 50.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 33,
+    "mean_r": 0.166,
+    "sd": 1.2721,
+    "se": 0.2214,
+    "pf": 1.3301,
+    "net": 2643.91
+   }
+  },
+  {
+   "symbol": "INFY",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "orb",
+    "label": "Opening range breakout",
+    "params": {
+     "minutes": 30,
+     "stop": "mid"
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 180,
+   "wf_expectancy_r": -0.1517,
+   "wf_ci90_r": [
+    -0.2685,
+    -0.0215
+   ],
+   "wf_profit_factor": 0.74,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 20,
+    "mean_r": -0.2473,
+    "sd": 1.1545,
+    "se": 0.2582,
+    "pf": 0.5198,
+    "net": -5256.26
+   }
+  },
+  {
+   "symbol": "IOC",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.1,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 129,
+   "wf_expectancy_r": -0.0875,
+   "wf_ci90_r": [
+    -0.251,
+    0.086
+   ],
+   "wf_profit_factor": 0.77,
+   "wf_folds_positive_pct": 42.9,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 18,
+    "mean_r": 0.218,
+    "sd": 0.835,
+    "se": 0.1968,
+    "pf": 2.1762,
+    "net": 2329.09
+   }
+  },
+  {
+   "symbol": "IRFC",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "ema_pullback",
+    "label": "EMA 9/20 pullback",
+    "params": {
+     "adx": 20,
+     "touch": 9
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 140,
+   "wf_expectancy_r": -0.2257,
+   "wf_ci90_r": [
+    -0.3955,
+    -0.0532
+   ],
+   "wf_profit_factor": 0.73,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 72,
+    "mean_r": -0.1837,
+    "sd": 1.0231,
+    "se": 0.1206,
+    "pf": 0.6264,
+    "net": -8418.5
+   }
+  },
+  {
+   "symbol": "ITC",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": true,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 143,
+   "wf_expectancy_r": -0.2188,
+   "wf_ci90_r": [
+    -0.3429,
+    -0.0876
+   ],
+   "wf_profit_factor": 0.55,
+   "wf_folds_positive_pct": 7.1,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 15,
+    "mean_r": 0.0827,
+    "sd": 1.2391,
+    "se": 0.3199,
+    "pf": 1.1741,
+    "net": 606.07
+   }
+  },
+  {
+   "symbol": "JINDALSTEL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "volume_breakout",
+    "label": "Volume expansion breakout",
+    "params": {
+     "k": 2.0,
+     "n": 12
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 165,
+   "wf_expectancy_r": -0.3596,
+   "wf_ci90_r": [
+    -0.4772,
+    -0.2462
+   ],
+   "wf_profit_factor": 0.44,
+   "wf_folds_positive_pct": 7.1,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 9,
+    "mean_r": -0.3419,
+    "sd": 1.0526,
+    "se": 0.3509,
+    "pf": 0.509,
+    "net": -2375.88
+   }
+  },
+  {
+   "symbol": "JIOFIN",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "breakout_retest",
+    "label": "Breakout and retest",
+    "params": {
+     "level": "or",
+     "window": 60
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 144,
+   "wf_expectancy_r": -0.1118,
+   "wf_ci90_r": [
+    -0.2761,
+    0.0461
+   ],
+   "wf_profit_factor": 0.82,
+   "wf_folds_positive_pct": 33.3,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 46,
+    "mean_r": 0.0086,
+    "sd": 1.0521,
+    "se": 0.1551,
+    "pf": 1.0212,
+    "net": 196.27
+   }
+  },
+  {
+   "symbol": "JSWSTEEL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.2,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 133,
+   "wf_expectancy_r": -0.1971,
+   "wf_ci90_r": [
+    -0.3401,
+    -0.0535
+   ],
+   "wf_profit_factor": 0.64,
+   "wf_folds_positive_pct": 23.1,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 18,
+    "mean_r": 0.3176,
+    "sd": 1.6442,
+    "se": 0.3875,
+    "pf": 1.7072,
+    "net": 3307.91
+   }
+  },
+  {
+   "symbol": "KOTAKBANK",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.1,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 160,
+   "wf_expectancy_r": -0.3465,
+   "wf_ci90_r": [
+    -0.4905,
+    -0.2005
+   ],
+   "wf_profit_factor": 0.48,
+   "wf_folds_positive_pct": 15.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 15,
+    "mean_r": -0.2474,
+    "sd": 0.6892,
+    "se": 0.178,
+    "pf": 0.3932,
+    "net": -1945.55
+   }
+  },
+  {
+   "symbol": "LT",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": false,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 181,
+   "wf_expectancy_r": -0.2104,
+   "wf_ci90_r": [
+    -0.3511,
+    -0.0587
+   ],
+   "wf_profit_factor": 0.68,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 22,
+    "mean_r": -0.0424,
+    "sd": 1.133,
+    "se": 0.2416,
+    "pf": 0.9882,
+    "net": -67.49
+   }
+  },
+  {
+   "symbol": "LTM",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "mean_reversion",
+    "label": "Mean reversion to VWAP",
+    "params": {
+     "k": 1.5,
+     "rsi": 30
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 161,
+   "wf_expectancy_r": -0.3304,
+   "wf_ci90_r": [
+    -0.4516,
+    -0.2153
+   ],
+   "wf_profit_factor": 0.43,
+   "wf_folds_positive_pct": 0.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 13,
+    "mean_r": -0.5233,
+    "sd": 1.0224,
+    "se": 0.2836,
+    "pf": 0.3084,
+    "net": -4115.05
+   }
+  },
+  {
+   "symbol": "M&M",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_pullback",
+    "label": "VWAP reclaim and rejection",
+    "params": {
+     "run": 3,
+     "trend": true
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 153,
+   "wf_expectancy_r": -0.1013,
+   "wf_ci90_r": [
+    -0.2563,
+    0.0653
+   ],
+   "wf_profit_factor": 0.84,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 22,
+    "mean_r": -0.0972,
+    "sd": 1.4009,
+    "se": 0.2987,
+    "pf": 0.7965,
+    "net": -1275.47
+   }
+  },
+  {
+   "symbol": "MARUTI",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.1,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 142,
+   "wf_expectancy_r": -0.1741,
+   "wf_ci90_r": [
+    -0.3529,
+    0.0118
+   ],
+   "wf_profit_factor": 0.69,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 18,
+    "mean_r": -0.3151,
+    "sd": 0.8303,
+    "se": 0.1957,
+    "pf": 0.4243,
+    "net": -2683.01
+   }
+  },
+  {
+   "symbol": "MAXHEALTH",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "pdh_pdl",
+    "label": "Previous day high / low breakout",
+    "params": {
+     "buffer": 0.1,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 159,
+   "wf_expectancy_r": 0.0158,
+   "wf_ci90_r": [
+    -0.1534,
+    0.1925
+   ],
+   "wf_profit_factor": 1.11,
+   "wf_folds_positive_pct": 42.9,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 21,
+    "mean_r": 0.4221,
+    "sd": 1.4599,
+    "se": 0.3186,
+    "pf": 1.9631,
+    "net": 5391.82
+   }
+  },
+  {
+   "symbol": "MAZDOCK",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "breakout_retest",
+    "label": "Breakout and retest",
+    "params": {
+     "level": "prev_day",
+     "window": 120
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 143,
+   "wf_expectancy_r": -0.0006,
+   "wf_ci90_r": [
+    -0.1931,
+    0.199
+   ],
+   "wf_profit_factor": 1.19,
+   "wf_folds_positive_pct": 57.1,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 27,
+    "mean_r": -0.4714,
+    "sd": 1.4452,
+    "se": 0.2781,
+    "pf": 0.4292,
+    "net": -7385.68
+   }
+  },
+  {
+   "symbol": "MOTHERSON",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_pullback",
+    "label": "VWAP reclaim and rejection",
+    "params": {
+     "run": 3,
+     "trend": false
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 153,
+   "wf_expectancy_r": -0.3066,
+   "wf_ci90_r": [
+    -0.4515,
+    -0.1527
+   ],
+   "wf_profit_factor": 0.5,
+   "wf_folds_positive_pct": 14.3,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 18,
+    "mean_r": -0.1058,
+    "sd": 0.8508,
+    "se": 0.2005,
+    "pf": 0.878,
+    "net": -546.6
+   }
+  },
+  {
+   "symbol": "MUTHOOTFIN",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.1,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 145,
+   "wf_expectancy_r": -0.1841,
+   "wf_ci90_r": [
+    -0.3391,
+    -0.0212
+   ],
+   "wf_profit_factor": 0.62,
+   "wf_folds_positive_pct": 23.1,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 27,
+    "mean_r": -0.152,
+    "sd": 1.1133,
+    "se": 0.2142,
+    "pf": 0.7126,
+    "net": -2200.72
+   }
+  },
+  {
+   "symbol": "NESTLEIND",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "day",
+     "strength": 0.7
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 179,
+   "wf_expectancy_r": -0.1378,
+   "wf_ci90_r": [
+    -0.2575,
+    -0.0032
+   ],
+   "wf_profit_factor": 0.72,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 50,
+    "mean_r": -0.5273,
+    "sd": 1.0148,
+    "se": 0.1435,
+    "pf": 0.2766,
+    "net": -14053.95
+   }
+  },
+  {
+   "symbol": "NTPC",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": null,
+   "wf_trades": 162,
+   "wf_expectancy_r": -0.1882,
+   "wf_ci90_r": [
+    -0.3612,
+    -0.0193
+   ],
+   "wf_profit_factor": 0.7,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": null
+  },
+  {
+   "symbol": "ONGC",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "ema_trend",
+    "label": "EMA 20/50 trend continuation",
+    "params": {
+     "adx": 25,
+     "n": 3
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 129,
+   "wf_expectancy_r": -0.2865,
+   "wf_ci90_r": [
+    -0.4467,
+    -0.1284
+   ],
+   "wf_profit_factor": 0.53,
+   "wf_folds_positive_pct": 15.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 28,
+    "mean_r": 0.0646,
+    "sd": 1.1106,
+    "se": 0.2099,
+    "pf": 1.1669,
+    "net": 1111.0
+   }
+  },
+  {
+   "symbol": "PFC",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": false,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 153,
+   "wf_expectancy_r": -0.0986,
+   "wf_ci90_r": [
+    -0.2918,
+    0.0988
+   ],
+   "wf_profit_factor": 0.9,
+   "wf_folds_positive_pct": 42.9,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 28,
+    "mean_r": -0.1679,
+    "sd": 1.2746,
+    "se": 0.2409,
+    "pf": 0.8023,
+    "net": -1949.62
+   }
+  },
+  {
+   "symbol": "PIDILITIND",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": null,
+   "wf_trades": 136,
+   "wf_expectancy_r": -0.2427,
+   "wf_ci90_r": [
+    -0.3803,
+    -0.1031
+   ],
+   "wf_profit_factor": 0.55,
+   "wf_folds_positive_pct": 0.0,
+   "holdout": null
+  },
+  {
+   "symbol": "PNB",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "pdh_pdl",
+    "label": "Previous day high / low breakout",
+    "params": {
+     "buffer": 0.0,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 161,
+   "wf_expectancy_r": -0.2628,
+   "wf_ci90_r": [
+    -0.4298,
+    -0.0853
+   ],
+   "wf_profit_factor": 0.62,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 11,
+    "mean_r": -0.6586,
+    "sd": 0.6042,
+    "se": 0.1822,
+    "pf": 0.0627,
+    "net": -5240.46
+   }
+  },
+  {
+   "symbol": "POLYCAB",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": false,
+     "vol": false
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 168,
+   "wf_expectancy_r": 0.0448,
+   "wf_ci90_r": [
+    -0.1259,
+    0.2316
+   ],
+   "wf_profit_factor": 1.12,
+   "wf_folds_positive_pct": 50.0,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 21,
+    "mean_r": -0.4015,
+    "sd": 0.9346,
+    "se": 0.2039,
+    "pf": 0.5267,
+    "net": -3356.15
+   }
+  },
+  {
+   "symbol": "POWERGRID",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "pdh_pdl",
+    "label": "Previous day high / low breakout",
+    "params": {
+     "buffer": 0.0,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 142,
+   "wf_expectancy_r": -0.1939,
+   "wf_ci90_r": [
+    -0.341,
+    -0.0405
+   ],
+   "wf_profit_factor": 0.61,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 24,
+    "mean_r": -0.4232,
+    "sd": 1.0139,
+    "se": 0.207,
+    "pf": 0.3727,
+    "net": -6542.9
+   }
+  },
+  {
+   "symbol": "POWERINDIA",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_pullback",
+    "label": "VWAP reclaim and rejection",
+    "params": {
+     "run": 6,
+     "trend": true
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 170,
+   "wf_expectancy_r": -0.0819,
+   "wf_ci90_r": [
+    -0.2417,
+    0.0866
+   ],
+   "wf_profit_factor": 0.92,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 28,
+    "mean_r": -0.132,
+    "sd": 1.1001,
+    "se": 0.2079,
+    "pf": 0.7665,
+    "net": -1571.68
+   }
+  },
+  {
+   "symbol": "RELIANCE",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "prev_day",
+     "strength": 0.7
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 147,
+   "wf_expectancy_r": -0.1081,
+   "wf_ci90_r": [
+    -0.2679,
+    0.061
+   ],
+   "wf_profit_factor": 0.79,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 30,
+    "mean_r": 0.1543,
+    "sd": 1.6875,
+    "se": 0.3081,
+    "pf": 1.3153,
+    "net": 2244.57
+   }
+  },
+  {
+   "symbol": "SBILIFE",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_breakout",
+    "label": "VWAP breakout",
+    "params": {
+     "run": 3,
+     "vol": false
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 177,
+   "wf_expectancy_r": -0.2923,
+   "wf_ci90_r": [
+    -0.4116,
+    -0.1698
+   ],
+   "wf_profit_factor": 0.52,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 23,
+    "mean_r": -0.1874,
+    "sd": 1.1458,
+    "se": 0.2389,
+    "pf": 0.6547,
+    "net": -2595.91
+   }
+  },
+  {
+   "symbol": "SBIN",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "volume_breakout",
+    "label": "Volume expansion breakout",
+    "params": {
+     "k": 2.0,
+     "n": 6
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 165,
+   "wf_expectancy_r": -0.2992,
+   "wf_ci90_r": [
+    -0.4362,
+    -0.1582
+   ],
+   "wf_profit_factor": 0.49,
+   "wf_folds_positive_pct": 7.1,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 10,
+    "mean_r": -0.4142,
+    "sd": 1.1655,
+    "se": 0.3686,
+    "pf": 0.4841,
+    "net": -2012.42
+   }
+  },
+  {
+   "symbol": "SHRIRAMFIN",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.1,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 134,
+   "wf_expectancy_r": -0.2681,
+   "wf_ci90_r": [
+    -0.4147,
+    -0.1147
+   ],
+   "wf_profit_factor": 0.62,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 12,
+    "mean_r": 0.0861,
+    "sd": 1.2018,
+    "se": 0.3469,
+    "pf": 1.2971,
+    "net": 795.52
+   }
+  },
+  {
+   "symbol": "SIEMENS",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "wf_drawdown",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "volume_breakout",
+    "label": "Volume expansion breakout",
+    "params": {
+     "k": 2.0,
+     "n": 6
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 180,
+   "wf_expectancy_r": -0.2162,
+   "wf_ci90_r": [
+    -0.3654,
+    -0.0579
+   ],
+   "wf_profit_factor": 0.61,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 14,
+    "mean_r": -0.3181,
+    "sd": 0.8247,
+    "se": 0.2204,
+    "pf": 0.55,
+    "net": -2309.19
+   }
+  },
+  {
+   "symbol": "SOLARINDS",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "pdh_pdl",
+    "label": "Previous day high / low breakout",
+    "params": {
+     "buffer": 0.1,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 152,
+   "wf_expectancy_r": -0.1416,
+   "wf_ci90_r": [
+    -0.3117,
+    0.0368
+   ],
+   "wf_profit_factor": 0.85,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 18,
+    "mean_r": 0.0734,
+    "sd": 1.2447,
+    "se": 0.2934,
+    "pf": 1.2925,
+    "net": 1510.35
+   }
+  },
+  {
+   "symbol": "SUNPHARMA",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "day",
+     "strength": 0.6
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 178,
+   "wf_expectancy_r": -0.2287,
+   "wf_ci90_r": [
+    -0.3565,
+    -0.0999
+   ],
+   "wf_profit_factor": 0.58,
+   "wf_folds_positive_pct": 14.3,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 49,
+    "mean_r": -0.4123,
+    "sd": 0.9449,
+    "se": 0.135,
+    "pf": 0.3477,
+    "net": -10370.25
+   }
+  },
+  {
+   "symbol": "TATACAP",
+   "verdict": "NO TRADE",
+   "failed": [
+    "history"
+   ],
+   "reason": "only 295 sessions of history",
+   "strategy": null,
+   "final_choice": null,
+   "wf_trades": null,
+   "wf_expectancy_r": null,
+   "wf_ci90_r": null,
+   "wf_profit_factor": null,
+   "wf_folds_positive_pct": null,
+   "holdout": null
+  },
+  {
+   "symbol": "TATACONSUM",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_breakout",
+    "label": "VWAP breakout",
+    "params": {
+     "run": 3,
+     "vol": true
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 200,
+   "wf_expectancy_r": -0.1851,
+   "wf_ci90_r": [
+    -0.3271,
+    -0.0268
+   ],
+   "wf_profit_factor": 0.65,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 14,
+    "mean_r": -0.4239,
+    "sd": 0.6313,
+    "se": 0.1687,
+    "pf": 0.2061,
+    "net": -3885.71
+   }
+  },
+  {
+   "symbol": "TATAPOWER",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_breakout",
+    "label": "VWAP breakout",
+    "params": {
+     "run": 6,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 182,
+   "wf_expectancy_r": -0.2657,
+   "wf_ci90_r": [
+    -0.4059,
+    -0.1133
+   ],
+   "wf_profit_factor": 0.6,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 17,
+    "mean_r": 0.0553,
+    "sd": 1.0454,
+    "se": 0.2535,
+    "pf": 1.0472,
+    "net": 232.13
+   }
+  },
+  {
+   "symbol": "TATASTEEL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "volume_breakout",
+    "label": "Volume expansion breakout",
+    "params": {
+     "k": 2.0,
+     "n": 12
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "wf_trades": 188,
+   "wf_expectancy_r": -0.1732,
+   "wf_ci90_r": [
+    -0.3025,
+    -0.0401
+   ],
+   "wf_profit_factor": 0.68,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 6,
+    "mean_r": -0.0335,
+    "sd": 1.1804,
+    "se": 0.4819,
+    "pf": 0.8733,
+    "net": -241.22
+   }
+  },
+  {
+   "symbol": "TCS",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_trades"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": true,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 200,
+   "wf_expectancy_r": -0.1908,
+   "wf_ci90_r": [
+    -0.305,
+    -0.0701
+   ],
+   "wf_profit_factor": 0.67,
+   "wf_folds_positive_pct": 42.9,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 7,
+    "mean_r": 1.0051,
+    "sd": 1.0236,
+    "se": 0.3869,
+    "pf": 9.8229,
+    "net": 3726.36
+   }
+  },
+  {
+   "symbol": "TECHM",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "ema_pullback",
+    "label": "EMA 9/20 pullback",
+    "params": {
+     "adx": 0,
+     "touch": 20
+    },
+    "timeframe": 30,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 156,
+   "wf_expectancy_r": -0.1208,
+   "wf_ci90_r": [
+    -0.2703,
+    0.0283
+   ],
+   "wf_profit_factor": 0.82,
+   "wf_folds_positive_pct": 28.6,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 17,
+    "mean_r": -0.586,
+    "sd": 1.0558,
+    "se": 0.2561,
+    "pf": 0.4548,
+    "net": -4663.4
+   }
+  },
+  {
+   "symbol": "TITAN",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_breakout",
+    "label": "VWAP breakout",
+    "params": {
+     "run": 3,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 171,
+   "wf_expectancy_r": -0.1124,
+   "wf_ci90_r": [
+    -0.2642,
+    0.0465
+   ],
+   "wf_profit_factor": 0.83,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 39,
+    "mean_r": -0.1298,
+    "sd": 0.9885,
+    "se": 0.1583,
+    "pf": 0.7271,
+    "net": -2601.14
+   }
+  },
+  {
+   "symbol": "TMCV",
+   "verdict": "NO TRADE",
+   "failed": [
+    "history"
+   ],
+   "reason": "only 276 sessions of history",
+   "strategy": null,
+   "final_choice": null,
+   "wf_trades": null,
+   "wf_expectancy_r": null,
+   "wf_ci90_r": null,
+   "wf_profit_factor": null,
+   "wf_folds_positive_pct": null,
+   "holdout": null
+  },
+  {
+   "symbol": "TMPV",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "macd_cross",
+    "label": "MACD momentum confirmation",
+    "params": {
+     "trend": false,
+     "zero": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 176,
+   "wf_expectancy_r": -0.1275,
+   "wf_ci90_r": [
+    -0.2837,
+    0.0339
+   ],
+   "wf_profit_factor": 0.81,
+   "wf_folds_positive_pct": 42.9,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 25,
+    "mean_r": 0.0183,
+    "sd": 1.0672,
+    "se": 0.2134,
+    "pf": 1.0135,
+    "net": 103.82
+   }
+  },
+  {
+   "symbol": "TORNTPHARM",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "ema_pullback",
+    "label": "EMA 9/20 pullback",
+    "params": {
+     "adx": 20,
+     "touch": 20
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 130,
+   "wf_expectancy_r": -0.2435,
+   "wf_ci90_r": [
+    -0.394,
+    -0.085
+   ],
+   "wf_profit_factor": 0.58,
+   "wf_folds_positive_pct": 16.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 46,
+    "mean_r": -0.3236,
+    "sd": 0.9823,
+    "se": 0.1448,
+    "pf": 0.4235,
+    "net": -9559.59
+   }
+  },
+  {
+   "symbol": "TRENT",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_breakout",
+    "label": "VWAP breakout",
+    "params": {
+     "run": 6,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 166,
+   "wf_expectancy_r": -0.1092,
+   "wf_ci90_r": [
+    -0.2638,
+    0.059
+   ],
+   "wf_profit_factor": 0.85,
+   "wf_folds_positive_pct": 57.1,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 18,
+    "mean_r": -0.2873,
+    "sd": 0.8155,
+    "se": 0.1922,
+    "pf": 0.3682,
+    "net": -4377.44
+   }
+  },
+  {
+   "symbol": "TVSMOTOR",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "macd_cross",
+    "label": "MACD momentum confirmation",
+    "params": {
+     "trend": false,
+     "zero": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 156,
+   "wf_expectancy_r": -0.2764,
+   "wf_ci90_r": [
+    -0.4013,
+    -0.146
+   ],
+   "wf_profit_factor": 0.52,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 31,
+    "mean_r": 0.0181,
+    "sd": 1.2195,
+    "se": 0.219,
+    "pf": 1.0379,
+    "net": 345.41
+   }
+  },
+  {
+   "symbol": "ULTRACEMCO",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "breakout_retest",
+    "label": "Breakout and retest",
+    "params": {
+     "level": "prev_day",
+     "window": 120
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "trail_1.5ATR"
+   },
+   "wf_trades": 147,
+   "wf_expectancy_r": -0.3215,
+   "wf_ci90_r": [
+    -0.4559,
+    -0.1781
+   ],
+   "wf_profit_factor": 0.49,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 19,
+    "mean_r": -0.3388,
+    "sd": 1.0201,
+    "se": 0.234,
+    "pf": 0.4578,
+    "net": -3057.22
+   }
+  },
+  {
+   "symbol": "UNIONBANK",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "prev_day",
+     "strength": 0.6
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "wf_trades": 218,
+   "wf_expectancy_r": -0.0757,
+   "wf_ci90_r": [
+    -0.2315,
+    0.0864
+   ],
+   "wf_profit_factor": 0.91,
+   "wf_folds_positive_pct": 42.9,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 26,
+    "mean_r": 0.1348,
+    "sd": 0.9572,
+    "se": 0.1877,
+    "pf": 1.4995,
+    "net": 2761.71
+   }
+  },
+  {
+   "symbol": "VAML",
+   "verdict": "NO TRADE",
+   "failed": [
+    "history"
+   ],
+   "reason": "only 132 sessions of history",
+   "strategy": null,
+   "final_choice": null,
+   "wf_trades": null,
+   "wf_expectancy_r": null,
+   "wf_ci90_r": null,
+   "wf_profit_factor": null,
+   "wf_folds_positive_pct": null,
+   "holdout": null
+  },
+  {
+   "symbol": "VBL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "liquidity_sweep",
+    "label": "Liquidity sweep reversal",
+    "params": {
+     "ref": "day",
+     "strength": 0.6
+    },
+    "timeframe": 30,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 174,
+   "wf_expectancy_r": -0.2538,
+   "wf_ci90_r": [
+    -0.4137,
+    -0.0884
+   ],
+   "wf_profit_factor": 0.63,
+   "wf_folds_positive_pct": 21.4,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 50,
+    "mean_r": -0.6129,
+    "sd": 0.8251,
+    "se": 0.1167,
+    "pf": 0.1898,
+    "net": -18952.51
+   }
+  },
+  {
+   "symbol": "VEDL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "vwap_pullback",
+    "label": "VWAP reclaim and rejection",
+    "params": {
+     "run": 6,
+     "trend": true
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "hold_to_close"
+   },
+   "wf_trades": 131,
+   "wf_expectancy_r": -0.1675,
+   "wf_ci90_r": [
+    -0.3519,
+    0.0166
+   ],
+   "wf_profit_factor": 0.77,
+   "wf_folds_positive_pct": 35.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 21,
+    "mean_r": -0.2856,
+    "sd": 1.5468,
+    "se": 0.3375,
+    "pf": 0.5831,
+    "net": -3325.5
+   }
+  },
+  {
+   "symbol": "WIPRO",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "sr_reversal",
+    "label": "Support and resistance reversal",
+    "params": {
+     "levels": "pivots",
+     "wick": 0.6
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 163,
+   "wf_expectancy_r": -0.187,
+   "wf_ci90_r": [
+    -0.3361,
+    -0.0142
+   ],
+   "wf_profit_factor": 0.64,
+   "wf_folds_positive_pct": 38.5,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 27,
+    "mean_r": -0.4051,
+    "sd": 0.8351,
+    "se": 0.1607,
+    "pf": 0.3197,
+    "net": -5524.97
+   }
+  },
+  {
+   "symbol": "ZYDUSLIFE",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_profit_factor",
+    "wf_folds",
+    "wf_regimes",
+    "beats_random",
+    "holdout_result"
+   ],
+   "reason": null,
+   "strategy": null,
+   "final_choice": {
+    "strategy": "pdh_pdl",
+    "label": "Previous day high / low breakout",
+    "params": {
+     "buffer": 0.0,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "wf_trades": 134,
+   "wf_expectancy_r": -0.3141,
+   "wf_ci90_r": [
+    -0.4568,
+    -0.1724
+   ],
+   "wf_profit_factor": 0.44,
+   "wf_folds_positive_pct": 16.7,
+   "holdout": {
+    "from": "2026-06-22",
+    "to": "2026-12-23",
+    "sessions": 127,
+    "n": 17,
+    "mean_r": -0.2296,
+    "sd": 1.371,
+    "se": 0.3325,
+    "pf": 0.6887,
+    "net": -2288.76
+   }
+  }
+ ],
+ "validated_group": 0,
+ "pooled_groups": [
+  {
+   "group": "NIFTY 100 (all stocks)",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_folds"
+   ],
+   "wf_trades": 1557,
+   "wf_fold_mean_r": -0.0532,
+   "wf_fold_lb90_r": -0.1251,
+   "wf_folds_positive_pct": 16.7,
+   "final_choice": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": false,
+     "vol": true
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "hold_to_close"
+   },
+   "holdout_mean_r": 0.2166,
+   "stocks": 97
+  },
+  {
+   "group": "NIFTYINFRA",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_folds",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "wf_trades": 1356,
+   "wf_fold_mean_r": -0.1373,
+   "wf_fold_lb90_r": -0.2153,
+   "wf_folds_positive_pct": 10.0,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 16
+  },
+  {
+   "group": "NIFTYENERGY",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_folds",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "wf_trades": 1174,
+   "wf_fold_mean_r": -0.1676,
+   "wf_fold_lb90_r": -0.2212,
+   "wf_folds_positive_pct": 9.1,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 6
+  },
+  {
+   "group": "NIFTYMETAL",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_folds",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "wf_trades": 709,
+   "wf_fold_mean_r": -0.243,
+   "wf_fold_lb90_r": -0.2969,
+   "wf_folds_positive_pct": 0.0,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 7
+  },
+  {
+   "group": "NIFTYSERVICES",
+   "verdict": "NO TRADE",
+   "failed": [
+    "too few stocks"
+   ],
+   "wf_trades": null,
+   "wf_fold_mean_r": null,
+   "wf_fold_lb90_r": null,
+   "wf_folds_positive_pct": null,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 2
+  },
+  {
+   "group": "NIFTYHEALTH",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_folds",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "wf_trades": 0,
+   "wf_fold_mean_r": null,
+   "wf_fold_lb90_r": null,
+   "wf_folds_positive_pct": null,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 8
+  },
+  {
+   "group": "NIFTYCONSDUR",
+   "verdict": "NO TRADE",
+   "failed": [
+    "too few stocks"
+   ],
+   "wf_trades": null,
+   "wf_fold_mean_r": null,
+   "wf_fold_lb90_r": null,
+   "wf_folds_positive_pct": null,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 2
+  },
+  {
+   "group": "NIFTYFIN",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_folds",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "wf_trades": 797,
+   "wf_fold_mean_r": -0.2059,
+   "wf_fold_lb90_r": -0.3229,
+   "wf_folds_positive_pct": 14.3,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 22
+  },
+  {
+   "group": "NIFTYAUTO",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_folds",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "wf_trades": 931,
+   "wf_fold_mean_r": -0.202,
+   "wf_fold_lb90_r": -0.2915,
+   "wf_folds_positive_pct": 14.3,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 9
+  },
+  {
+   "group": "NIFTYOILGAS",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_folds",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "wf_trades": 710,
+   "wf_fold_mean_r": -0.1605,
+   "wf_fold_lb90_r": -0.2225,
+   "wf_folds_positive_pct": 14.3,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 6
+  },
+  {
+   "group": "NIFTYFMCG",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_folds",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "wf_trades": 744,
+   "wf_fold_mean_r": -0.2377,
+   "wf_fold_lb90_r": -0.2883,
+   "wf_folds_positive_pct": 0.0,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 7
+  },
+  {
+   "group": "NIFTYREALTY",
+   "verdict": "NO TRADE",
+   "failed": [
+    "too few stocks"
+   ],
+   "wf_trades": null,
+   "wf_fold_mean_r": null,
+   "wf_fold_lb90_r": null,
+   "wf_folds_positive_pct": null,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 1
+  },
+  {
+   "group": "NIFTYCONSUMPTION",
+   "verdict": "NO TRADE",
+   "failed": [
+    "too few stocks"
+   ],
+   "wf_trades": null,
+   "wf_fold_mean_r": null,
+   "wf_fold_lb90_r": null,
+   "wf_folds_positive_pct": null,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 3
+  },
+  {
+   "group": "NIFTYIT",
+   "verdict": "NO TRADE",
+   "failed": [
+    "wf_expectancy",
+    "wf_folds",
+    "holdout_trades",
+    "holdout_result"
+   ],
+   "wf_trades": 509,
+   "wf_fold_mean_r": -0.1597,
+   "wf_fold_lb90_r": -0.2623,
+   "wf_folds_positive_pct": 20.0,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 6
+  },
+  {
+   "group": "NIFTYCOMMODITIES",
+   "verdict": "NO TRADE",
+   "failed": [
+    "too few stocks"
+   ],
+   "wf_trades": null,
+   "wf_fold_mean_r": null,
+   "wf_fold_lb90_r": null,
+   "wf_folds_positive_pct": null,
+   "final_choice": null,
+   "holdout_mean_r": null,
+   "stocks": 2
+  }
+ ]
+}

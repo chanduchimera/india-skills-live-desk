@@ -1,0 +1,8 @@
+{
+ "symbol": "TMCV",
+ "verdict": "NO TRADE",
+ "failed": [
+  "history"
+ ],
+ "reason": "only 276 sessions of history"
+}

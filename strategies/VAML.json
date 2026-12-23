@@ -1,0 +1,8 @@
+{
+ "symbol": "VAML",
+ "verdict": "NO TRADE",
+ "failed": [
+  "history"
+ ],
+ "reason": "only 132 sessions of history"
+}

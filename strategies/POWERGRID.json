@@ -1,0 +1,832 @@
+{
+ "symbol": "POWERGRID",
+ "generated": "2026-12-23T22:28:24",
+ "code": "25e6cf8",
+ "data": {
+  "from": "2022-01-03",
+  "to": "2026-12-23",
+  "sessions": 1227,
+  "holdout_from": "2026-06-22"
+ },
+ "configs_tested": 1632,
+ "verdict": "NO TRADE",
+ "checks": {
+  "wf_trades": {
+   "rule": "at least 60 out-of-sample walk-forward trades",
+   "pass": true
+  },
+  "wf_expectancy": {
+   "rule": "walk-forward expectancy > 0 with the bootstrap 90 % lower bound > 0",
+   "pass": false
+  },
+  "wf_profit_factor": {
+   "rule": "walk-forward profit factor >= 1.2",
+   "pass": false
+  },
+  "wf_folds": {
+   "rule": "positive in at least 60 % of the folds that traded",
+   "pass": false
+  },
+  "wf_regimes": {
+   "rule": "positive when NIFTY 50 is above and when it is below its 50-day average (each with >= 10 trades)",
+   "pass": false
+  },
+  "wf_drawdown": {
+   "rule": "walk-forward drawdown no worse than 95 % of random orderings of the same trades",
+   "pass": true
+  },
+  "beats_random": {
+   "rule": "walk-forward expectancy above random entries in the same engine",
+   "pass": true
+  },
+  "holdout_trades": {
+   "rule": "at least 15 hold-out trades",
+   "pass": true
+  },
+  "holdout_result": {
+   "rule": "hold-out expectancy > 0 and profit factor >= 1.1",
+   "pass": false
+  }
+ },
+ "failed": [
+  "wf_expectancy",
+  "wf_profit_factor",
+  "wf_folds",
+  "wf_regimes",
+  "holdout_result"
+ ],
+ "strategy": null,
+ "final_choice": {
+  "chosen": {
+   "strategy": "pdh_pdl",
+   "label": "Previous day high / low breakout",
+   "params": {
+    "buffer": 0.0,
+    "vol": false
+   },
+   "timeframe": 5,
+   "side": "SHORT",
+   "exit": "target_2R"
+  },
+  "key": "pdh_pdl|{\"buffer\": 0.0, \"vol\": false}|5|SHORT|target_2R",
+  "train_window": [
+   "2025-06-02",
+   "2026-06-19"
+  ],
+  "train_stats": {
+   "n": 48,
+   "mean_r": 0.1189,
+   "sd": 1.2597,
+   "se": 0.1818,
+   "pf": 1.2158,
+   "net": 2852.04,
+   "lb": -0.0629
+  },
+  "holdout": {
+   "from": "2026-06-22",
+   "to": "2026-12-23",
+   "sessions": 127,
+   "n": 24,
+   "mean_r": -0.4232,
+   "sd": 1.0139,
+   "se": 0.207,
+   "pf": 0.3727,
+   "net": -6542.9
+  },
+  "holdout_trades": [
+   {
+    "date": "2026-06-24",
+    "net_r": -1.248,
+    "net": -667.18
+   },
+   {
+    "date": "2026-07-15",
+    "net_r": 1.751,
+    "net": 996.94
+   },
+   {
+    "date": "2026-07-29",
+    "net_r": 0.091,
+    "net": 51.91
+   },
+   {
+    "date": "2026-08-04",
+    "net_r": 0.76,
+    "net": 495.04
+   },
+   {
+    "date": "2026-08-05",
+    "net_r": -0.312,
+    "net": -177.58
+   },
+   {
+    "date": "2026-08-11",
+    "net_r": 0.175,
+    "net": 99.6
+   },
+   {
+    "date": "2026-08-12",
+    "net_r": -1.277,
+    "net": -727.35
+   },
+   {
+    "date": "2026-08-13",
+    "net_r": -1.277,
+    "net": -726.42
+   },
+   {
+    "date": "2026-08-26",
+    "net_r": 0.895,
+    "net": 509.02
+   },
+   {
+    "date": "2026-09-04",
+    "net_r": -0.713,
+    "net": -405.58
+   },
+   {
+    "date": "2026-09-08",
+    "net_r": -1.277,
+    "net": -726.83
+   },
+   {
+    "date": "2026-09-24",
+    "net_r": -1.277,
+    "net": -727.19
+   },
+   {
+    "date": "2026-09-30",
+    "net_r": -0.182,
+    "net": -103.75
+   },
+   {
+    "date": "2026-10-15",
+    "net_r": -1.277,
+    "net": -726.61
+   },
+   {
+    "date": "2026-10-16",
+    "net_r": -1.205,
+    "net": -925.34
+   },
+   {
+    "date": "2026-10-21",
+    "net_r": -1.277,
+    "net": -726.76
+   },
+   {
+    "date": "2026-10-23",
+    "net_r": -0.741,
+    "net": -468.74
+   },
+   {
+    "date": "2026-11-12",
+    "net_r": 0.925,
+    "net": 452.37
+   },
+   {
+    "date": "2026-11-13",
+    "net_r": 1.253,
+    "net": 613.13
+   },
+   {
+    "date": "2026-11-18",
+    "net_r": -1.243,
+    "net": -677.18
+   },
+   {
+    "date": "2026-12-03",
+    "net_r": -1.271,
+    "net": -621.6
+   },
+   {
+    "date": "2026-12-10",
+    "net_r": -1.139,
+    "net": -1294.76
+   },
+   {
+    "date": "2026-12-15",
+    "net_r": 0.985,
+    "net": 668.52
+   },
+   {
+    "date": "2026-12-21",
+    "net_r": -1.277,
+    "net": -726.56
+   }
+  ]
+ },
+ "folds": [
+  {
+   "train": [
+    "2022-01-01",
+    "2023-01-01"
+   ],
+   "validate": [
+    "2023-01-01",
+    "2023-04-01"
+   ],
+   "train_sessions": 247,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "cpr_breakout",
+    "label": "CPR breakout",
+    "params": {
+     "narrow": false,
+     "vol": false
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "key": "cpr_breakout|{\"narrow\": false, \"vol\": false}|30|SHORT|target_3R_breakeven",
+   "train_stats": {
+    "n": 59,
+    "mean_r": 0.2734,
+    "sd": 1.2043,
+    "se": 0.1568,
+    "pf": 1.977,
+    "net": 11447.65,
+    "lb": 0.1166
+   },
+   "validate_stats": {
+    "n": 10,
+    "mean_r": -0.3426,
+    "sd": 1.3983,
+    "se": 0.4422,
+    "pf": 0.5192,
+    "net": -2316.48
+   }
+  },
+  {
+   "train": [
+    "2022-04-01",
+    "2023-04-01"
+   ],
+   "validate": [
+    "2023-04-01",
+    "2023-07-01"
+   ],
+   "train_sessions": 248,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "volume_breakout",
+    "label": "Volume expansion breakout",
+    "params": {
+     "k": 3.0,
+     "n": 12
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_3R_breakeven"
+   },
+   "key": "volume_breakout|{\"k\": 3.0, \"n\": 12}|5|SHORT|target_3R_breakeven",
+   "train_stats": {
+    "n": 46,
+    "mean_r": 0.2653,
+    "sd": 1.4182,
+    "se": 0.2091,
+    "pf": 1.5379,
+    "net": 6283.65,
+    "lb": 0.0562
+   },
+   "validate_stats": {
+    "n": 15,
+    "mean_r": -0.2769,
+    "sd": 0.7659,
+    "se": 0.1977,
+    "pf": 0.3427,
+    "net": -2365.19
+   }
+  },
+  {
+   "train": [
+    "2022-07-01",
+    "2023-07-01"
+   ],
+   "validate": [
+    "2023-07-01",
+    "2023-10-01"
+   ],
+   "train_sessions": 246,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "vwap_pullback",
+    "label": "VWAP reclaim and rejection",
+    "params": {
+     "run": 3,
+     "trend": true
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "key": "vwap_pullback|{\"run\": 3, \"trend\": true}|15|LONG|target_3R_breakeven",
+   "train_stats": {
+    "n": 39,
+    "mean_r": 0.2368,
+    "sd": 1.0789,
+    "se": 0.1728,
+    "pf": 1.7482,
+    "net": 5353.09,
+    "lb": 0.0641
+   },
+   "validate_stats": {
+    "n": 6,
+    "mean_r": 0.6437,
+    "sd": 1.3792,
+    "se": 0.563,
+    "pf": 2.7656,
+    "net": 1848.47
+   }
+  },
+  {
+   "train": [
+    "2022-10-01",
+    "2023-10-01"
+   ],
+   "validate": [
+    "2023-10-01",
+    "2024-01-01"
+   ],
+   "train_sessions": 246,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "vwap_pullback",
+    "label": "VWAP reclaim and rejection",
+    "params": {
+     "run": 3,
+     "trend": true
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "trail_1.5ATR"
+   },
+   "key": "vwap_pullback|{\"run\": 3, \"trend\": true}|15|LONG|trail_1.5ATR",
+   "train_stats": {
+    "n": 33,
+    "mean_r": 0.3152,
+    "sd": 1.143,
+    "se": 0.199,
+    "pf": 1.944,
+    "net": 5523.47,
+    "lb": 0.1162
+   },
+   "validate_stats": {
+    "n": 16,
+    "mean_r": -0.1008,
+    "sd": 0.8118,
+    "se": 0.203,
+    "pf": 0.8114,
+    "net": -565.69
+   }
+  },
+  {
+   "train": [
+    "2023-01-01",
+    "2024-01-01"
+   ],
+   "validate": [
+    "2024-01-01",
+    "2024-04-01"
+   ],
+   "train_sessions": 245,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "vwap_pullback",
+    "label": "VWAP reclaim and rejection",
+    "params": {
+     "run": 6,
+     "trend": false
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_3R_breakeven"
+   },
+   "key": "vwap_pullback|{\"run\": 6, \"trend\": false}|15|LONG|target_3R_breakeven",
+   "train_stats": {
+    "n": 30,
+    "mean_r": 0.3993,
+    "sd": 1.2057,
+    "se": 0.2201,
+    "pf": 2.361,
+    "net": 6292.71,
+    "lb": 0.1792
+   },
+   "validate_stats": {
+    "n": 12,
+    "mean_r": 0.1611,
+    "sd": 1.3114,
+    "se": 0.3786,
+    "pf": 1.2661,
+    "net": 772.27
+   }
+  },
+  {
+   "train": [
+    "2023-04-01",
+    "2024-04-01"
+   ],
+   "validate": [
+    "2024-04-01",
+    "2024-07-01"
+   ],
+   "train_sessions": 244,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "vwap_pullback",
+    "label": "VWAP reclaim and rejection",
+    "params": {
+     "run": 6,
+     "trend": false
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "key": "vwap_pullback|{\"run\": 6, \"trend\": false}|15|LONG|target_2R",
+   "train_stats": {
+    "n": 36,
+    "mean_r": 0.4716,
+    "sd": 1.1219,
+    "se": 0.187,
+    "pf": 2.4572,
+    "net": 8540.03,
+    "lb": 0.2846
+   },
+   "validate_stats": {
+    "n": 5,
+    "mean_r": 0.6579,
+    "sd": 1.5283,
+    "se": 0.6835,
+    "pf": 2.8565,
+    "net": 1824.01
+   }
+  },
+  {
+   "train": [
+    "2023-07-01",
+    "2024-07-01"
+   ],
+   "validate": [
+    "2024-07-01",
+    "2024-10-01"
+   ],
+   "train_sessions": 244,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "vwap_pullback",
+    "label": "VWAP reclaim and rejection",
+    "params": {
+     "run": 6,
+     "trend": false
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "key": "vwap_pullback|{\"run\": 6, \"trend\": false}|15|LONG|target_2R",
+   "train_stats": {
+    "n": 34,
+    "mean_r": 0.4716,
+    "sd": 1.2033,
+    "se": 0.2064,
+    "pf": 2.3003,
+    "net": 7953.85,
+    "lb": 0.2653
+   },
+   "validate_stats": {
+    "n": 12,
+    "mean_r": -0.7989,
+    "sd": 0.6746,
+    "se": 0.1948,
+    "pf": 0.0849,
+    "net": -4691.19
+   }
+  },
+  {
+   "train": [
+    "2023-10-01",
+    "2024-10-01"
+   ],
+   "validate": [
+    "2024-10-01",
+    "2025-01-01"
+   ],
+   "train_sessions": 245,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.2,
+     "vol": true
+    },
+    "timeframe": 5,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "key": "bb_squeeze|{\"q\": 0.2, \"vol\": true}|5|SHORT|target_2R",
+   "train_stats": {
+    "n": 38,
+    "mean_r": 0.1468,
+    "sd": 1.2069,
+    "se": 0.1958,
+    "pf": 1.437,
+    "net": 3905.95,
+    "lb": -0.049
+   },
+   "validate_stats": {
+    "n": 9,
+    "mean_r": -0.5692,
+    "sd": 0.848,
+    "se": 0.2827,
+    "pf": 0.1939,
+    "net": -2504.91
+   }
+  },
+  {
+   "train": [
+    "2024-01-01",
+    "2025-01-01"
+   ],
+   "validate": [
+    "2025-01-01",
+    "2025-04-01"
+   ],
+   "train_sessions": 246,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "pdh_pdl",
+    "label": "Previous day high / low breakout",
+    "params": {
+     "buffer": 0.0,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "key": "pdh_pdl|{\"buffer\": 0.0, \"vol\": false}|5|LONG|target_2R",
+   "train_stats": {
+    "n": 34,
+    "mean_r": 0.2378,
+    "sd": 1.215,
+    "se": 0.2084,
+    "pf": 1.9842,
+    "net": 7675.87,
+    "lb": 0.0294
+   },
+   "validate_stats": {
+    "n": 13,
+    "mean_r": 0.3033,
+    "sd": 1.2902,
+    "se": 0.3578,
+    "pf": 1.0813,
+    "net": 370.79
+   }
+  },
+  {
+   "train": [
+    "2024-04-01",
+    "2025-04-01"
+   ],
+   "validate": [
+    "2025-04-01",
+    "2025-07-01"
+   ],
+   "train_sessions": 247,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "pdh_pdl",
+    "label": "Previous day high / low breakout",
+    "params": {
+     "buffer": 0.0,
+     "vol": false
+    },
+    "timeframe": 5,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "key": "pdh_pdl|{\"buffer\": 0.0, \"vol\": false}|5|LONG|target_2R",
+   "train_stats": {
+    "n": 36,
+    "mean_r": 0.2381,
+    "sd": 1.1345,
+    "se": 0.1891,
+    "pf": 1.3698,
+    "net": 3212.68,
+    "lb": 0.049
+   },
+   "validate_stats": {
+    "n": 10,
+    "mean_r": 0.0019,
+    "sd": 1.3472,
+    "se": 0.426,
+    "pf": 1.0512,
+    "net": 168.77
+   }
+  },
+  {
+   "train": [
+    "2024-07-01",
+    "2025-07-01"
+   ],
+   "validate": [
+    "2025-07-01",
+    "2025-10-01"
+   ],
+   "train_sessions": 248,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "mean_reversion",
+    "label": "Mean reversion to VWAP",
+    "params": {
+     "k": 1.5,
+     "rsi": 30
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "key": "mean_reversion|{\"k\": 1.5, \"rsi\": 30}|15|LONG|target_2R",
+   "train_stats": {
+    "n": 31,
+    "mean_r": 0.3956,
+    "sd": 1.2586,
+    "se": 0.2261,
+    "pf": 1.8901,
+    "net": 5644.07,
+    "lb": 0.1696
+   },
+   "validate_stats": {
+    "n": 3,
+    "mean_r": -0.6889,
+    "sd": 0.5495,
+    "se": 0.3172,
+    "pf": 0.0,
+    "net": -1061.23
+   }
+  },
+  {
+   "train": [
+    "2024-10-01",
+    "2025-10-01"
+   ],
+   "validate": [
+    "2025-10-01",
+    "2026-01-01"
+   ],
+   "train_sessions": 248,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "mean_reversion",
+    "label": "Mean reversion to VWAP",
+    "params": {
+     "k": 1.5,
+     "rsi": 30
+    },
+    "timeframe": 15,
+    "side": "LONG",
+    "exit": "target_2R"
+   },
+   "key": "mean_reversion|{\"k\": 1.5, \"rsi\": 30}|15|LONG|target_2R",
+   "train_stats": {
+    "n": 30,
+    "mean_r": 0.2065,
+    "sd": 1.2619,
+    "se": 0.2304,
+    "pf": 1.3626,
+    "net": 2623.75,
+    "lb": -0.0239
+   },
+   "validate_stats": {
+    "n": 5,
+    "mean_r": -0.5233,
+    "sd": 0.4787,
+    "se": 0.2141,
+    "pf": 0.0,
+    "net": -1294.92
+   }
+  },
+  {
+   "train": [
+    "2025-01-01",
+    "2026-01-01"
+   ],
+   "validate": [
+    "2026-01-01",
+    "2026-04-01"
+   ],
+   "train_sessions": 248,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "bb_squeeze",
+    "label": "Bollinger squeeze breakout",
+    "params": {
+     "q": 0.2,
+     "vol": false
+    },
+    "timeframe": 15,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "key": "bb_squeeze|{\"q\": 0.2, \"vol\": false}|15|SHORT|target_2R",
+   "train_stats": {
+    "n": 46,
+    "mean_r": 0.0841,
+    "sd": 1.1664,
+    "se": 0.172,
+    "pf": 1.142,
+    "net": 1892.31,
+    "lb": -0.0879
+   },
+   "validate_stats": {
+    "n": 7,
+    "mean_r": -0.3793,
+    "sd": 0.833,
+    "se": 0.3148,
+    "pf": 0.3748,
+    "net": -1539.47
+   }
+  },
+  {
+   "train": [
+    "2025-04-01",
+    "2026-04-01"
+   ],
+   "validate": [
+    "2026-04-01",
+    "2026-06-22"
+   ],
+   "train_sessions": 246,
+   "configs_tried": 1632,
+   "chosen": {
+    "strategy": "orb",
+    "label": "Opening range breakout",
+    "params": {
+     "minutes": 30,
+     "stop": "mid"
+    },
+    "timeframe": 30,
+    "side": "SHORT",
+    "exit": "target_2R"
+   },
+   "key": "orb|{\"minutes\": 30, \"stop\": \"mid\"}|30|SHORT|target_2R",
+   "train_stats": {
+    "n": 53,
+    "mean_r": 0.1828,
+    "sd": 1.0374,
+    "se": 0.1425,
+    "pf": 1.4608,
+    "net": 5752.36,
+    "lb": 0.0403
+   },
+   "validate_stats": {
+    "n": 19,
+    "mean_r": -0.4913,
+    "sd": 0.7145,
+    "se": 0.1639,
+    "pf": 0.1924,
+    "net": -6172.24
+   }
+  }
+ ],
+ "walk_forward": {
+  "trades": 142,
+  "days": 139,
+  "expectancy_r": -0.1939,
+  "ci90_r": [
+   -0.341,
+   -0.0405
+  ],
+  "profit_factor": 0.61,
+  "net_rupees": -17527.01,
+  "win_rate": 33.8,
+  "folds_traded": 14,
+  "folds_positive_pct": 35.7,
+  "regimes": {
+   "nifty_up": {
+    "n": 76,
+    "expectancy_r": -0.2455
+   },
+   "nifty_down": {
+    "n": 66,
+    "expectancy_r": -0.1344
+   }
+  },
+  "max_drawdown_r": 30.28,
+  "drawdown_95pct_random_order_r": 37.14,
+  "max_losing_streak": 9,
+  "random_entry_expectancy_r": -0.2584,
+  "families_chosen": {
+   "vwap_pullback": 5,
+   "bb_squeeze": 2,
+   "pdh_pdl": 2,
+   "mean_reversion": 2,
+   "cpr_breakout": 1,
+   "volume_breakout": 1,
+   "orb": 1
+  }
+ }
+}
