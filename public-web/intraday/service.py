@@ -15,10 +15,15 @@ import urllib.parse
 import urllib.request
 
 from . import config, indicators as ind, store, suitability, universe
-from .bars import by_day
+from .bars import by_day, minute_of_session
 
 LOCAL = {"profiles": store.HERE.parent / "workspace" / "intraday" / "profiles",
-         "strategies": store.HERE.parent / "workspace" / "intraday" / "wf"}
+         "strategies": store.HERE.parent / "workspace" / "intraday" / "wf",
+         "learning": store.HERE.parent / "workspace" / "intraday" / "learning"}
+JOURNAL_LOCAL = store.HERE.parent / "workspace" / "intraday" / "journal.json"
+JOURNAL_URL = os.environ.get(
+    "INTRADAY_JOURNAL_URL",
+    "https://raw.githubusercontent.com/chanduchimera/india-skills-live-desk/paper-data/intraday.json")
 RESEARCH_URL = os.environ.get(
     "INTRADAY_RESEARCH_URL",
     "https://raw.githubusercontent.com/chanduchimera/india-skills-live-desk/research-data")
@@ -101,6 +106,102 @@ def get_strategies() -> dict:
         return {"ok": False, "error": "No strategy validation published yet (run `py -m intraday.discovery`)."}
     pooled = _research_file("_pooled.json", "strategies")
     return dict(doc, ok=True, pooled=pooled)
+
+
+_journal_cache: dict = {"t": 0.0, "doc": None}
+
+
+def journal() -> dict | None:
+    """The intraday paper journal: the local file, else the paper-data branch (cached a minute)."""
+    if JOURNAL_LOCAL.exists():
+        try:
+            return json.loads(JOURNAL_LOCAL.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    if time.time() - _journal_cache["t"] < 60:
+        return _journal_cache["doc"]
+    doc = None
+    try:
+        req = urllib.request.Request(JOURNAL_URL + "?t=%d" % time.time(), headers={"User-Agent": "india-intraday/1.0"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            doc = json.load(r)
+    except Exception:  # noqa: BLE001
+        doc = None
+    _journal_cache.update(t=time.time(), doc=doc)
+    return doc
+
+
+def get_learning() -> dict:
+    from . import learning
+    st = _research_file("state.json", "learning")
+    if st is None:
+        summ = _research_file("_summary.json", "strategies") or {}
+        st = learning.sync({"current": {}, "history": []}, summ, _research_file("_pooled.json", "strategies"))
+        st["derived"] = True
+    j = journal() or {}
+    return {"ok": True, "current": st["current"], "history": st["history"][-200:], "active": len(learning.active(st)),
+            "derived_from_summary": bool(st.get("derived")), "demoted_by_paper": j.get("demoted", {}),
+            "paper_by_stock": j.get("paper_by_stock", {}), "rules": learning.__doc__}
+
+
+def get_calls() -> dict:
+    from . import monitor, signals
+    j = journal()
+    lst = get_learning()
+    today = store.ist_today().isoformat()
+    out = {"ok": True, "active": lst["active"], "active_list": [dict(v, symbol=s) for s, v in lst["current"].items()
+                                                                  if v["status"] == "ACTIVE"],
+           "journal_found": j is not None, "today": today}
+    if not j:
+        out.update(calls_today=[], recent=[], summary=monitor.failure_summary([]), updated=None,
+                   note="No intraday paper journal yet: the GitHub Action writes it every 5 minutes in market hours.")
+    else:
+        calls = j.get("calls", [])
+        out.update(updated=j.get("updated"), calls_today=[c for c in calls if c.get("date") == today],
+                   recent=list(reversed(calls))[:60], summary=monitor.failure_summary(calls),
+                   last_run=(j.get("runs") or [None])[-1])
+    if not lst["active"]:
+        out["note"] = ("No stock has a validated strategy (Phase 4: all NO TRADE), so no calls are generated. "
+                       "Calls appear only when a strategy passes walk-forward and hold-out validation.")
+    out["caps"] = {"max_calls_day": signals.MAX_CALLS_DAY, "max_per_sector": signals.MAX_PER_SECTOR,
+                   "max_correlation": signals.MAX_CORR}
+    return out
+
+
+def get_failures() -> dict:
+    from . import monitor
+    j = journal() or {}
+    calls = j.get("calls", [])
+    losers = [c for c in calls if c.get("status") == "closed" and c.get("failure")]
+    return {"ok": True, "summary": monitor.failure_summary(calls), "losers": list(reversed(losers))[:100],
+            "missed": [c for c in reversed(calls) if c.get("status") == "missed"][:50], "classes": monitor.__doc__}
+
+
+def get_levels(symbol: str) -> dict:
+    """Today's levels and change log (closed bars only); outside market hours, the last stored session's."""
+    from . import levels
+    sym = symbol.strip().upper()
+    keys = {s["symbol"]: s["key"] for s in universe.stocks()}
+    if sym not in keys:
+        return {"ok": False, "error": "%s is not in the NIFTY 100 list" % sym}
+    now = store.ist_now()
+    days = by_day(store.load(sym, now.date() - _dt.timedelta(days=20), now.date()))
+    full = sorted(d for d in days if len(days[d]) >= 40 and d < now.date())
+    today = []
+    try:
+        today = [b for b in store.fetch_today(keys[sym]) if b.t.date() == now.date() and 0 <= minute_of_session(b.t) < 375]
+    except Exception:  # noqa: BLE001
+        today = []
+    if today and full:
+        res = levels.session(days[full[-1]], today, now)
+        res["session"] = now.date().isoformat()
+    elif len(full) >= 2:
+        res = levels.session(days[full[-2]], days[full[-1]])
+        res["session"] = full[-1].isoformat()
+        res["note"] = "Market closed or no bars yet today: the last stored session is shown."
+    else:
+        return {"ok": False, "error": "No recent bars stored on this server yet: open the scan first."}
+    return dict(res, ok=True, symbol=sym)
 
 
 def get_strategy(symbol: str) -> dict:

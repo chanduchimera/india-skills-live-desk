@@ -300,7 +300,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <div class="card-head">
       <div>
         <h2>Equity intraday: step 1, pick the right stocks</h2>
-        <div class="sub">Every NIFTY 100 stock is measured on its last 20 sessions of 5-minute bars and ranked for intraday suitability: enough movement to pay costs, clean directional days, liquidity, relative strength, interest and compression. This is a shortlist to study, not a trade call. Strategy discovery and backtests per stock come next; a stock gets calls only after a strategy validates out of sample.</div>
+        <div class="sub">Every NIFTY 100 stock is measured on its last 20 sessions of 5-minute bars and ranked for intraday suitability: enough movement to pay costs, clean directional days, liquidity, relative strength, interest and compression. This is a shortlist to study, not a trade call. Steps 2–6 below profile each stock, validate strategies out of sample, and generate paper calls only from strategies that passed.</div>
       </div>
       <div class="toolbar"><button id="btnIntraday">Rebuild</button></div>
     </div>
@@ -330,6 +330,21 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <div id="intStratTiles"></div>
     <div class="table-wrap" id="intStrats"><div class="ready-empty">Loading…</div></div>
     <details class="fold" style="margin-top:10px"><summary>Sector and universe level: one strategy pooled across a group of stocks</summary><div class="table-wrap" id="intPooled"></div></details>
+    <h3 style="margin-top:18px">Step 4: today's calls (paper)</h3>
+    <div class="sub">A call is generated only from a strategy that is currently active for that stock, on the close of its signal bar, with the backtest's own stop rules. Entry is the open of the next 5-minute bar. Caps: 5 calls a day, 2 per sector, none on a stock that moves with an open call (correlation above 0.7). A GitHub Action checks every 5 minutes in market hours and keeps the journal.</div>
+    <div class="status" id="intCallsStatus"><span class="dot"></span> Loading…</div>
+    <div id="intCallsTiles"></div>
+    <div class="table-wrap" id="intCalls"></div>
+    <details class="fold" style="margin-top:10px"><summary>Active strategies and recent calls</summary><div class="table-wrap" id="intActive"></div><div class="table-wrap" id="intRecent"></div></details>
+    <h3 style="margin-top:18px">Step 5: monitoring and failures</h3>
+    <div class="sub">Every call is followed bar by bar with the backtest's exit logic: filled or missed, MFE / MAE, exit reason, net result after costs. Losing calls get a failure class and contributing tags.</div>
+    <div id="intFailTiles"></div>
+    <div class="table-wrap" id="intFailures"></div>
+    <details class="fold" style="margin-top:8px"><summary>How failures are classified</summary><div class="rules" id="intFailRules"></div></details>
+    <h3 style="margin-top:18px">Step 6: strategy versions (learning)</h3>
+    <div class="sub">Strategies are promoted only from validation, replaced only by a better-validated challenger, retired when they stop validating, and demoted when the paper record is significantly negative. Every change is versioned and can be rolled back.</div>
+    <div class="table-wrap" id="intLearning"></div>
+    <details class="fold" style="margin-top:8px"><summary>Rules</summary><div class="rules" id="intLearnRules"></div></details>
     <p class="note">Research tool, education and paper trading only. No orders are placed.</p>
   </section>
   </div>
@@ -1526,8 +1541,8 @@ async function loadIntraday(force) {
   }
 }
 document.getElementById('btnIntraday').onclick = () => loadIntraday(true);
-document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); } }));
-if (localStorage.getItem('mainView') === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); }
+document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); loadIntLive(); } }));
+if (localStorage.getItem('mainView') === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); loadIntLive(); }
 
 // ---------------- Equity intraday: per-stock profiles (Phase 2)
 const intSym = s => `<a href="#" class="intSym" data-sym="${esc(s)}"><b>${esc(s)}</b></a>`;
@@ -1574,7 +1589,8 @@ async function openIntStock(sym) {
   try {
     const r = await api('/api/intraday/stock/' + encodeURIComponent(sym));
     if (!r.ok) { box.innerHTML = `<div class="status bad">${esc(r.error)}</div>`; return; }
-    box.innerHTML = renderIntStock(r);
+    box.innerHTML = renderIntStock(r) + `<div id="intLevels"><div class="status"><span class="dot"></span> Loading intraday levels…</div></div>`;
+    loadIntLevels(r.symbol);
   } catch (e) {
     box.innerHTML = `<div class="status bad">Could not load ${esc(sym)}: ${esc(e.message || e)}</div>`;
   }
@@ -1727,6 +1743,79 @@ function renderIntStrategy(s) {
   if ((fc.holdout_trades || []).length) h += `<details class="fold"><summary>Hold-out trades (${fc.holdout_trades.length})</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Date</th><th>Net R</th><th>Net ₹</th></tr></thead><tbody>
     ${fc.holdout_trades.map(t => `<tr><td>${esc(t.date)}</td><td class="${t.net_r > 0 ? 'up' : 'down'}" style="font-family:var(--mono)">${atrF(t.net_r)}</td><td>${rupee(t.net)}</td></tr>`).join('')}</tbody></table></div></details>`;
   return h;
+}
+
+// ---------------- Equity intraday: levels, calls, monitoring, learning (Phases 5-8)
+async function loadIntLevels(sym) {
+  const box = document.getElementById('intLevels');
+  if (!box) return;
+  try {
+    const r = await api('/api/intraday/levels/' + encodeURIComponent(sym));
+    if (!r.ok) { box.innerHTML = `<div class="ready-empty">${esc(r.error)}</div>`; return; }
+    const c = r.current || {}, log = (r.log || []).filter(e => e.t !== 'pre-open');
+    box.innerHTML = `<section class="card" style="margin:10px 0"><h3 style="margin-top:0">${esc(sym)} · intraday levels, session ${esc(r.session)}</h3>
+      <div class="sub">${esc(r.note || '')} Closed 5-minute bars only, as of ${esc(r.as_of || '—')} (${esc(r.bars)} bars, last close ${esc(r.last_close ?? '—')}).</div>
+      ${kv([['Day high / low', `${esc(c.day_high ?? '—')} / ${esc(c.day_low ?? '—')}`], ['Opening range 15 min', `${esc(c.or15_high ?? '—')} / ${esc(c.or15_low ?? '—')}`],
+        ['Opening range 30 min', `${esc(c.or30_high ?? '—')} / ${esc(c.or30_low ?? '—')}`], ['VWAP', esc(c.vwap ?? '—')],
+        ['Pre-open: PDH / PDL / PDC', `${esc(r.pre_open.pdh)} / ${esc(r.pre_open.pdl)} / ${esc(r.pre_open.pdc)}`],
+        ['Pivot · CPR', `${esc(r.pre_open.pivot)} · ${esc(r.pre_open.bc)} – ${esc(r.pre_open.tc)}`]])}
+      <details class="fold"><summary>Level change log (${log.length})</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Time</th><th>Level</th><th>Old</th><th>New</th><th>Reason</th></tr></thead><tbody>
+      ${log.map(e => `<tr><td>${esc(e.t)}</td><td>${esc(e.level)}</td><td>${esc(e.old ?? '')}</td><td>${esc(e.new ?? '')}</td><td>${esc(e.reason)}</td></tr>`).join('')}</tbody></table></div></details></section>`;
+  } catch (e) {
+    box.innerHTML = `<div class="ready-empty">Could not load levels: ${esc(e.message || e)}</div>`;
+  }
+}
+
+const callRow = c => `<tr><td>${esc((c.entry_t || '').slice(11))}</td><td>${intSym(c.symbol)}<div class="muted" style="font-size:11px">${esc(c.sector || '')}</div></td>
+  <td class="${c.side === 'LONG' ? 'up' : 'down'}">${esc(c.side)}</td><td>${esc(c.strategy)} · ${esc(c.timeframe)}-min<div class="muted" style="font-size:11px">exit ${esc(c.exit_rule)} · v${esc(c.version ?? '—')}</div></td>
+  <td style="font-family:var(--mono)">${esc(c.ref_price)} / ${esc(c.stop)} / ${esc(c.target ?? '—')}</td><td>${esc(c.qty)} · ${rupee(c.risk_rupees)}</td>
+  <td><b>${esc(c.status)}</b>${c.note ? `<div class="muted" style="font-size:11px">${esc(c.note)}</div>` : ''}</td>
+  <td style="font-family:var(--mono)">${c.status === 'closed' ? atrF(c.net_r) + ' R · ' + rupee(c.net) : (c.status === 'open' ? atrF(c.open_r) + ' R open' : '—')}</td>
+  <td>${c.mfe_r != null ? `${num(c.mfe_r)} / ${num(c.mae_r)}` : '—'}</td><td>${esc(c.reason || '')}${c.failure ? `<div class="down" style="font-size:11px">${esc(c.failure)}${(c.tags || []).length ? ' · ' + esc(c.tags.join(', ')) : ''}</div>` : ''}</td></tr>`;
+const CALL_HEAD = '<th>Entry</th><th>Stock</th><th>Side</th><th>Strategy</th><th>Ref / stop / target</th><th>Qty · risk</th><th>Status</th><th>Result</th><th>MFE / MAE R</th><th>Exit · failure</th>';
+let intLiveLoaded = false;
+async function loadIntLive() {
+  if (intLiveLoaded) return;
+  intLiveLoaded = true;
+  const st = document.getElementById('intCallsStatus');
+  try {
+    const [r, f, l] = await Promise.all([api('/api/intraday/calls'), api('/api/intraday/failures'), api('/api/intraday/learning')]);
+    setStatus(st, `${r.active} active strateg${r.active === 1 ? 'y' : 'ies'} · journal ${r.journal_found ? 'updated ' + esc(r.updated || '—') : 'not created yet'}${r.note ? '<br/>' + esc(r.note) : ''}`, r.active ? '' : 'bad');
+    const s = r.summary || {};
+    document.getElementById('intCallsTiles').innerHTML = `<div class="tiles">
+      ${tile('Active strategies', r.active, 'validated and not demoted', r.active ? 'tg' : 'sl')}
+      ${tile('Calls today', (r.calls_today || []).length, `cap ${r.caps.max_calls_day} a day, ${r.caps.max_per_sector} per sector`)}
+      ${tile('Open now', s.open ?? 0, 'pending entry or in the trade')}
+      ${tile('Paper record', s.closed ? `${atrF(s.expectancy_r)} R` : '—', s.closed ? `${s.closed} closed · ${s.wins} won · ${rupee(s.net_rupees)}` : 'no closed calls yet')}
+    </div>`;
+    document.getElementById('intCalls').innerHTML = (r.calls_today || []).length
+      ? `<table class="mini"><thead><tr>${CALL_HEAD}</tr></thead><tbody>${r.calls_today.map(callRow).join('')}</tbody></table>`
+      : `<div class="ready-empty">No calls today.${r.active ? '' : ' Nothing is validated, so nothing is called.'}</div>`;
+    document.getElementById('intActive').innerHTML = (r.active_list || []).length
+      ? `<table class="mini"><thead><tr><th>Stock</th><th>Version</th><th>Setting</th><th>Source</th><th>Walk-forward R (lower bound)</th><th>Hold-out R</th></tr></thead><tbody>${r.active_list.map(a => `<tr><td>${intSym(a.symbol)}</td><td>v${esc(a.version)}</td><td style="font-size:12px">${esc(a.key)}</td><td>${esc(a.source)}</td><td>${atrF((a.validation || {}).wf_expectancy_r)} (${atrF((a.validation || {}).wf_lb_r)})</td><td>${atrF((a.validation || {}).holdout_r)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="ready-empty">No active strategies.</div>';
+    document.getElementById('intRecent').innerHTML = (r.recent || []).length
+      ? `<h3>Recent calls</h3><table class="mini"><thead><tr><th>Date</th>${CALL_HEAD}</tr></thead><tbody>${r.recent.map(c => callRow(c).replace('<tr>', `<tr><td>${esc(c.date)}</td>`)).join('')}</tbody></table>` : '';
+    const fs = f.summary || {};
+    document.getElementById('intFailTiles').innerHTML = `<div class="tiles">
+      ${tile('Closed calls', fs.closed ?? 0, `${fs.missed ?? 0} missed entries`)}
+      ${tile('Expectancy', fs.closed ? `${atrF(fs.expectancy_r)} R` : '—', 'per closed call, after costs')}
+      ${tile('Most common failure', Object.entries(fs.failures || {}).slice(0, 1).map(([k, n]) => `${k} (${n})`)[0] || '—', 'losing calls')}
+      ${tile('Exit reasons', Object.entries(fs.exits || {}).map(([k, n]) => `${k} ${n}`).join(' · ') || '—', 'target / stop / time')}
+    </div>`;
+    document.getElementById('intFailures').innerHTML = (f.losers || []).length
+      ? `<table class="mini"><thead><tr><th>Date</th>${CALL_HEAD}</tr></thead><tbody>${f.losers.map(c => callRow(c).replace('<tr>', `<tr><td>${esc(c.date)}</td>`)).join('')}</tbody></table>`
+      : '<div class="ready-empty">No losing calls to analyse yet.</div>';
+    document.getElementById('intFailRules').innerHTML = `<pre style="white-space:pre-wrap;font-size:12px">${esc(f.classes || '')}</pre>`;
+    const cur = Object.values(l.current || {});
+    document.getElementById('intLearning').innerHTML = `<div class="muted" style="margin:6px 0">${l.active} active · ${cur.length} stocks with a version history${l.derived_from_summary ? ' · derived from the validation summary (no learning state published)' : ''}</div>`
+      + (cur.length ? `<table class="mini"><thead><tr><th>Stock</th><th>Version</th><th>Status</th><th>Setting</th><th>Since</th><th>Paper n · R</th></tr></thead><tbody>${cur.map(v => `<tr><td>${intSym(v.symbol)}</td><td>v${esc(v.version)}</td><td>${esc(v.status)}</td><td style="font-size:12px">${esc(v.key)}</td><td>${esc(v.since)}</td><td>${v.paper ? `${esc(v.paper.n)} · ${atrF(v.paper.expectancy_r)}` : '—'}</td></tr>`).join('')}</tbody></table>` : '<div class="ready-empty">No strategy has ever been promoted: none has passed validation.</div>')
+      + ((l.history || []).length ? `<h3>History</h3><table class="mini"><thead><tr><th>Time</th><th>Stock</th><th>Action</th><th>Version</th><th>Reason</th></tr></thead><tbody>${l.history.slice().reverse().map(e => `<tr><td>${esc(e.t)}</td><td>${esc(e.symbol)}</td><td>${esc(e.action)}</td><td>${esc(e.version ?? '')}</td><td>${esc(e.reason)}</td></tr>`).join('')}</tbody></table>` : '');
+    document.getElementById('intLearnRules').innerHTML = `<pre style="white-space:pre-wrap;font-size:12px">${esc(l.rules || '')}</pre>`;
+  } catch (e) {
+    intLiveLoaded = false;
+    setStatus(st, 'Could not load calls: ' + esc(e.message || e), 'bad');
+  }
 }
 
 document.getElementById('btnSegEquity').onclick = () => loadSegment('equity', true);

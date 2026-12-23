@@ -539,6 +539,26 @@ def intraday_strategy(symbol: str) -> dict[str, Any]:
     return intraday_service.get_strategy(symbol)
 
 
+@app.get("/api/intraday/calls")
+def intraday_calls() -> dict[str, Any]:
+    return intraday_service.get_calls()
+
+
+@app.get("/api/intraday/failures")
+def intraday_failures() -> dict[str, Any]:
+    return intraday_service.get_failures()
+
+
+@app.get("/api/intraday/learning")
+def intraday_learning() -> dict[str, Any]:
+    return intraday_service.get_learning()
+
+
+@app.get("/api/intraday/levels/{symbol}")
+def intraday_levels(symbol: str) -> dict[str, Any]:
+    return intraday_service.get_levels(symbol)
+
+
 @app.get("/api/intraday/stock/{symbol}")
 def intraday_stock(symbol: str) -> dict[str, Any]:
     return intraday_service.get_stock(symbol)

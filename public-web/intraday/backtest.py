@@ -154,8 +154,57 @@ def signals(f: Frame, fn: Callable, params: dict, side: int) -> list[Signal]:
     return out
 
 
-def simulate(base: Base, sigs: list[Signal], side: int, exit_name: str, max_per_day: int = MAX_PER_DAY) -> list[dict]:
+def walk(B: list[Bar], first: int, flat: int, side: int, entry: float, risk: float, exit_name: str,
+         atr15: float) -> dict:
+    """Manage one position bar by bar from bar `first` (entered at its open) up to bar `flat`, whose open is the
+    time exit. If `flat` is beyond the bars available the trade is still open: reason "open", exit None."""
     target_r, breakeven, trail = EXITS[exit_name]
+    stop = entry - side * risk
+    target = entry + side * risk * target_r if target_r else None
+    best = entry
+    mfe = mae = 0.0
+    exit_px, reason, j = None, "time", flat
+    for j in range(first, min(flat, len(B))):
+        b = B[j]
+        if side > 0:
+            if b.o <= stop:
+                exit_px, reason = b.o, "stop"
+            elif b.l <= stop:
+                exit_px, reason = stop, "stop"
+            elif target is not None and b.h >= target:
+                exit_px, reason = max(target, b.o), "target"
+        else:
+            if b.o >= stop:
+                exit_px, reason = b.o, "stop"
+            elif b.h >= stop:
+                exit_px, reason = stop, "stop"
+            elif target is not None and b.l <= target:
+                exit_px, reason = min(target, b.o), "target"
+        fav = side * ((b.h if side > 0 else b.l) - entry)
+        adv = side * (entry - (b.l if side > 0 else b.h))
+        if exit_px is None:
+            mfe, mae = max(mfe, fav), max(mae, adv)
+        elif reason == "target":
+            mfe, mae = max(mfe, side * (exit_px - entry)), max(mae, adv)
+            break
+        else:
+            mae = max(mae, side * (entry - exit_px))
+            break
+        best = max(best, b.h) if side > 0 else min(best, b.l)
+        if breakeven and fav >= risk:
+            stop = max(stop, entry) if side > 0 else min(stop, entry)
+        if trail and side * (best - entry) >= risk:
+            t = best - side * TRAIL_ATR * atr15
+            stop = max(stop, t) if side > 0 else min(stop, t)
+    else:
+        if flat < len(B):
+            j, exit_px = flat, B[flat].o
+        else:
+            j, reason = len(B) - 1, "open"
+    return {"exit": exit_px, "reason": reason, "j": j, "mfe": mfe, "mae": mae, "stop": stop, "target": target}
+
+
+def simulate(base: Base, sigs: list[Signal], side: int, exit_name: str, max_per_day: int = MAX_PER_DAY) -> list[dict]:
     trades = []
     busy = -1
     per_day: dict[int, int] = {}
@@ -173,46 +222,8 @@ def simulate(base: Base, sigs: list[Signal], side: int, exit_name: str, max_per_
         if risk <= 0 or risk > max(STOP_MAX_ATR * s.atr15, floor):
             continue
         risk = max(risk, floor)
-        stop = entry - side * risk
-        target = entry + side * risk * target_r if target_r else None
-        best = entry
-        mfe = mae = 0.0
-        exit_px, reason, j = None, "time", base.flat[k]
-        for j in range(s.entry5, base.flat[k]):
-            b = B[j]
-            if side > 0:
-                if b.o <= stop:
-                    exit_px, reason = b.o, "stop"
-                elif b.l <= stop:
-                    exit_px, reason = stop, "stop"
-                elif target is not None and b.h >= target:
-                    exit_px, reason = max(target, b.o), "target"
-            else:
-                if b.o >= stop:
-                    exit_px, reason = b.o, "stop"
-                elif b.h >= stop:
-                    exit_px, reason = stop, "stop"
-                elif target is not None and b.l <= target:
-                    exit_px, reason = min(target, b.o), "target"
-            fav = side * ((b.h if side > 0 else b.l) - entry)
-            adv = side * (entry - (b.l if side > 0 else b.h))
-            if exit_px is None:
-                mfe, mae = max(mfe, fav), max(mae, adv)
-            elif reason == "target":
-                mfe, mae = max(mfe, side * (exit_px - entry)), max(mae, adv)
-                break
-            else:
-                mae = max(mae, side * (entry - exit_px))
-                break
-            best = max(best, b.h) if side > 0 else min(best, b.l)
-            if breakeven and fav >= risk:
-                stop = max(stop, entry) if side > 0 else min(stop, entry)
-            if trail and side * (best - entry) >= risk:
-                t = best - side * TRAIL_ATR * s.atr15
-                stop = max(stop, t) if side > 0 else min(stop, t)
-        else:
-            j = base.flat[k]
-            exit_px = B[j].o
+        w = walk(B, s.entry5, base.flat[k], side, entry, risk, exit_name, s.atr15)
+        exit_px, reason, j, mfe, mae = w["exit"], w["reason"], w["j"], w["mfe"], w["mae"]
         es = costs.slippage_bps(bv, minute_of_session(B[s.entry5].t))
         xs = costs.slippage_bps(bv, minute_of_session(B[j].t), stop=reason == "stop")
         qty = costs.quantity(entry)

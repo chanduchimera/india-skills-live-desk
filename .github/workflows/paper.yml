@@ -12,6 +12,7 @@ on:
       - ".github/workflows/paper.yml"
       - "public-web/paper.py"
       - "public-web/swing_signals.py"
+      - "public-web/intraday/journal.py"
 
 permissions:
   contents: write
@@ -47,10 +48,16 @@ jobs:
       - name: Run paper trader
         run: python public-web/paper.py --journal pd/journal.json
 
+      - name: Run equity intraday paper runner (calls only from validated strategies)
+        continue-on-error: true
+        working-directory: public-web
+        run: python -m intraday.journal --journal ../pd/intraday.json
+
       - name: Save journal
         run: |
           cd pd
           git add journal.json
+          git add intraday.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "no change"
           else

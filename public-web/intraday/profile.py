@@ -665,14 +665,15 @@ def publish(push: bool = False) -> str:
             git("worktree", "add", "--detach", str(wt))
             git("checkout", "--orphan", "research-data", cwd=wt)
             git("rm", "-rf", "--quiet", ".", cwd=wt)
-    for src, sub in ((OUT, "profiles"), (OUT.parent / "wf", "strategies")):
+    for src, sub in ((OUT, "profiles"), (OUT.parent / "wf", "strategies"), (OUT.parent / "learning", "learning")):
         dest = wt / sub
         dest.mkdir(parents=True, exist_ok=True)
         for f in src.glob("*.json"):          # per-stock and summary files; the large *.configs.json.gz stay local
             shutil.copyfile(f, dest / f.name)
     (wt / "README.md").write_text("Research outputs for the equity intraday tab (data only): `profiles/` from "
                                   "`py -m intraday.profile`, `strategies/` (walk-forward validation) from "
-                                  "`py -m intraday.discovery`. Not investment advice.\n", encoding="utf-8")
+                                  "`py -m intraday.discovery`, `learning/` (strategy versions) from "
+                                  "`py -m intraday.learning sync`. Not investment advice.\n", encoding="utf-8")
     git("add", "-A", cwd=wt)
     if git("status", "--porcelain", cwd=wt):
         git("commit", "-q", "-m", "Research data " + store.ist_now().isoformat(timespec="minutes"), cwd=wt)
