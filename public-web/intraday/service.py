@@ -11,15 +11,17 @@ import os
 import threading
 import time
 import traceback
+import urllib.parse
 import urllib.request
 
 from . import config, indicators as ind, store, suitability, universe
 from .bars import by_day
 
-PROFILES_DIR = store.HERE.parent / "workspace" / "intraday" / "profiles"
+LOCAL = {"profiles": store.HERE.parent / "workspace" / "intraday" / "profiles",
+         "strategies": store.HERE.parent / "workspace" / "intraday" / "wf"}
 RESEARCH_URL = os.environ.get(
     "INTRADAY_RESEARCH_URL",
-    "https://raw.githubusercontent.com/chanduchimera/india-skills-live-desk/research-data/profiles")
+    "https://raw.githubusercontent.com/chanduchimera/india-skills-live-desk/research-data")
 _remote: dict[str, tuple[float, dict | None]] = {}
 
 SYNC_MONTHS = 7
@@ -63,25 +65,26 @@ def _saved() -> dict | None:
         return None
 
 
-def _research_file(name: str) -> dict | None:
+def _research_file(name: str, kind: str = "profiles") -> dict | None:
     """A research output: the local workspace copy, else the research-data branch (cached an hour)."""
-    p = PROFILES_DIR / name
+    p = LOCAL[kind] / name
     if p.exists():
         try:
             return json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
-    hit = _remote.get(name)
+    url = "%s/%s/%s" % (RESEARCH_URL, kind, urllib.parse.quote(name))
+    hit = _remote.get(url)
     if hit and time.time() - hit[0] < 3600:
         return hit[1]
     doc = None
     try:
-        req = urllib.request.Request("%s/%s" % (RESEARCH_URL, name), headers={"User-Agent": "india-intraday/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "india-intraday/1.0"})
         with urllib.request.urlopen(req, timeout=20) as r:
             doc = json.load(r)
     except Exception:  # noqa: BLE001
         doc = None
-    _remote[name] = (time.time(), doc)
+    _remote[url] = (time.time(), doc)
     return doc
 
 
@@ -89,6 +92,26 @@ def get_profiles() -> dict:
     doc = _research_file("_summary.json")
     if not doc:
         return {"ok": False, "error": "No profiles published yet (run `py -m intraday.profile` and publish)."}
+    return dict(doc, ok=True)
+
+
+def get_strategies() -> dict:
+    doc = _research_file("_summary.json", "strategies")
+    if not doc:
+        return {"ok": False, "error": "No strategy validation published yet (run `py -m intraday.discovery`)."}
+    pooled = _research_file("_pooled.json", "strategies")
+    return dict(doc, ok=True, pooled=pooled)
+
+
+def get_strategy(symbol: str) -> dict:
+    sym = symbol.strip().upper()
+    doc = _research_file("%s.json" % sym, "strategies")
+    if not doc:
+        return {"ok": False, "symbol": sym, "error": "No strategy validation for %s." % sym}
+    summ = _research_file("_summary.json", "strategies") or {}
+    row = next((r for r in summ.get("rows", []) if r["symbol"] == sym), None)
+    if row:
+        doc = dict(doc, final_verdict=row["verdict"], group=row.get("group"), group_strategy=row.get("strategy"))
     return dict(doc, ok=True)
 
 
@@ -126,11 +149,14 @@ def get_stock(sym: str) -> dict:
     if sym not in {s["symbol"] for s in universe.stocks()}:
         return {"ok": False, "error": "%s is not in the NIFTY 100 list" % sym}
     prof = _research_file("%s.json" % sym)
+    strat = get_strategy(sym)
+    strat = strat if strat.get("ok") else None
     try:
         live = levels_and_snapshot(sym)
     except Exception as e:  # noqa: BLE001
         live = {"levels": None, "snapshot": None, "note": "%s: %s" % (type(e).__name__, e)}
-    return {"ok": True, "symbol": sym, "profile": prof, "holdout_from": config.HOLDOUT_START.isoformat(), **live}
+    return {"ok": True, "symbol": sym, "profile": prof, "strategy": strat,
+            "holdout_from": config.HOLDOUT_START.isoformat(), **live}
 
 
 def get_scan(force: bool = False) -> dict:

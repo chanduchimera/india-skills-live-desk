@@ -324,6 +324,12 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <div class="toolbar" style="margin:8px 0"><input id="intSymIn" list="intSymList" placeholder="Stock symbol, e.g. RELIANCE" style="width:220px"/><datalist id="intSymList"></datalist><button id="btnIntStock">Open profile</button></div>
     <div id="intStock"></div>
     <details class="fold" style="margin-top:10px" id="intProfFold"><summary>All stock profiles: driver class, behaviour, dependency</summary><div class="table-wrap" id="intProfiles"><div class="ready-empty">Loading…</div></div></details>
+    <h3 style="margin-top:18px">Step 3: does any strategy survive validation?</h3>
+    <div class="sub">For each stock, 1,632 strategy settings (17 families × 4 parameter sets × 5/15/30-minute signals × long or short × 4 exits) are backtested on 5-minute bars after Zerodha costs and slippage. Walk-forward: choose on 12 months, trade the next 3 untouched months, roll forward. The last six months are a hold-out, checked once. A stock with no strategy passing every check is NO TRADE; no calls are generated for it.</div>
+    <details class="fold" style="margin-top:8px"><summary>Validation rules</summary><div id="intRules"></div></details>
+    <div id="intStratTiles"></div>
+    <div class="table-wrap" id="intStrats"><div class="ready-empty">Loading…</div></div>
+    <details class="fold" style="margin-top:10px"><summary>Sector and universe level: one strategy pooled across a group of stocks</summary><div class="table-wrap" id="intPooled"></div></details>
     <p class="note">Research tool, education and paper trading only. No orders are placed.</p>
   </section>
   </div>
@@ -1520,8 +1526,8 @@ async function loadIntraday(force) {
   }
 }
 document.getElementById('btnIntraday').onclick = () => loadIntraday(true);
-document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewIntraday') { loadIntraday(); loadIntProfiles(); } }));
-if (localStorage.getItem('mainView') === 'viewIntraday') { loadIntraday(); loadIntProfiles(); }
+document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); } }));
+if (localStorage.getItem('mainView') === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); }
 
 // ---------------- Equity intraday: per-stock profiles (Phase 2)
 const intSym = s => `<a href="#" class="intSym" data-sym="${esc(s)}"><b>${esc(s)}</b></a>`;
@@ -1590,6 +1596,7 @@ function renderIntStock(r) {
   } else {
     h += `<div class="sub">${esc(r.note || 'No recent bars on this server.')}</div>`;
   }
+  h += renderIntStrategy(r.strategy);
   if (!p) return h + `<div class="ready-empty">No research profile published for ${esc(r.symbol)} yet.</div></section>`;
   if (!p.ok) return h + `<div class="ready-empty">Profile skipped: ${esc(p.reason)}</div></section>`;
   const s = p.summary, b = p.behaviour, d = p.dependency, ins = p.indicators, pat = p.patterns, c = p.catalysts, drv = p.driver;
@@ -1647,6 +1654,79 @@ function renderIntStock(r) {
   <details class="fold"><summary>How the driver class is decided</summary>${kv(Object.entries(drv.rules || {}).map(([k, v]) => [k, esc(v) + ((drv.drivers || []).includes(k) ? ' <span class="up">✓</span>' : '')]))}
     <div class="sub">Technical-driven = indicator and pattern rules pass and nothing else; one rule = that class; several = Mixed. A price move alone is never read as fundamental strength.</div></details>`;
   return h + '</section>';
+}
+
+// ---------------- Equity intraday: strategy validation (Phase 4)
+const stratF = c => c ? `${esc(c.label)} · ${esc(c.timeframe)}-min · <span class="${c.side === 'LONG' ? 'up' : 'down'}">${esc(c.side)}</span> · exit ${esc(c.exit)}`
+  + `<div class="muted" style="font-size:11px">${esc(Object.entries(c.params || {}).map(([k, v]) => k + '=' + v).join(', '))}</div>` : '—';
+const stratVerdict = v => `<b class="${/^VALIDATED/.test(v || '') ? 'up' : (v === 'ERROR' ? 'down' : 'muted')}">${esc(v)}</b>`;
+let intStratLoaded = false;
+async function loadIntStrategies() {
+  if (intStratLoaded) return;
+  intStratLoaded = true;
+  const box = document.getElementById('intStrats');
+  try {
+    const r = await api('/api/intraday/strategies');
+    if (!r.ok) { box.innerHTML = `<div class="ready-empty">${esc(r.error)}</div>`; intStratLoaded = false; return; }
+    const rows = (r.rows || []).slice().sort((a, b) => (/^VALIDATED/.test(b.verdict) - /^VALIDATED/.test(a.verdict)) || (b.wf_expectancy_r ?? -9) - (a.wf_expectancy_r ?? -9));
+    const fails = {};
+    rows.forEach(x => (x.failed || []).forEach(f => { fails[f] = (fails[f] || 0) + 1; }));
+    document.getElementById('intRules').innerHTML = kv(Object.entries(r.checks || {}).map(([k, v]) => [k, esc(v)]))
+      + '<div class="sub">The strategy is chosen per fold by mean net R minus one standard error on the 12 training months (at least 30 trades, profit factor ≥ 1.1). A stock validated on its own must also beat the same setting on all other stocks in the hold-out.</div>';
+    document.getElementById('intStratTiles').innerHTML = `<div class="tiles">
+      ${tile('Validated on their own', r.validated, `of ${r.count} stocks`, r.validated ? 'tg' : '')}
+      ${tile('Validated through a group', r.validated_group ?? 0, 'sector / universe strategy that applies to the stock')}
+      ${tile('NO TRADE', rows.filter(x => !/^VALIDATED/.test(x.verdict)).length, 'no strategy passed every check')}
+      ${tile('Most common failure', Object.entries(fails).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => `${k} ${n}`).join(' · ') || '—', 'checks failed, count of stocks')}
+    </div>`;
+    box.innerHTML = `<table class="mini"><thead><tr><th>Stock</th><th>Verdict</th><th>Strategy (validated) or last choice</th><th>Walk-forward trades</th><th>Expectancy R [90% CI]</th><th>Profit factor</th><th>Folds positive</th><th>Hold-out n · R</th><th>Failed checks</th></tr></thead><tbody>
+      ${rows.map(x => `<tr><td>${intSym(x.symbol)}</td><td>${stratVerdict(x.verdict)}${x.group ? `<div class="muted" style="font-size:11px">${esc(x.group)}</div>` : ''}</td>
+        <td>${x.strategy ? stratF(x.strategy) : `<span class="muted">${x.final_choice ? stratF(x.final_choice) : esc(x.reason || 'nothing chosen')}</span>`}</td>
+        <td>${esc(x.wf_trades ?? '—')}</td><td style="font-family:var(--mono)">${atrF(x.wf_expectancy_r)}${x.wf_ci90_r ? ciF(x.wf_ci90_r[0], x.wf_ci90_r[1]) : ''}</td>
+        <td>${num(x.wf_profit_factor)}</td><td>${x.wf_folds_positive_pct == null ? '—' : num(x.wf_folds_positive_pct, 0) + '%'}</td>
+        <td>${x.holdout ? `${esc(x.holdout.n)} · <span style="font-family:var(--mono)">${atrF(x.holdout.mean_r)}</span>` : '—'}</td>
+        <td class="muted" style="font-size:12px">${esc((x.failed || []).join(', ') || '—')}</td></tr>`).join('')}</tbody></table>
+      <div class="muted" style="margin-top:6px">Generated ${esc(r.generated)} · hold-out from ${esc(r.holdout_from)}. R = net profit ÷ initial risk per trade, after costs.</div>`;
+    const pg = (r.pooled && r.pooled.groups) || [];
+    document.getElementById('intPooled').innerHTML = pg.length ? `<div class="sub">Trades of all stocks in a group are pooled; per fold the setting with the best pooled lower bound on train is traded on the next 3 months. Judged on the spread of fold results, because trades on one day across stocks move together.</div>
+      <table class="mini"><thead><tr><th>Group</th><th>Stocks</th><th>Verdict</th><th>Walk-forward trades</th><th>Mean of fold results R (90% lower bound)</th><th>Folds positive</th><th>Final setting</th><th>Hold-out n · R</th><th>Applies to</th></tr></thead><tbody>
+      ${pg.map(g => { const fc = g.final_choice || {}; return `<tr><td><b>${esc(g.group)}</b></td><td>${esc((g.stocks || []).length)}</td><td>${stratVerdict(g.verdict)}<div class="muted" style="font-size:11px">${esc((g.failed || []).join(', '))}</div></td>
+        <td>${esc(g.wf_trades ?? '—')}</td><td style="font-family:var(--mono)">${atrF(g.wf_fold_mean_r)} <span class="muted">(${atrF(g.wf_fold_lb90_r)})</span></td><td>${g.wf_folds_positive_pct == null ? '—' : num(g.wf_folds_positive_pct, 0) + '%'}</td>
+        <td>${stratF(fc.chosen)}</td><td>${fc.holdout_n ? `${esc(fc.holdout_n)} · <span style="font-family:var(--mono)">${atrF(fc.holdout_mean_r)}</span>` : '—'}</td>
+        <td style="font-size:12px">${esc((g.applies_to || []).join(', ') || '—')}</td></tr>`; }).join('')}</tbody></table>` : '<div class="ready-empty">Pooled results not published.</div>';
+  } catch (e) {
+    intStratLoaded = false;
+    box.innerHTML = `<div class="ready-empty">Could not load strategy validation: ${esc(e.message || e)}</div>`;
+  }
+}
+
+function renderIntStrategy(s) {
+  if (!s) return '<h3>Strategy validation</h3><div class="ready-empty">No strategy validation published for this stock yet.</div>';
+  if (!s.checks) return `<h3>Strategy validation</h3><div class="ready-empty">${esc(s.verdict)}: ${esc(s.reason || '')}</div>`;
+  const v = s.final_verdict || s.verdict, wf = s.walk_forward || {}, fc = s.final_choice || {}, ho = fc.holdout || {};
+  let h = `<h3>Strategy validation</h3><div class="tiles">
+    ${tile('Verdict', v, v === 'VALIDATED (group)' ? `through ${s.group}` : (/^VALIDATED/.test(v) ? 'passed every check' : `${(s.failed || []).length} of ${Object.keys(s.checks).length} checks failed`), /^VALIDATED/.test(v) ? 'tg' : 'sl')}
+    ${tile('Walk-forward', wf.trades ? `${atrF(wf.expectancy_r)} R` : '—', wf.trades ? `${wf.trades} trades · PF ${num(wf.profit_factor)} · 90% CI ${atrF((wf.ci90_r || [])[0])} to ${atrF((wf.ci90_r || [])[1])}` : 'no trades')}
+    ${tile('Hold-out', ho.n ? `${atrF(ho.mean_r)} R` : '—', ho.n ? `${ho.n} trades · ${ho.from} to ${ho.to}` : 'nothing chosen')}
+    ${tile('Settings tested', s.configs_tested, `${(s.folds || []).length} walk-forward folds`)}
+  </div>`;
+  if (v === 'VALIDATED (group)') h += `<div class="sub">This stock did not validate on its own; it uses the ${esc(s.group)} strategy: ${stratF(s.group_strategy)}</div>`;
+  h += kv([['Strategy', /^VALIDATED/.test(s.verdict) ? stratF(fc.chosen) : '<span class="muted">none: NO TRADE</span>'],
+    ['Last choice (12 months before the hold-out)', stratF(fc.chosen)],
+    ...Object.entries(s.checks).map(([k, c]) => [k, `${c.pass ? '<span class="up">✓ pass</span>' : '<span class="down">✗ fail</span>'} <span class="muted">${esc(c.rule)}</span>`])]);
+  if (wf.trades) h += `<details class="fold"><summary>Walk-forward detail</summary>${kv([
+    ['Win rate · net ₹ (₹1 lakh orders)', `${num(wf.win_rate, 1)}% · ${rupee(wf.net_rupees)}`],
+    ['Folds traded · positive', `${esc(wf.folds_traded)} · ${num(wf.folds_positive_pct, 0)}%`],
+    ['Nifty above / below its 50-day average', Object.entries(wf.regimes || {}).map(([k, x]) => `${esc(k)}: ${atrF(x.expectancy_r)} R (n=${esc(x.n)})`).join(' · ')],
+    ['Max drawdown · 95% of random orderings', `${num(wf.max_drawdown_r)} R · ${num(wf.drawdown_95pct_random_order_r)} R · longest losing streak ${esc(wf.max_losing_streak)}`],
+    ['Random entries in the same engine', `${atrF(wf.random_entry_expectancy_r)} R`],
+    ['Families chosen across folds', Object.entries(wf.families_chosen || {}).map(([k, n]) => `${esc(k)} ${n}`).join(' · ')]])}</details>`;
+  h += `<details class="fold"><summary>Folds: what was chosen on train, and what it did next</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Validate window</th><th>Chosen on the previous 12 months</th><th>Train n · R</th><th>Validate n · R</th></tr></thead><tbody>
+    ${(s.folds || []).map(f => { const t = f.train_stats || {}, w = f.validate_stats || {}; return `<tr><td>${esc(f.validate[0])} to ${esc(f.validate[1])}</td><td>${f.chosen ? stratF(f.chosen) : `<span class="muted">${esc(f.note || '—')}</span>`}</td>
+      <td>${f.chosen ? `${esc(t.n)} · <span style="font-family:var(--mono)">${atrF(t.mean_r)}</span>` : '—'}</td><td class="${(w.mean_r || 0) > 0 ? 'up' : ((w.mean_r || 0) < 0 ? 'down' : '')}">${f.chosen ? `${esc(w.n)} · <span style="font-family:var(--mono)">${atrF(w.mean_r)}</span>` : '—'}</td></tr>`; }).join('')}</tbody></table></div></details>`;
+  if ((fc.holdout_trades || []).length) h += `<details class="fold"><summary>Hold-out trades (${fc.holdout_trades.length})</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Date</th><th>Net R</th><th>Net ₹</th></tr></thead><tbody>
+    ${fc.holdout_trades.map(t => `<tr><td>${esc(t.date)}</td><td class="${t.net_r > 0 ? 'up' : 'down'}" style="font-family:var(--mono)">${atrF(t.net_r)}</td><td>${rupee(t.net)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  return h;
 }
 
 document.getElementById('btnSegEquity').onclick = () => loadSegment('equity', true);

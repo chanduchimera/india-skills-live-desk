@@ -529,6 +529,16 @@ def intraday_profiles() -> dict[str, Any]:
     return intraday_service.get_profiles()
 
 
+@app.get("/api/intraday/strategies")
+def intraday_strategies() -> dict[str, Any]:
+    return intraday_service.get_strategies()
+
+
+@app.get("/api/intraday/strategies/{symbol}")
+def intraday_strategy(symbol: str) -> dict[str, Any]:
+    return intraday_service.get_strategy(symbol)
+
+
 @app.get("/api/intraday/stock/{symbol}")
 def intraday_stock(symbol: str) -> dict[str, Any]:
     return intraday_service.get_stock(symbol)
