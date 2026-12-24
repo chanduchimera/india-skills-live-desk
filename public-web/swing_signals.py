@@ -29,8 +29,14 @@ SEGMENTS: dict[str, dict[str, Any]] = {
         "label": "Equity swing (Nifty 50 stocks)",
         "cost_pct": 0.25,
         "market_filter": "^NSEI",
+        # v2 (2026-12-24), chosen on 2016-2021 and checked on 2022-2026: Nifty must also be above its 50-day
+        # average (unseen-period avg +0.23% -> +0.55% a trade, worst month -116% -> -43%), a 5 ATR stop
+        # (3 ATR stopped out normal dips), and a cap so a sell-off cannot stack correlated buys.
+        "market_mas": (200, 50),
+        "max_open": 10,
+        "new_per_day": 3,
         "instruments": {s: {"yahoo": s + ".NS", "long": True, "short": False, "trend_ma": 200, "rsi": 5,
-                            "exit_ma": 10, "max_days": 15, "stop_atr": 3.0} for s in NIFTY50},
+                            "exit_ma": 10, "max_days": 15, "stop_atr": 5.0} for s in NIFTY50},
         "how": "Buy the stock in cash (delivery / CNC). No shorting.",
     },
     "commodity": {
@@ -48,6 +54,9 @@ SEGMENTS: dict[str, dict[str, Any]] = {
         "how": "Trade the MCX future in the same direction; use the % stop and the exit rule (the USD contract drives MCX).",
     },
 }
+
+RULES_VERSION = {"equity": "v2 2026-12-24: Nifty above 200- and 50-day averages, 5 ATR stop, max 10 open / 3 new a day",
+                 "commodity": "v1"}
 
 _BARS: dict[str, tuple[float, list]] = {}
 BARS_TTL = 6 * 3600
@@ -143,27 +152,26 @@ def _signal_side(i: int, c: list, ind: dict, cfg: dict, mkt_ok: bool) -> int:
     return 0
 
 
-def simulate(bars: list[tuple], cfg: dict[str, Any], cost: float, mkt_up: dict | None = None) -> list[dict[str, Any]]:
-    """Every trade the rules took on these bars; the last one may still be open."""
+def candidates(bars: list[tuple], cfg: dict[str, Any], cost: float,
+               mkt_up: dict | None = None) -> list[dict[str, Any]]:
+    """Every signal day with the trade it would give, before the portfolio caps; the last may still be open."""
     ind = _indicators(bars, cfg)
     o = [b[1] for b in bars]
     h = [b[2] for b in bars]
     l = [b[3] for b in bars]
     c = [b[4] for b in bars]
-    trades: list[dict[str, Any]] = []
-    i = 0
-    while i < len(c):
+    out: list[dict[str, Any]] = []
+    for i in range(len(c)):
         side = _signal_side(i, c, ind, cfg, True if mkt_up is None else mkt_up.get(bars[i][0], False))
         if not side:
-            i += 1
             continue
         entry = c[i]
         stop = entry - side * cfg["stop_atr"] * ind["atr"][i]
         t = {"side": "BUY" if side == 1 else "SELL", "signal_date": str(bars[i][0]), "entry": round(entry, 2),
              "stop": round(stop, 2), "stop_pct": round(abs(entry - stop) / entry * 100, 2), "status": "open",
+             "rsi2": round(ind["rsi"][i], 1),
              "exit_rule": f"close {'above' if side == 1 else 'below'} {cfg['exit_ma']}-day average or day {cfg['max_days']}"}
-        j = i + 1
-        while j < len(c):
+        for j in range(i + 1, len(c)):
             if (side == 1 and l[j] <= stop) or (side == -1 and h[j] >= stop):
                 x, why = (min(o[j], stop) if side == 1 else max(o[j], stop)), "stop"
             elif (side == 1 and c[j] > ind["exit"][j]) or (side == -1 and c[j] < ind["exit"][j]):
@@ -171,7 +179,6 @@ def simulate(bars: list[tuple], cfg: dict[str, Any], cost: float, mkt_up: dict |
             elif j - i >= cfg["max_days"]:
                 x, why = c[j], "time"
             else:
-                j += 1
                 continue
             t.update(status="closed", exit_date=str(bars[j][0]), exit=round(x, 2), reason=why, days=j - i,
                      ret_pct=round(side * (x / entry - 1) * 100 - cost, 2))
@@ -180,27 +187,73 @@ def simulate(bars: list[tuple], cfg: dict[str, Any], cost: float, mkt_up: dict |
             last = c[-1]
             t.update(days=len(c) - 1 - i, now=round(last, 2), ret_pct=round(side * (last / entry - 1) * 100 - cost, 2),
                      exit_avg=round(ind["exit"][-1], 2) if ind["exit"][-1] else None)
-            trades.append(t)
-            break
-        trades.append(t)
-        i = j + 1
-    return trades
+        out.append(t)
+    return out
 
 
-def _market_up(symbol: str | None, rng: str) -> dict | None:
+def select(cands: list[dict[str, Any]], max_open: int | None = None,
+           new_per_day: int | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Take signals day by day, deepest dip first: one trade per instrument at a time, at most `max_open` open
+    and `new_per_day` new. Returns (taken, skipped by a cap)."""
+    by_day: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for t in cands:
+        by_day[t["signal_date"]].append(t)
+    taken: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
+    held: list[dict[str, Any]] = []
+    busy: dict[str, str] = {}
+    for d in sorted(by_day):
+        held = [t for t in held if t["status"] == "open" or t["exit_date"] > d]
+        new = 0
+        for t in sorted(by_day[d], key=lambda t: t["rsi2"] if t["side"] == "BUY" else -t["rsi2"]):
+            if busy.get(t["symbol"], "") >= d:
+                continue
+            if max_open and len(held) >= max_open:
+                skipped.append(dict(t, skipped=f"{max_open} positions already open"))
+                continue
+            if new_per_day and new >= new_per_day:
+                skipped.append(dict(t, skipped=f"{new_per_day} new trades already taken that day"))
+                continue
+            taken.append(t)
+            held.append(t)
+            busy[t["symbol"]] = "9999" if t["status"] == "open" else t["exit_date"]
+            new += 1
+    return taken, skipped
+
+
+def simulate(bars: list[tuple], cfg: dict[str, Any], cost: float, mkt_up: dict | None = None) -> list[dict[str, Any]]:
+    """Every trade the rules took on one instrument (no portfolio caps); the last one may still be open."""
+    taken, _ = select([dict(t, symbol="") for t in candidates(bars, cfg, cost, mkt_up)])
+    return [{k: v for k, v in t.items() if k != "symbol"} for t in taken]
+
+
+def _market_up(symbol: str | None, rng: str, mas: tuple[int, ...] = (200,)) -> dict | None:
+    """Date -> True when the market index closes above every one of the given moving averages."""
     if not symbol:
         return None
     bars = fetch_daily(symbol, rng)
     c = [b[4] for b in bars]
+    pre = [0.0]
+    for x in c:
+        pre.append(pre[-1] + x)
     out = {}
-    s = 0.0
     for i, x in enumerate(c):
-        s += x
-        if i >= 200:
-            s -= c[i - 200]
-        if i >= 199:
-            out[bars[i][0]] = x > s / 200
+        if i >= max(mas) - 1:
+            out[bars[i][0]] = all(x > (pre[i + 1] - pre[i + 1 - p]) / p for p in mas)
     return out
+
+
+def _portfolio(seg: dict[str, Any], data: dict[str, list], mkt: dict | None,
+               patch=None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    cands = []
+    for name, cfg in seg["instruments"].items():
+        bars = data.get(cfg["yahoo"])
+        if not bars:
+            continue
+        if patch:
+            bars = patch(name, bars)
+        cands += [dict(t, symbol=name) for t in candidates(bars, cfg, seg["cost_pct"], mkt)]
+    return select(cands, seg.get("max_open"), seg.get("new_per_day"))
 
 
 def _stats(trades: list[dict[str, Any]]) -> dict[str, Any]:
@@ -235,18 +288,14 @@ def backtest(segment: str, force: bool = False) -> dict[str, Any]:
     hit = _BT.get(segment)
     if hit and not force and _time.time() - hit[0] < BT_TTL:
         return hit[1]
-    mkt = _market_up(seg["market_filter"], "10y")
+    mkt = _market_up(seg["market_filter"], "10y", seg.get("market_mas", (200,)))
     data = _fetch_many([c["yahoo"] for c in seg["instruments"].values()], "10y")
-    trades: list[dict[str, Any]] = []
+    trades, skipped = _portfolio(seg, data, mkt)
     per: list[dict[str, Any]] = []
-    for name, cfg in seg["instruments"].items():
-        bars = data.get(cfg["yahoo"])
-        if not bars:
-            continue
-        tr = [{**t, "symbol": name} for t in simulate(bars, cfg, seg["cost_pct"], mkt)]
-        trades += tr
-        st = _stats(tr)
-        per.append({"symbol": name, **{k: st.get(k) for k in ("trades", "win_rate", "avg_pct", "profit_factor")}})
+    for name in seg["instruments"]:
+        st = _stats([t for t in trades if t["symbol"] == name])
+        if st.get("trades"):
+            per.append({"symbol": name, **{k: st.get(k) for k in ("trades", "win_rate", "avg_pct", "profit_factor")}})
     closed = [t for t in trades if t["status"] == "closed"]
     out = {
         "ok": True, "segment": segment, "label": seg["label"],
@@ -255,6 +304,8 @@ def backtest(segment: str, force: bool = False) -> dict[str, Any]:
         "by_instrument": sorted(per, key=lambda x: -(x["trades"] or 0)),
         "trades": sorted(closed, key=lambda t: t["signal_date"], reverse=True)[:300],
         "all_trades": trades,
+        "skipped_by_cap": len(skipped),
+        "rules_version": RULES_VERSION[segment],
         "costs": f"{seg['cost_pct']}% round trip deducted from every trade",
         "note": ("Entry at the signal day's close, exit at a later close (or the stop). "
                  + ("Stocks are today's Nifty 50, so delisted / dropped names are missing (survivorship bias). "
@@ -269,7 +320,7 @@ def backtest(segment: str, force: bool = False) -> dict[str, Any]:
 def scan(segment: str) -> dict[str, Any]:
     seg = SEGMENTS[segment]
     now = datetime.now(IST)
-    mkt = _market_up(seg["market_filter"], "2y")
+    mkt = _market_up(seg["market_filter"], "2y", seg.get("market_mas", (200,)))
     data = _fetch_many([c["yahoo"] for c in seg["instruments"].values()], "2y")
     live: dict[str, float] = {}
     if segment == "equity":
@@ -282,21 +333,30 @@ def scan(segment: str) -> dict[str, Any]:
     if mkt:
         last_day = max(mkt)
         market_ok = mkt[last_day]
-    rows, signals, open_pos = [], [], []
+    def patch(name: str, bars: list) -> list:
+        if name in live and live[name] and bars[-1][0] == now.date():
+            d, o, h, l, _c = bars[-1]
+            px = live[name]
+            return bars[:-1] + [(d, o, max(h, px), min(l, px), px)]
+        return bars
+
+    mk = None
+    if mkt is not None:
+        mk = dict(mkt)
+        mk[max(mkt)] = market_ok
+    taken, skipped = _portfolio(seg, data, mk, patch)
+    last_by: dict[str, dict[str, Any]] = {}
+    for t in taken:
+        last_by[t["symbol"]] = t
+    skipped_today = {(t["symbol"], t["signal_date"]): t["skipped"] for t in skipped}
+    rows, signals, open_pos, capped = [], [], [], []
     for name, cfg in seg["instruments"].items():
         bars = data.get(cfg["yahoo"])
         if not bars or len(bars) < cfg["trend_ma"] + 5:
             rows.append({"symbol": name, "error": "no data"})
             continue
-        if name in live and live[name] and bars[-1][0] == now.date():
-            d, o, h, l, _c = bars[-1]
-            px = live[name]
-            bars = bars[:-1] + [(d, o, max(h, px), min(l, px), px)]
-        mk = None
-        if mkt is not None:
-            mk = dict(mkt)
-            mk[bars[-1][0]] = market_ok
-        trades = simulate(bars, cfg, seg["cost_pct"], mk)
+        bars = patch(name, bars)
+        trades = [last_by[name]] if name in last_by else []
         ind = _indicators(bars, cfg)
         c = [b[4] for b in bars]
         i = len(c) - 1
@@ -318,6 +378,10 @@ def scan(segment: str) -> dict[str, Any]:
         if last and last["status"] == "open" and last["signal_date"] != row["date"]:
             row["state"] = "in trade"
             open_pos.append({"symbol": name, **last, "mcx": cfg.get("mcx")})
+        elif side and not (last and last["status"] == "open" and last["signal_date"] == row["date"]):
+            row["state"] = "skipped"
+            capped.append({"symbol": name, "price": row["price"], "rsi2": row["rsi2"],
+                           "why": skipped_today.get((name, row["date"]), "portfolio cap")})
         elif side:
             row["state"] = "signal"
             stop = c[i] - side * cfg["stop_atr"] * ind["atr"][i]
@@ -332,7 +396,8 @@ def scan(segment: str) -> dict[str, Any]:
                         f"{cfg['trend_ma']}-day average {row['trend_ma']}",
                         f"2-day RSI {row['rsi2']} — a sharp {'dip' if side == 1 else 'rally'} against the trend",
                         f"Stop {cfg['stop_atr']} ATR away ({round(abs(c[i] - stop) / c[i] * 100, 2)}%)"]
-                       + (["Nifty is above its 200-day average (market filter on)"] if seg["market_filter"] else []),
+                       + ([f"Nifty is above its {' and '.join(str(m) for m in seg.get('market_mas', (200,)))}-day "
+                           f"averages (market filter on)"] if seg["market_filter"] else []),
             })
         rows.append(row)
     if segment == "equity":
@@ -345,8 +410,12 @@ def scan(segment: str) -> dict[str, Any]:
                 "session in the same direction; skip it if the price has already moved more than half the stop.")
     return {
         "ok": True, "segment": segment, "label": seg["label"], "as_of": now.strftime("%Y-%m-%d %H:%M"),
-        "market_filter": None if not seg["market_filter"] else {"symbol": "Nifty 50", "above_200dma": market_ok},
-        "signals": signals, "open": open_pos, "rows": rows, "when": when, "how": seg["how"],
+        "market_filter": None if not seg["market_filter"] else {
+            "symbol": "Nifty 50", "ok": market_ok, "above_200dma": market_ok,
+            "rule": "Nifty above its " + " and ".join(str(m) for m in seg.get("market_mas", (200,))) + "-day averages"},
+        "signals": signals, "open": open_pos, "skipped_by_cap": capped, "rows": rows, "when": when, "how": seg["how"],
+        "rules_version": RULES_VERSION[segment],
+        "caps": {"max_open": seg.get("max_open"), "new_per_day": seg.get("new_per_day")},
         "price_source": "Groww live + Yahoo daily" if live else "Yahoo daily",
     }
 

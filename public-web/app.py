@@ -483,6 +483,7 @@ def paper_journal() -> dict[str, Any]:
             "stats_live": paper.stats([t for t in trades if t.get("source") == "live"]),
             "days": paper.summarise_days(trades), "trades": trades[::-1][:400], "runs": (j.get("runs") or [])[:10],
             "swing": j.get("swing"), "swing_go_live": j.get("swing_go_live"), "runner": live_runner.state,
+            "swing_rules": j.get("swing_rules"), "swing_archive": j.get("swing_archive"),
             "lunch_gate": lunch_gate.summary(j.get("lunch_gate"))}
 
 

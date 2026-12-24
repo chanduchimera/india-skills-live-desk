@@ -277,6 +277,15 @@ def _swing(j: dict[str, Any], now: datetime, log: list[str]) -> None:
             log.append(f"SWING {t['segment']} {t['side']} {t['symbol']} @ {t['entry']} ({t['signal_date']})")
         elif prev.get("status") != t["status"]:
             log.append(f"SWING CLOSED {t['symbol']} {t.get('reason')} {t.get('ret_pct')}%")
+    rules = swing_signals.RULES_VERSION["equity"]
+    if j.get("swing_rules", "v1") != rules:
+        prev = ((j.get("swing") or {}).get("stats") or {}).get("equity")
+        if prev:
+            j.setdefault("swing_archive", []).append({
+                "rules": j.get("swing_rules") or "v1: Nifty above 200-day average only, 3 ATR stop, no position cap",
+                "until": now.date().isoformat(), "equity": prev})
+        log.append(f"swing equity rules changed to {rules}; trades recomputed under the new rules")
+        j["swing_rules"] = rules
     j["swing_go_live"] = go_live
     j["swing"] = {"date": now.date().isoformat(), "updated": now.strftime("%Y-%m-%d %H:%M IST"), **res}
 
@@ -310,7 +319,11 @@ def run(path: Path, now: datetime | None = None) -> dict[str, Any]:
         if t["source"] == "replay" and t["status"] == "closed" and t["date"] >= cutoff and "priced" not in t:
             _real_premiums(t, t["engine"], now)
             t["priced"] = now.strftime("%Y-%m-%d %H:%M")
-    if (now.time() >= CLOSE_AFTER or not j.get("swing")) and (j.get("swing") or {}).get("date") != now.date().isoformat():
+    import swing_signals
+
+    stale_rules = j.get("swing_rules", "v1") != swing_signals.RULES_VERSION["equity"]
+    if stale_rules or ((now.time() >= CLOSE_AFTER or not j.get("swing"))
+                       and (j.get("swing") or {}).get("date") != now.date().isoformat()):
         _swing(j, now, log)
     j["trades"].sort(key=lambda t: (t["signal_time"], t["index"]))
     j["updated"] = now.strftime("%Y-%m-%d %H:%M IST")

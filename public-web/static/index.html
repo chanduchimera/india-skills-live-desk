@@ -60,6 +60,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px 20px 60px; }
 .nav button.risk.active { background: linear-gradient(135deg, #d97706, #b45309); box-shadow: 0 4px 18px rgba(245,158,11,.3); }
 .nav { scrollbar-width: none; } .nav::-webkit-scrollbar { display: none; }
 .view { display: none; } .view.active { display: block; }
+.subnav { margin-top: -8px; padding: 4px; } .subnav button { min-width: 120px; padding: 7px 10px; font-size: .85rem; }
+.subnav.hidden { display: none; }
 @media (max-width: 720px) {
   .ticker { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 80%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .ticker::-webkit-scrollbar { display: none; }
@@ -255,20 +257,23 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
   <nav class="nav" id="mainNav">
     <button data-view="viewIndex" class="active">Index option calls</button>
     <button data-view="viewExpiry" class="risk">⚡ Expiry-day risk trades</button>
-    <button data-view="viewMomentum">NIFTY 100 momentum</button>
-    <button data-view="viewIntraday">Equity intraday (research)</button>
-    <button data-view="viewEquity">Equity swing</button>
+    <button data-view="viewEquity" data-group="equity">Equity</button>
     <button data-view="viewCommodity">Gold &amp; Natural gas</button>
     <button data-view="viewJournal">📒 Trade history</button>
     <button data-view="viewSkills">Skills toolkit</button>
+  </nav>
+  <nav class="nav subnav hidden" id="eqNav">
+    <button data-view="viewEquity">Calls — Nifty 50 dip-buy</button>
+    <button data-view="viewMomentum">Momentum leaders (ranking, no calls)</button>
+    <button data-view="viewIntraday">Intraday research (no calls yet)</button>
   </nav>
 
   <div class="view" id="viewMomentum">
   <section class="card">
     <div class="card-head">
       <div>
-        <h2>NIFTY 100 momentum — every stock analysed on its own</h2>
-        <div class="sub">Each stock gets a momentum rank (trend strength, 12- and 6-month relative strength, sector strength, volume). Calls are only sharp 1–2 day dips in the leaders (rank 60+), because that is what held up in the backtest. Breakouts, retests and pullbacks are shown as setups with their own record.</div>
+        <h2>Momentum leaders — NIFTY 100 ranking (no calls)</h2>
+        <div class="sub">Each stock gets a momentum rank (trend strength, 12- and 6-month relative strength, sector strength, volume). This page is for study: the dip list below uses the old market filter and its backtest is close to breakeven (+0.05R a trade), so it does not give calls. Equity calls come only from the Nifty 50 dip-buy tab.</div>
       </div>
       <div class="toolbar"><button id="btnMomentum">Scan now</button></div>
     </div>
@@ -277,13 +282,13 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <details class="fold"><summary>How calls are chosen</summary>
       <div class="rules"><ol>
         <li>Momentum rank 0–100 = 40% trend (ADX + EMA 20/50/200 stack) + 35% relative strength (12-1 and 6-1 month return percentile) + 15% sector strength + 10% volume expansion.</li>
-        <li>Call: rank ≥ 60, Nifty above its 200-day average, stock above its 200-day average, 2-day RSI below 5, 20-day turnover ≥ ₹25 cr. At most 10 a day and 3 per sector, highest rank first.</li>
-        <li>Exit at the first close above the 10-day average, after 15 trading days, or at a 3 ATR stop. Risk-based size: the stop is wide, the win rate is high, the average win is small.</li>
-        <li>Final calls are checked against the last 72 hours of NSE filings and headlines; risk / regulatory news demotes a call to watch.</li>
-        <li>Setups (breakout, retest, trend pullback, reversal) carry a structure stop of 1–2.5 daily ATR, targets at 2R / 3R capped below resistance, and an 8-factor score. They lost money after costs in 2024–2026, so they are never calls.</li>
+        <li>Dip list: rank ≥ 60, Nifty above its 200-day average, stock above its 200-day average, 2-day RSI below 5, 20-day turnover ≥ ₹25 cr. At most 10 a day and 3 per sector, highest rank first. Study only.</li>
+        <li>Exit at the first close above the 10-day average, after 15 trading days, or at the shared 5 ATR stop.</li>
+        <li>Dips are checked against the last 72 hours of NSE filings and headlines; risk / regulatory news demotes one to watch.</li>
+        <li>Setups (breakout, retest, trend pullback, reversal) carry a structure stop of 1–2.5 daily ATR, targets at 2R / 3R capped below resistance, and an 8-factor score. They lost money after costs in 2024–2026.</li>
       </ol></div>
     </details>
-    <h3>Calls today</h3>
+    <h3>Dips in leaders today (study only, not calls)</h3>
     <div id="momCalls"><div class="ready-empty">Scanning…</div></div>
     <h3>Backtest record</h3>
     <div id="momBt"><div class="ready-empty">Loading backtest…</div></div>
@@ -299,7 +304,8 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
   <section class="card">
     <div class="card-head">
       <div>
-        <h2>Equity intraday: step 1, pick the right stocks</h2>
+        <h2>Equity intraday research — no calls until a strategy passes validation</h2>
+        <div class="sub" style="margin-bottom:6px"><b>Current result: all 100 stocks are NO TRADE</b> (no strategy held up out of sample after costs), so this research pipeline gives no calls. Step 1: pick the right stocks.</div>
         <div class="sub">Every NIFTY 100 stock is measured on its last 20 sessions of 5-minute bars and ranked for intraday suitability: enough movement to pay costs, clean directional days, liquidity, relative strength, interest and compression. This is a shortlist to study, not a trade call. Steps 2–6 below profile each stock, validate strategies out of sample, and generate paper calls only from strategies that passed.</div>
       </div>
       <div class="toolbar"><button id="btnIntraday">Rebuild</button></div>
@@ -353,19 +359,21 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
   <section class="card">
     <div class="card-head">
       <div>
-        <h2>Equity swing — Nifty 50 stocks</h2>
-        <div class="sub">One simple rule: buy a sharp 1–2 day dip in a stock that is in a long-term uptrend, while Nifty itself is in an uptrend. Hold a few days, sell on the bounce.</div>
+        <h2>Equity calls — Nifty 50 dip-buy</h2>
+        <div class="sub">The only equity strategy that gives calls. Buy a sharp 1–2 day dip in a stock in a long-term uptrend, only while Nifty itself is in an uptrend on both the 200-day and 50-day average. Hold a few days, sell on the bounce. Rules v2 from 24 Dec 2026.</div>
       </div>
       <div class="toolbar"><button id="btnSegEquity">Scan now</button></div>
     </div>
     <div class="status" id="segStatus-equity"><span class="dot"></span> Opens when you select this tab.</div>
     <details class="fold"><summary>Strategy rules</summary>
       <div class="rules"><ol>
-        <li>Market filter: Nifty 50 closes above its 200-day average (no new buys otherwise).</li>
+        <li>Market filter: Nifty 50 closes above <b>both</b> its 200-day and 50-day averages (no new buys otherwise). The 50-day check is new in v2: it keeps the rule out of sell-offs like January 2026, when the old rule bought 19 dips and 9 hit the stop.</li>
         <li>Stock closes above its own 200-day average (long-term uptrend).</li>
         <li>2-day RSI below 5 (two sharp down days) → buy at the close (15:15–15:25), cash / delivery.</li>
+        <li>At most 10 positions open and 3 new buys a day, deepest dip first, so one bad day cannot stack many correlated buys.</li>
         <li>Sell at the first close above the 10-day average, or after 15 trading days.</li>
-        <li>Safety stop 3 ATR below entry (about 5–8%). Costs of 0.25% per round trip are in every backtest number.</li>
+        <li>Safety stop 5 ATR below entry (about 8–12%; the old 3 ATR stop was hit by normal dips that later recovered). Costs of 0.25% per round trip are in every backtest number.</li>
+        <li>How v2 was chosen: 432 variants tested on 2016–2021, then judged on 2022–2026 without changing anything. The old rule made +0.23% a trade in 2022–2026; v2 made +0.55% (worst month −43% instead of −116%, summed over that month's trades). 2018 and 2022 were still losing years.</li>
       </ol></div>
     </details>
     <h3>Proven record (10-year backtest)</h3>
@@ -374,7 +382,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <div id="segSig-equity"><div class="ready-empty">Scanning…</div></div>
     <h3>Open positions (by the rules)</h3>
     <div id="segOpen-equity"></div>
-    <details class="fold" style="margin-top:10px"><summary>Watchlist — all 49 stocks</summary><div class="table-wrap" id="segRows-equity"></div></details>
+    <details class="fold" style="margin-top:10px"><summary>Watchlist — all Nifty 50 stocks</summary><div class="table-wrap" id="segRows-equity"></div></details>
     <p class="note">Data: Yahoo daily bars, live price from Groww during market hours. Education and paper trading only.</p>
   </section>
   </div>
@@ -696,12 +704,16 @@ function showTab(id) {
 }
 skillTip.textContent = TABS[0][2];
 
+const EQUITY_VIEWS = ['viewEquity', 'viewMomentum', 'viewIntraday'];
 function showView(id) {
+  const eq = EQUITY_VIEWS.includes(id);
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === id));
-  document.querySelectorAll('#mainNav button').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+  document.querySelectorAll('#mainNav button').forEach(b => b.classList.toggle('active', b.dataset.view === id || (eq && b.dataset.group === 'equity')));
+  document.getElementById('eqNav').classList.toggle('hidden', !eq);
+  document.querySelectorAll('#eqNav button').forEach(b => b.classList.toggle('active', b.dataset.view === id));
   localStorage.setItem('mainView', id);
 }
-document.querySelectorAll('#mainNav button').forEach(b => { b.onclick = () => showView(b.dataset.view); });
+document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => { b.onclick = () => showView(b.dataset.view); });
 showView(localStorage.getItem('mainView') || 'viewIndex');
 document.getElementById('btnBrokerToggle').onclick = () => document.getElementById('brokerDrawer').classList.toggle('hidden');
 
@@ -1332,8 +1344,10 @@ function renderSwingJournal(d) {
     document.getElementById('swingNote').textContent = 'Swing trades appear after the next server run.';
     return;
   }
-  const names = { equity: 'Equity swing', commodity: 'Gold & Nat gas' };
-  document.getElementById('swingNote').innerHTML = `Same rules as the Equity swing and Gold &amp; Natural gas tabs, applied to every real daily close. <b>PAPER</b> = taken since the segments went live (${esc(d.swing_go_live || '—')}); <b>REPLAY</b> = the rules on the previous 12 months. Updated ${esc(sw.updated || '')}. Returns are % on the money in the trade, after costs.`;
+  const names = { equity: 'Equity dip-buy', commodity: 'Gold & Nat gas' };
+  const arch = (d.swing_archive || []).map(a => a.equity && a.equity.trades
+    ? `<br/>Before ${esc(a.until)} the equity rules were <i>${esc(a.rules)}</i>: ${esc(a.equity.trades)} closed trades, ${esc(a.equity.win_rate)}% in profit, ${pct(a.equity.avg_pct)} a trade, ${esc(a.equity.stops)} stopped out. The table below is recomputed with the current rules.` : '').join('');
+  document.getElementById('swingNote').innerHTML = `Same rules as the Equity and Gold &amp; Natural gas tabs, applied to every real daily close. <b>PAPER</b> = taken since the segments went live (${esc(d.swing_go_live || '—')}); <b>REPLAY</b> = the rules on the previous 12 months. Updated ${esc(sw.updated || '')}. Returns are % on the money in the trade, after costs.${d.swing_rules ? '<br/>Equity rules: ' + esc(d.swing_rules) + '.' : ''}${arch}`;
   document.getElementById('swingStats').innerHTML = Object.entries(sw.stats || {}).map(([k, s]) =>
     tile(names[k] || k, s.trades ? pct(s.avg_pct) + ' avg' : '—', s.trades ? `${s.trades} closed · ${s.win_rate}% in profit · PF ${s.profit_factor ?? '—'}` : 'no closed trades', 'hl')).join('')
     + tile('Open swing trades', (sw.trades || []).filter(t => t.status === 'open').length, 'held by the rules');
@@ -1405,11 +1419,15 @@ async function loadSegment(seg, force) {
     .catch(e => { document.getElementById('segBt-' + seg).innerHTML = `<div class="ready-empty">Backtest failed: ${esc(e.message || e)}</div>`; });
   try {
     const r = await api('/api/swing/' + seg);
-    const mf = r.market_filter ? ` · Nifty ${r.market_filter.above_200dma ? '<span class="chip bull">above 200-day avg — buys allowed</span>' : '<span class="chip bear">below 200-day avg — no new buys</span>'}` : '';
+    const mfOk = r.market_filter && (r.market_filter.ok ?? r.market_filter.above_200dma);
+    const mf = r.market_filter ? ` · ${esc(r.market_filter.rule || 'Nifty above its 200-day average')}: ${mfOk ? '<span class="chip bull">yes — buys allowed</span>' : '<span class="chip bear">no — no new buys</span>'}` : '';
     setStatus(st, `Last scan <b style="color:var(--ink)">${esc(r.as_of)}</b> · ${esc(r.price_source)}${mf}<br/>${esc(r.when)}`);
     document.getElementById('segSig-' + seg).innerHTML = (r.signals || []).length
       ? r.signals.map(c => segSignalHtml(c, seg)).join('')
       : '<div class="ready-empty">No signal today. Signals are rare by design (a few a week across the list).</div>';
+    if ((r.skipped_by_cap || []).length) document.getElementById('segSig-' + seg).innerHTML +=
+      `<div class="note" style="margin-top:6px">Also dipped but <b>not taken</b> (cap of ${esc(r.caps.max_open)} open / ${esc(r.caps.new_per_day)} new a day, deepest dips first): ${
+        r.skipped_by_cap.map(x => `${esc(x.symbol)} (RSI2 ${esc(x.rsi2)}: ${esc(x.why)})`).join(' · ')}</div>`;
     document.getElementById('segOpen-' + seg).innerHTML = (r.open || []).length
       ? `<div class="table-wrap"><table><thead><tr><th>Trade</th><th>Since</th><th>Entry</th><th>Now</th><th>Return</th><th>Stop</th><th>Exit when</th><th>Days</th></tr></thead><tbody>${
         r.open.map(t => `<tr><td><span class="side ${t.side === 'BUY' ? 'ce' : 'pe'}">${esc(t.side)}</span> <b>${esc(t.symbol)}</b></td><td>${esc(t.signal_date)}</td>
@@ -1423,7 +1441,7 @@ async function loadSegment(seg, force) {
         <td style="font-family:var(--mono)">${esc(x.price)}</td><td class="${pctCls(x.change_pct)}">${pct(x.change_pct)}</td>
         <td class="trend-${x.trend === 'up' ? 'bullish' : 'bearish'}">${esc(x.trend)} (${esc(x.trend_ma)})</td><td>${esc(x.rsi2)}</td>
         <td>${esc(x.exit_ma)}</td><td>${esc(x.atr_pct)}</td><td>${esc(x.rule)}</td>
-        <td>${x.state === 'signal' ? '<span class="chip ready">SIGNAL</span>' : (x.state === 'in trade' ? '<span class="chip bull">IN TRADE</span>' : '<span class="chip">watch</span>')}</td></tr>`).join('')}</tbody></table>`;
+        <td>${x.state === 'signal' ? '<span class="chip ready">SIGNAL</span>' : (x.state === 'in trade' ? '<span class="chip bull">IN TRADE</span>' : (x.state === 'skipped' ? '<span class="chip side">SKIPPED (cap)</span>' : '<span class="chip">watch</span>'))}</td></tr>`).join('')}</tbody></table>`;
   } catch (e) {
     segLoaded[seg] = false;
     setStatus(st, 'Scan failed: ' + esc(e.message || e), 'bad');
@@ -1433,7 +1451,7 @@ async function loadSegment(seg, force) {
 let momLoaded = false;
 const num = (v, d = 2) => v == null ? '—' : Number(v).toFixed(d);
 function verdictChip(v) {
-  return { CALL: '<span class="chip ready">CALL</span>', SETUP: '<span class="chip bull">SETUP</span>', WATCH: '<span class="chip">watch</span>' }[v] || '<span class="chip" style="opacity:.6">avoid</span>';
+  return { CALL: '<span class="chip">DIP</span>', SETUP: '<span class="chip bull">SETUP</span>', WATCH: '<span class="chip">watch</span>' }[v] || '<span class="chip" style="opacity:.6">avoid</span>';
 }
 function statTiles(label, s, sub) {
   if (!s || !s.trades) return tile(label, '—', 'no trades');
@@ -1445,7 +1463,7 @@ function momCallHtml(c) {
     ? `<div class="manage">News (72h): ${c.news.items.map(n => `<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>`).join(' · ')}</div>`
     : (c.news && c.news.checked ? '<div class="manage">No filings or headlines in the last 72 hours.</div>' : '');
   return `<div class="ready-card">
-    <div class="call-top"><span class="side ce">BUY</span><span class="contract">${esc(c.symbol)}</span>
+    <div class="call-top"><span class="chip">DIP · study only</span><span class="contract">${esc(c.symbol)}</span>
       <span class="chip">${esc(c.sector)}</span><span class="chip ${c.confidence === 'high' ? 'bull' : ''}">rank ${esc(c.rank)} · ${esc(c.confidence)}</span></div>
     <div class="tiles">
       ${tile('Entry (close)', p.entry, 'cash / delivery', 'hl')}
@@ -1501,7 +1519,7 @@ async function loadMomentum(force) {
       ${tile('India VIX', m.vix ?? '—', `Nifty 20d ${pct(m.nifty_roc20)} · 60d ${pct(m.nifty_roc60)}`)}
     </div>`;
     document.getElementById('momCalls').innerHTML = (r.calls || []).length ? r.calls.map(momCallHtml).join('')
-      : '<div class="ready-empty">No call today. Calls need a sharp dip in a leader while Nifty is above its 200-day average — a few a week on average, none on many days.</div>';
+      : '<div class="ready-empty">No sharp dip in a leader today.</div>';
     document.getElementById('momLeaders').innerHTML = `<table class="mini"><thead><tr>${MOM_HEAD}</tr></thead><tbody>${
       (r.leaders || []).map(x => `<tr>${momRowCells(x)}</tr>`).join('')}</tbody></table>`;
     const setups = (r.setups || []).map(x => `<tr><td><b>${esc(x.symbol)}</b></td><td>${esc(x.pattern)}</td><td>${esc(x.score)}</td>
@@ -1520,7 +1538,7 @@ async function loadMomentum(force) {
   }
 }
 document.getElementById('btnMomentum').onclick = () => loadMomentum(true);
-document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewMomentum') loadMomentum(); }));
+document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewMomentum') loadMomentum(); }));
 if (localStorage.getItem('mainView') === 'viewMomentum') loadMomentum();
 
 // ---------------- Equity intraday: daily suitability scan
@@ -1573,7 +1591,7 @@ async function loadIntraday(force) {
   }
 }
 document.getElementById('btnIntraday').onclick = () => loadIntraday(true);
-document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); loadIntLive(); } }));
+document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); loadIntLive(); } }));
 if (localStorage.getItem('mainView') === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); loadIntLive(); }
 
 // ---------------- Equity intraday: per-stock profiles (Phase 2)
@@ -1853,7 +1871,7 @@ async function loadIntLive() {
 document.getElementById('btnSegEquity').onclick = () => loadSegment('equity', true);
 document.getElementById('btnSegCommodity').onclick = () => loadSegment('commodity', true);
 const SEG_VIEWS = { viewEquity: 'equity', viewCommodity: 'commodity' };
-document.querySelectorAll('#mainNav button').forEach(b => b.addEventListener('click', () => { if (SEG_VIEWS[b.dataset.view]) loadSegment(SEG_VIEWS[b.dataset.view]); }));
+document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (SEG_VIEWS[b.dataset.view]) loadSegment(SEG_VIEWS[b.dataset.view]); }));
 if (SEG_VIEWS[localStorage.getItem('mainView')]) loadSegment(SEG_VIEWS[localStorage.getItem('mainView')]);
 
 const PAPER_NOTIFIED = 'paperNotified';
