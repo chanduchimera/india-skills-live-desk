@@ -207,7 +207,21 @@ tr.picked td { background: var(--okbg); font-weight: 700; }
 .drawer { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
 .drawer .card { margin-top: 14px; }
 footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--dim); font-size: .76rem; line-height: 1.5; }
+
+/* candle charts */
+.chart-box { height: 420px; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; position: relative; }
+.chart-box .ready-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.chart-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.chart-bar button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chart-bar select { background: var(--bg2); color: var(--ink); border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; }
+.chart-legend { color: var(--muted); font-size: .76rem; margin: 6px 0 0; line-height: 1.5; }
+.chart-legend b { font-weight: 600; }
+.modal { position: fixed; inset: 0; background: rgba(2, 6, 23, .72); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+.modal-card { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); padding: 16px; width: min(1100px, 100%); max-height: 95vh; overflow: auto; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+button.small { padding: 4px 10px; font-size: .76rem; }
 </style>
+<script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
 <div class="topbar">
@@ -455,6 +469,16 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <h3>Ready to trade</h3>
     <div id="readyBox"><div class="ready-empty">Scanning…</div></div>
 
+    <h3>Chart</h3>
+    <div class="chart-bar" id="idxChartBar">
+      <button class="ghost small on" data-ix="NIFTY">Nifty 50</button>
+      <button class="ghost small" data-ix="BANKNIFTY">Bank Nifty</button>
+      <button class="ghost small" data-ix="SENSEX">Sensex</button>
+      <select id="idxChartDay" title="Session"></select>
+    </div>
+    <div class="chart-box" id="idxChart"><div class="ready-empty">Loading chart…</div></div>
+    <div class="chart-legend" id="idxChartNote"></div>
+
     <h3>Market read</h3>
     <div id="marketBox"></div>
     <p class="note">Data: signals from exchange 5-minute index candles (Upstox public data, Yahoo only as a fallback); replays priced from the option's real traded candles; live index level, option premiums, OI and volume from Groww's free public data (no login). A connected broker takes priority. If Groww is unreachable, premiums are estimated from India VIX. Education and paper trading only.</p>
@@ -664,6 +688,13 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <div id="resultBody"></div>
   </section>
 </main>
+<div class="modal hidden" id="chartModal">
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="chartModalTitle" style="margin:0">Trade chart</h3><button class="ghost small" id="chartModalClose">Close</button></div>
+    <div class="chart-box" id="tradeChart"></div>
+    <div class="chart-legend" id="tradeChartNote"></div>
+  </div>
+</div>
 <footer>Education and paper trading only. Not investment advice. Options can lose 100% of the premium. This site never places live orders.</footer>
 <script>
 const TABS = [
@@ -1123,9 +1154,143 @@ async function scanIndexCalls() {
     setStatus(idxStatus, 'Scan failed: ' + esc(e.message || e), 'bad');
   } finally {
     btnScanIdx.disabled = false;
+    const m = idxAsOf.value.trim().match(/^\d{4}-\d{2}-\d{2}/);
+    loadIdxChart(m ? m[0] : null);
   }
 }
 btnScanIdx.onclick = scanIndexCalls;
+
+// ---------------- Candle charts (TradingView Lightweight Charts, our own Upstox candles)
+const charts = {};
+function chartTime(day, hhmm) {
+  return Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), +hhmm.slice(0, 2), +hhmm.slice(3, 5)) / 1000;
+}
+function drawChart(elId, d, focusKey) {
+  const el = document.getElementById(elId);
+  if (charts[elId]) { charts[elId].remove(); delete charts[elId]; }
+  el.innerHTML = '';
+  const LC = window.LightweightCharts;
+  if (!LC) { el.innerHTML = '<div class="ready-empty">Chart library did not load.</div>'; return; }
+  if (!d.candles || !d.candles.length) { el.innerHTML = '<div class="ready-empty">No candles for this session.</div>'; return; }
+  const chart = LC.createChart(el, {
+    autoSize: true,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: '#8b98b3', attributionLogo: true },
+    grid: { vertLines: { color: 'rgba(148,163,184,.06)' }, horzLines: { color: 'rgba(148,163,184,.06)' } },
+    rightPriceScale: { borderColor: '#2a3858' },
+    timeScale: { borderColor: '#2a3858', timeVisible: true, secondsVisible: false },
+    crosshair: { mode: LC.CrosshairMode.Normal },
+  });
+  charts[elId] = chart;
+  const s = chart.addSeries(LC.CandlestickSeries, {
+    upColor: '#10b981', downColor: '#f43f5e', borderVisible: false, wickUpColor: '#10b981', wickDownColor: '#f43f5e',
+  });
+  s.setData(d.candles);
+  (d.levels || []).forEach(lv => s.createPriceLine({
+    price: lv.price, color: 'rgba(148,163,184,.45)', lineWidth: 1, lineStyle: LC.LineStyle.Dotted,
+    axisLabelVisible: false, title: lv.name,
+  }));
+  if (d.prev_close != null) s.createPriceLine({
+    price: d.prev_close, color: 'rgba(245,158,11,.75)', lineWidth: 1, lineStyle: LC.LineStyle.Dashed, title: 'prev close',
+  });
+  const times = d.candles.map(c => c.time);
+  // a time snaps to the candle that contains it
+  const snap = t => { let best = times[0]; for (const x of times) if (x <= t) best = x; return best; };
+  const markers = [];
+  (d.trades || []).forEach(t => {
+    const long = t.direction === 'long';
+    // signal_time is the close of the signal candle, which started 5 minutes earlier
+    const t0 = snap(chartTime(d.date, t.signal_time.slice(11, 16)) - 300);
+    const t1 = t.exit_time ? snap(chartTime(d.date, t.exit_time)) : times[times.length - 1];
+    const focus = !focusKey || t.key === focusKey;
+    markers.push({
+      time: t0, position: long ? 'belowBar' : 'aboveBar', color: long ? '#10b981' : '#f43f5e',
+      shape: long ? 'arrowUp' : 'arrowDown',
+      text: focusKey && focus ? `${t.side} @ ${t.entry}` : `${t.side}${t.engine === 'expiry' ? ' risk' : (t.grade ? ' ' + t.grade : '')}`,
+      size: focus ? 1.4 : 0.9,
+    });
+    if (t.exit_time) markers.push({
+      time: t1, position: long ? 'aboveBar' : 'belowBar', shape: 'circle', size: focus ? 1.2 : 0.8,
+      color: t.R > 0.05 ? '#10b981' : (t.R < -0.05 ? '#f43f5e' : '#8b98b3'),
+      text: focusKey && focus ? `${t.stage} ${t.R > 0 ? '+' : ''}${t.R}R` : `${t.R > 0 ? '+' : ''}${t.R}R`,
+    });
+    if (focus && t1 > t0) {
+      [[t.entry, '#cbd5e1', LC.LineStyle.Dashed], [t.stop_loss, '#f43f5e', LC.LineStyle.Solid],
+       [t.target, '#10b981', LC.LineStyle.Solid]].forEach(([price, color, style]) => {
+        const line = chart.addSeries(LC.LineSeries, {
+          color, lineWidth: 2, lineStyle: style, priceLineVisible: false, lastValueVisible: false,
+          crosshairMarkerVisible: false,
+        });
+        line.setData([{ time: t0, value: price }, { time: t1, value: price }]);
+      });
+    }
+  });
+  markers.sort((a, b) => a.time - b.time);
+  LC.createSeriesMarkers(s, markers);
+  chart.timeScale().fitContent();
+  // autoSize keeps the bar spacing on resize, which would push the session into one corner
+  let w = el.clientWidth;
+  new ResizeObserver(() => {
+    if (charts[elId] === chart && el.clientWidth && el.clientWidth !== w) { w = el.clientWidth; chart.timeScale().fitContent(); }
+  }).observe(el);
+}
+const CHART_LEGEND = '<b style="color:#10b981">▲</b> CE call / <b style="color:#f43f5e">▼</b> PE call at the signal candle (with grade) · ● exit with its result in R · '
+  + 'solid lines = target (green) and stop-loss (red), dashed = entry · dotted grey = support / resistance levels the engine uses · '
+  + '<b style="color:#f59e0b">- -</b> previous close. Times are IST.';
+let idxChartIx = 'NIFTY';
+async function loadIdxChart(day) {
+  const sel = document.getElementById('idxChartDay');
+  const want = day || (sel.dataset.user ? sel.value : '');
+  try {
+    const d = await api(`/api/chart/index/${idxChartIx}` + (want ? '?day=' + encodeURIComponent(want) : ''));
+    if (d.days) {
+      sel.innerHTML = d.days.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+      sel.value = d.date || want || d.days[0];
+    }
+    if (!d.ok) {
+      document.getElementById('idxChart').innerHTML = `<div class="ready-empty">${esc(d.error || 'No chart')}</div>`;
+      return;
+    }
+    drawChart('idxChart', d);
+    const n = (d.trades || []).length;
+    document.getElementById('idxChartNote').innerHTML = `${esc(d.label)} · ${esc(d.date)} · 5-minute candles from ${esc(d.source)} · trend ${esc(d.trend || '—')} · `
+      + `${n ? n + ' paper trade' + (n > 1 ? 's' : '') : 'no calls'} this session.<br/>` + CHART_LEGEND;
+  } catch (e) {
+    document.getElementById('idxChart').innerHTML = `<div class="ready-empty">Chart failed: ${esc(e.message || e)}</div>`;
+  }
+}
+document.querySelectorAll('#idxChartBar button[data-ix]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#idxChartBar button[data-ix]').forEach(x => x.classList.toggle('on', x === b));
+  idxChartIx = b.dataset.ix;
+  loadIdxChart();
+});
+document.getElementById('idxChartDay').onchange = e => { e.target.dataset.user = '1'; loadIdxChart(e.target.value); };
+
+async function openTradeChart(t) {
+  const modal = document.getElementById('chartModal');
+  modal.classList.remove('hidden');
+  const o = t.option || {};
+  document.getElementById('chartModalTitle').textContent = `${o.contract || t.index + ' ' + t.side} · ${t.signal_time} · ${t.stage || ''} ${t.R != null ? t.R + 'R' : ''}`;
+  document.getElementById('tradeChart').innerHTML = '<div class="ready-empty">Loading chart…</div>';
+  document.getElementById('tradeChartNote').innerHTML = '';
+  try {
+    const d = await api(`/api/chart/index/${encodeURIComponent(t.index)}?day=${encodeURIComponent(t.date)}`);
+    if (!d.ok) { document.getElementById('tradeChart').innerHTML = `<div class="ready-empty">${esc(d.error || 'No chart')}</div>`; return; }
+    if (!(d.trades || []).some(x => x.key === t.key)) d.trades = [...(d.trades || []), t];
+    drawChart('tradeChart', d, t.key);
+    document.getElementById('tradeChartNote').innerHTML = `Index entry ${esc(t.entry)} · stop-loss ${esc(t.stop_loss)} · target ${esc(t.target)}`
+      + `${t.exit_time ? ' · exit ' + esc(t.stage) + ' @ ' + esc(t.exit_time) + (t.exit_index != null ? ' (index ' + esc(t.exit_index) + ')' : '') : ' · still open'}`
+      + ` · other calls that day are shown smaller.<br/>` + CHART_LEGEND;
+  } catch (e) {
+    document.getElementById('tradeChart').innerHTML = `<div class="ready-empty">Chart failed: ${esc(e.message || e)}</div>`;
+  }
+}
+function closeTradeChart() {
+  document.getElementById('chartModal').classList.add('hidden');
+  if (charts.tradeChart) { charts.tradeChart.remove(); delete charts.tradeChart; }
+}
+document.getElementById('chartModalClose').onclick = closeTradeChart;
+document.getElementById('chartModal').onclick = e => { if (e.target.id === 'chartModal') closeTradeChart(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTradeChart(); });
 
 let autoTimer = null;
 function scheduleAuto() {
@@ -1286,8 +1451,8 @@ function renderJournal() {
   });
   const list = (d.trades || []).filter(t => !paperDay || t.date === paperDay).slice(0, paperDay ? 100 : 40);
   document.getElementById('tradesTitle').textContent = paperDay ? `Trades on ${paperDay}` : 'Latest trades (click a day above to filter)';
-  document.getElementById('journalTable').innerHTML = list.length ? `<table><thead><tr><th>Time</th><th>Call</th><th>Grade</th><th>Index entry / SL / target</th><th>Premium buy</th><th>Status</th><th>Exit</th><th>R</th><th>P&amp;L (1 lot)</th><th>Source</th></tr></thead><tbody>${
-    list.map(t => {
+  document.getElementById('journalTable').innerHTML = list.length ? `<table><thead><tr><th>Time</th><th>Call</th><th>Grade</th><th>Index entry / SL / target</th><th>Premium buy</th><th>Status</th><th>Exit</th><th>R</th><th>P&amp;L (1 lot)</th><th>Source</th><th></th></tr></thead><tbody>${
+    list.map((t, i) => {
       const o = t.option || {};
       const label = o.contract || `${t.index} ${t.side}`;
       const prem = t.premium_entry != null ? `${t.premium_entry}${t.status === 'open' && t.premium_now != null ? ' → ' + t.premium_now : (t.premium_exit != null ? ' → ' + t.premium_exit : '')}` : '—';
@@ -1300,8 +1465,10 @@ function renderJournal() {
         <td class="${stageCls(t)}">${esc(t.stage || '—')}${t.exit_time ? ' @ ' + esc(t.exit_time) : ''}</td>
         <td class="${stageCls(t)}" style="font-family:var(--mono)">${esc(t.R)}</td>
         <td class="${(t.pnl || 0) > 0 ? 'up' : ((t.pnl || 0) < 0 ? 'down' : '')}" style="font-family:var(--mono)" title="${esc(t.pnl_basis || '')}">${rupee(t.pnl)}${t.pnl_basis && t.pnl_basis.startsWith('estimate') ? '*' : ''}</td>
-        <td>${t.source === 'live' ? '<span class="chip bull">LIVE</span>' : (t.site_replay ? '<span class="chip side" title="The server runner has not booked this session yet; rebuilt now from the same rules">REBUILT</span>' : '<span class="chip" title="Rebuilt from a replay of that session with the same rules">REPLAY</span>')}</td></tr>`;
+        <td>${t.source === 'live' ? '<span class="chip bull">LIVE</span>' : (t.site_replay ? '<span class="chip side" title="The server runner has not booked this session yet; rebuilt now from the same rules">REBUILT</span>' : '<span class="chip" title="Rebuilt from a replay of that session with the same rules">REPLAY</span>')}</td>
+        <td><button class="ghost small" data-chart="${i}">Chart</button></td></tr>`;
     }).join('')}</tbody></table>` : '<div class="ready-empty">No trades for this day.</div>';
+  document.querySelectorAll('#journalTable button[data-chart]').forEach(b => b.onclick = () => openTradeChart(list[+b.dataset.chart]));
   renderSwingJournal(d);
   renderLunchGate(d.lunch_gate);
   document.getElementById('runLog').innerHTML = (d.runs || []).map(r => `<b>${esc(r.at)}</b> · ${(r.log || []).map(esc).join(' · ')}`).join('<br/>')

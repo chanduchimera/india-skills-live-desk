@@ -421,6 +421,54 @@ def index_calls(request: Request, as_of: str | None = None) -> dict[str, Any]:
     return index_signals.generate(as_of, ltp_fetch=_option_ltp_fetcher(sess), upstox_token=token)
 
 
+IST_OFFSET_S = 19800  # chart times are shifted so the UTC axis of the chart reads IST clock time
+
+
+@app.get("/api/chart/index/{name}")
+def index_chart(name: str, day: str | None = None) -> dict[str, Any]:
+    """5-min candles of one session with the levels the engine sees and that day's paper trades."""
+    from datetime import date, datetime
+
+    name = name.upper()
+    cfg = index_signals.INDICES.get(name)
+    if not cfg:
+        raise HTTPException(404, f"Unknown index {name}")
+    want = date.fromisoformat(day) if day else None
+    today = datetime.now(index_signals.IST).date()
+    rng = "5d" if want is None or (today - want).days < 5 else "60d"
+    bars = index_signals.fetch_bars(cfg["yahoo"], rng)
+    by_day: dict[Any, list[Any]] = {}
+    for b in bars:
+        by_day.setdefault(b.t.date(), []).append(b)
+    days = sorted(by_day)
+    if not days:
+        return {"ok": False, "error": "No candles available."}
+    pick = want if want else days[-1]
+    if pick not in by_day:
+        return {"ok": False, "error": f"No {cfg['label']} candles for {pick} (only the last ~40 sessions are kept).",
+                "days": [d.isoformat() for d in days]}
+    k = days.index(pick)
+    session = by_day[pick]
+    prev = by_day[days[k - 1]] if k else []
+    read = index_signals.analyse(name, prev + session, session[-1].end)
+    try:
+        j = paper_journal()
+        trades = [t for t in (j.get("trades") or []) if t.get("index") == name and t.get("date") == pick.isoformat()]
+    except Exception:  # noqa: BLE001
+        trades = []
+    return {
+        "ok": True, "index": name, "label": cfg["label"], "date": pick.isoformat(),
+        "days": [d.isoformat() for d in days][::-1],
+        "candles": [{"time": int(b.t.timestamp()) + IST_OFFSET_S, "open": b.o, "high": b.h, "low": b.l, "close": b.c}
+                    for b in session],
+        "prev_close": prev[-1].c if prev else None,
+        "levels": read.get("levels") or [],
+        "support": read.get("support"), "resistance": read.get("resistance"), "trend": read.get("trend"),
+        "trades": trades[::-1],
+        "source": index_signals.BAR_SOURCE.get(cfg["yahoo"], "Yahoo"),
+    }
+
+
 PAPER_URL = os.environ.get(
     "PAPER_JOURNAL_URL",
     "https://raw.githubusercontent.com/chanduchimera/india-skills-live-desk/paper-data/journal.json")
