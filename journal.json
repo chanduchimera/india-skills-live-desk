@@ -2930,6 +2930,12 @@
  ],
  "runs": [
   {
+   "at": "2026-12-24 23:40 IST",
+   "log": [
+    "lunch shadow: +5 trade(s)"
+   ]
+  },
+  {
    "at": "2026-12-24 22:20 IST",
    "log": [
     "replay added 3 trade(s)",
@@ -3025,7 +3031,7 @@
  ],
  "backfilled": "2026-12-18 16:56",
  "reconciled": "2026-12-24",
- "updated": "2026-12-24 22:20 IST",
+ "updated": "2026-12-24 23:40 IST",
  "swing_go_live": "2026-12-18",
  "swing": {
   "date": "2026-12-24",
@@ -4229,5 +4235,116 @@
     ]
    }
   }
- }
+ },
+ "lunch_gate": {
+  "shadow": [
+   {
+    "key": "SENSEX|2026-11-16 12:45|long",
+    "date": "2026-11-16",
+    "time": "12:45",
+    "index": "SENSEX",
+    "setup": "reversal",
+    "pattern": "Piercing line",
+    "direction": "long",
+    "entry": 82041.02,
+    "stop_loss": 81975.28,
+    "target": 82238.23,
+    "result": "stop",
+    "R": -1.0,
+    "exit_time": "13:30"
+   },
+   {
+    "key": "SENSEX|2026-11-30 12:05|long",
+    "date": "2026-11-30",
+    "time": "12:05",
+    "index": "SENSEX",
+    "setup": "reversal",
+    "pattern": "Bullish engulfing",
+    "direction": "long",
+    "entry": 84335.45,
+    "stop_loss": 84206.32,
+    "target": 84722.83,
+    "result": "target",
+    "R": 3.0,
+    "exit_time": "15:10"
+   },
+   {
+    "key": "NIFTY|2026-12-03 12:45|short",
+    "date": "2026-12-03",
+    "time": "12:45",
+    "index": "NIFTY",
+    "setup": "reversal",
+    "pattern": "Bearish engulfing",
+    "direction": "short",
+    "entry": 25498.15,
+    "stop_loss": 25532.68,
+    "target": 25394.56,
+    "result": "stop",
+    "R": -1.0,
+    "exit_time": "13:00"
+   },
+   {
+    "key": "SENSEX|2026-12-03 12:45|short",
+    "date": "2026-12-03",
+    "time": "12:45",
+    "index": "SENSEX",
+    "setup": "reversal",
+    "pattern": "Bearish engulfing",
+    "direction": "short",
+    "entry": 83067.03,
+    "stop_loss": 83172.51,
+    "target": 82750.58,
+    "result": "stop",
+    "R": -1.0,
+    "exit_time": "13:00"
+   },
+   {
+    "key": "NIFTY|2026-12-15 12:50|long",
+    "date": "2026-12-15",
+    "time": "12:50",
+    "index": "NIFTY",
+    "setup": "reversal",
+    "pattern": "Piercing line",
+    "direction": "long",
+    "entry": 25950.2,
+    "stop_loss": 25920.62,
+    "target": 26038.95,
+    "result": "breakeven",
+    "R": 0.0,
+    "exit_time": "13:45"
+   }
+  ],
+  "setups": {
+   "reversal": {
+    "status": "blocked",
+    "count_from": "2000-01-01",
+    "shadow": {
+     "n": 5,
+     "avg_R": 0.0,
+     "ci_low": -1.0,
+     "first_half": 1.0,
+     "second_half": -0.667,
+     "stop_rate": 60.0
+    },
+    "why": "5 of 30 shadow trades so far"
+   },
+   "flush": {
+    "status": "blocked",
+    "count_from": "2000-01-01",
+    "shadow": {
+     "n": 0,
+     "avg_R": null,
+     "ci_low": null,
+     "first_half": null,
+     "second_half": null,
+     "stop_rate": null
+    },
+    "why": "0 of 30 shadow trades so far"
+   }
+  },
+  "events": [],
+  "seeded": true,
+  "updated": "2026-12-24 23:40"
+ },
+ "lunch_gate_day": "2026-12-24"
 }
