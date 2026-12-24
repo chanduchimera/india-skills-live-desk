@@ -314,7 +314,7 @@ def plan(call: dict[str, Any], now: datetime, ltp_fetch: LtpFetcher | None = Non
                             "buy_qty": liq["buy_qty"], "sell_qty": liq["sell_qty"], "ok": spread_ok}
         why.append(f"Liquidity: OI {liq['oi']:,} ({oi_chg:+,} today), volume {liq['volume']:,}, "
                    f"buyers {liq['buy_qty']:,} vs sellers {liq['sell_qty']:,} waiting.")
-    why.append("Premiums are " + (f"live from {getattr(ltp_fetch, 'source_name', 'your broker')}."
+    why.append("Premiums are " + (f"real prices from {getattr(ltp_fetch, 'source_name', 'your broker')}."
                                   if source == "live" else
                f"estimated with India VIX {vix:.2f}" + (f" x{IV_FROM_VIX[name]}" if IV_FROM_VIX.get(name, 1) != 1 else "")
                + " (connect Kite or Upstox for live option prices)."

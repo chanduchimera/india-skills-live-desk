@@ -449,7 +449,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
 
     <h3>Market read</h3>
     <div id="marketBox"></div>
-    <p class="note">Data: signals from Yahoo 5-minute index bars; live index level, option premiums, OI and volume from Groww's free public data (no login). A connected broker takes priority. If Groww is unreachable, premiums are estimated from India VIX. Education and paper trading only.</p>
+    <p class="note">Data: signals from exchange 5-minute index candles (Upstox public data, Yahoo only as a fallback); replays priced from the option's real traded candles; live index level, option premiums, OI and volume from Groww's free public data (no login). A connected broker takes priority. If Groww is unreachable, premiums are estimated from India VIX. Education and paper trading only.</p>
   </section>
   </div>
 
@@ -1281,7 +1281,7 @@ function renderJournal() {
         <td>${t.side === 'CE' ? '<span class="side ce">CE</span>' : '<span class="side pe">PE</span>'} ${esc(label)}<div class="note" style="margin:2px 0 0">${esc(t.engine === 'expiry' ? 'Expiry risk · ' : '')}${esc(t.setup || '')}</div></td>
         <td>${t.grade ? `<span class="grade ${esc(t.grade)}">${esc(t.grade)}</span>` : ''}</td>
         <td style="font-family:var(--mono)">${esc(t.entry)} / ${esc(t.stop_loss)} / ${esc(t.target)}</td>
-        <td style="font-family:var(--mono)">${esc(prem)}</td>
+        <td style="font-family:var(--mono)">${esc(prem)}${o.premium_sl != null ? `<div class="note" style="margin:2px 0 0">SL ${esc(o.premium_sl)} · tgt ${esc(o.premium_target)}${t.premium_low != null ? ` · low ${esc(t.premium_low)} / high ${esc(t.premium_high)}` : ''}</div>` : ''}${t.premium_source ? `<div class="note" style="margin:2px 0 0">${esc(t.premium_source)}</div>` : ''}</td>
         <td>${t.status === 'open' ? '<span class="chip ready">OPEN</span>' : '<span class="chip">CLOSED</span>'}</td>
         <td class="${stageCls(t)}">${esc(t.stage || '—')}${t.exit_time ? ' @ ' + esc(t.exit_time) : ''}</td>
         <td class="${stageCls(t)}" style="font-family:var(--mono)">${esc(t.R)}</td>
@@ -1290,7 +1290,8 @@ function renderJournal() {
     }).join('')}</tbody></table>` : '<div class="ready-empty">No trades for this day.</div>';
   renderSwingJournal(d);
   document.getElementById('runLog').innerHTML = (d.runs || []).map(r => `<b>${esc(r.at)}</b> · ${(r.log || []).map(esc).join(' · ')}`).join('<br/>')
-    + '<br/><br/>* P&amp;L marked with * is estimated from the index move × option delta (replayed days). LIVE trades use the real option premium at entry and the model price at exit.';
+    + '<br/><br/>Stop and target are decided on the <b>index</b> level (exchange 5-min candles from Upstox). The premium SL / target are the option prices expected at those index levels; premium low / high show what the option really traded at since entry. '
+    + 'Premiums come from real traded option candles where Upstox still serves the contract (about the last week); P&amp;L marked with * is estimated from the index move × option delta because that contract has expired.';
 }
 function pct(v) { return v == null ? '—' : (v > 0 ? '+' : '') + v + '%'; }
 function pctCls(v) { return v > 0 ? 'up' : (v < 0 ? 'down' : ''); }

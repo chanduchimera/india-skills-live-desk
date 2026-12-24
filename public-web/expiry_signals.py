@@ -492,7 +492,12 @@ def generate(as_of: str | None = None, ltp_fetch: Any = None) -> dict[str, Any]:
                     vix = options.india_vix()
                 call = res["call"]
                 try:
-                    op = options.plan(call, now, ltp_fetch=None if replay else ltp_fetch, vix=vix, same_day=True,
+                    fetch = ltp_fetch
+                    if replay:
+                        import option_prices
+
+                        fetch = option_prices.fetcher(now)
+                    op = options.plan(call, now, ltp_fetch=fetch, vix=vix, same_day=True,
                                       target_delta=OTM_DELTA, band=DELTA_BAND, stop_hold=STOP_HOLD_MIN,
                                       target_hold=TARGET_HOLD_MIN, chase_r=CHASE_LIMIT_R)
                 except Exception as e:  # noqa: BLE001

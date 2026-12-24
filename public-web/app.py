@@ -16,6 +16,7 @@ import expiry_signals
 import groww
 import index_signals
 import kite_client
+import live_runner
 import momentum_engine
 import swing_signals
 from intraday import service as intraday_service
@@ -469,6 +470,9 @@ def paper_journal() -> dict[str, Any]:
             if _paper_cache["data"] is None:
                 return {"ok": False, "error": f"Journal not available yet: {e}"}
     j = _paper_cache["data"]
+    local = live_runner.local_doc("journal.json")
+    if local and (local.get("updated") or "") >= (j.get("updated") or ""):
+        j = local
     trades = list(j.get("trades") or [])
     have = {t["key"] for t in trades}
     trades += [t for t in _missed_calls(j) if t["key"] not in have]
@@ -476,7 +480,17 @@ def paper_journal() -> dict[str, Any]:
     return {"ok": True, "updated": j.get("updated"), "stats": paper.stats(trades),
             "stats_live": paper.stats([t for t in trades if t.get("source") == "live"]),
             "days": paper.summarise_days(trades), "trades": trades[::-1][:400], "runs": (j.get("runs") or [])[:10],
-            "swing": j.get("swing"), "swing_go_live": j.get("swing_go_live")}
+            "swing": j.get("swing"), "swing_go_live": j.get("swing_go_live"), "runner": live_runner.state}
+
+
+@app.on_event("startup")
+def _start_live_runner() -> None:
+    live_runner.start()
+
+
+@app.get("/api/runner")
+def runner_status() -> dict[str, Any]:
+    return {"ok": True, **live_runner.state}
 
 
 _swing_cache: dict[str, tuple[float, dict[str, Any]]] = {}

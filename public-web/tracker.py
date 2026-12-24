@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 import expiry_signals
@@ -17,10 +17,19 @@ def _engine(kind: str) -> Any:
     return expiry_signals if kind == "expiry" else index_signals
 
 
-def _premium(c: dict[str, Any], px: float, now: datetime, ltp_fetch: Any) -> tuple[float | None, str]:
+def _premium(c: dict[str, Any], px: float, now: datetime, ltp_fetch: Any,
+             stage: str | None = None) -> tuple[float | None, str]:
+    """Live quote while open, else the real candle price (at the exit for a closed trade), else the estimate."""
+    import option_prices
+
     op = c.get("option") or {}
     key = op.get("instrument_key")
-    if ltp_fetch and key and not str(key).startswith("replay:"):
+    real = bool(key) and not str(key).startswith("replay:")
+    if real and stage:
+        p = option_prices.exit_premium(key, stage, now)
+        if p is not None:
+            return r2(p), "real candle"
+    if ltp_fetch and real:
         try:
             exch = INDICES[c["index"]]["exchange"]
             hit = [k for k in options._contracts(exch) if k["key"] == key]
@@ -30,6 +39,10 @@ def _premium(c: dict[str, Any], px: float, now: datetime, ltp_fetch: Any) -> tup
                     return r2(live[key]), "live"
         except Exception:  # noqa: BLE001
             pass
+    if real and not stage:
+        p = option_prices.at(key, now)
+        if p is not None:
+            return r2(p), "real candle"
     try:
         exp = datetime.fromisoformat(op["expiry_dt"])
         if exp.tzinfo is None:
@@ -77,8 +90,18 @@ def track(calls: list[dict[str, Any]], ltp_fetch: Any = None) -> dict[str, Any]:
             prem, src = _premium(c, float(px), now if row["status"] == "open" else
                                  t0.replace(hour=int((res.get("exit_time") or "15:15")[:2]),
                                             minute=int((res.get("exit_time") or "15:15")[3:])),
-                                 ltp_fetch if row["status"] == "open" else None)
+                                 ltp_fetch if row["status"] == "open" else None,
+                                 None if row["status"] == "open" else row["stage"])
             op = c.get("option") or {}
+            key = op.get("instrument_key")
+            if key and not str(key).startswith("replay:"):
+                import option_prices
+
+                seen = option_prices.path(key, t0, now if row["status"] == "open" else
+                                          t0.replace(hour=int(row["exit_time"][:2]), minute=int(row["exit_time"][3:]))
+                                          + timedelta(minutes=5))
+                if seen:
+                    row["premium_low"], row["premium_high"] = seen["low"], seen["high"]
             row["premium_now"] = prem
             row["premium_source"] = src
             if prem is not None and op.get("premium_entry"):

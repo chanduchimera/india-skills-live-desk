@@ -112,7 +112,13 @@ _journal_cache: dict = {"t": 0.0, "doc": None}
 
 
 def journal() -> dict | None:
-    """The intraday paper journal: the local file, else the paper-data branch (cached a minute)."""
+    """The intraday paper journal: the local file, the server runner's copy, else the paper-data branch
+    (cached a minute)."""
+    import live_runner
+
+    live = live_runner.local_doc("intraday.json")
+    if live:
+        return live
     if JOURNAL_LOCAL.exists():
         try:
             return json.loads(JOURNAL_LOCAL.read_text(encoding="utf-8"))

@@ -88,11 +88,48 @@ class Bar:
 
 # ---------------------------------------------------------------- data
 
+UPSTOX_KEYS = {"^NSEI": "NSE_INDEX|Nifty 50", "^NSEBANK": "NSE_INDEX|Nifty Bank", "^BSESN": "BSE_INDEX|SENSEX"}
+BAR_SOURCE: dict[str, str] = {}
+
+
+def _upstox_bars(yahoo_symbol: str, rng: str) -> list[Bar]:
+    """Exchange 5-min candles from Upstox's public API (Yahoo's SENSEX candles near the close can be off by
+    hundreds of points). Past sessions come in calendar-month requests, today from the intraday endpoint."""
+    from intraday import store
+
+    key = urllib.parse.quote(UPSTOX_KEYS[yahoo_symbol], safe="")
+    today = datetime.now(IST).date()
+    start = today - timedelta(days=10 if rng == "5d" else 60)
+    raw = []
+    frm = start
+    while frm < today:
+        to = min(date(frm.year + (frm.month == 12), frm.month % 12 + 1, 1) - timedelta(days=1), today - timedelta(days=1))
+        doc = store._get_json(store.API.format(key=key, to=to.isoformat(), frm=frm.isoformat()))
+        raw += store.parse_candles((doc.get("data") or {}).get("candles") or [])
+        frm = to + timedelta(days=1)
+    raw += store.fetch_today(UPSTOX_KEYS[yahoo_symbol])
+    bars = [Bar(b.t.replace(tzinfo=IST), b.o, b.h, b.l, b.c) for b in raw if SESSION_OPEN <= b.t.time() < SESSION_CLOSE]
+    if rng == "5d":
+        keep = sorted({b.t.date() for b in bars})[-5:]
+        bars = [b for b in bars if b.t.date() in keep]
+    return bars
+
+
 def fetch_bars(yahoo_symbol: str, rng: str = "5d") -> list[Bar]:
     key = f"{yahoo_symbol}|{rng}"
     cached = _CACHE.get(key)
     if cached and _time.time() - cached[0] < (_CACHE_TTL if rng == "5d" else 900):
         return cached[1]
+    if yahoo_symbol in UPSTOX_KEYS:
+        try:
+            bars = _upstox_bars(yahoo_symbol, rng)
+            if bars and bars[-1].t.date() >= datetime.now(IST).date() - timedelta(days=4):
+                BAR_SOURCE[yahoo_symbol] = "Upstox"
+                _CACHE[key] = (_time.time(), bars)
+                return bars
+        except Exception:  # noqa: BLE001
+            pass
+    BAR_SOURCE[yahoo_symbol] = "Yahoo"
     sym = urllib.parse.quote(yahoo_symbol)
     last_err: Exception | None = None
     for host in ("query1", "query2"):
@@ -1100,8 +1137,12 @@ def _attach_option(res: dict[str, Any], now: datetime, ltp_fetch: Any, vix: floa
     except Exception as e:  # noqa: BLE001
         op = {"ok": False, "error": str(e)}
     if replay and op.get("ok"):
-        op["why"].append("Replay: uses today's listed expiries and today's VIX, so the contract and premiums "
-                         "are illustrative for that past time.")
+        if op["source"] != "live":
+            op["why"].append("Replay: no traded prices for this contract at that time, so the contract and "
+                             "premiums are illustrative estimates.")
+        elif now.date() < datetime.now(IST).date():
+            op["why"].append("Replay of a past session: premiums are that time's real candle closes, but the "
+                             "contract is picked from today's listed expiries.")
     call["option_plan"] = op
     if op.get("ok"):
         call["option"] = f"{call['index']} {op['expiry']} {op['strike']} {op['type']}"
@@ -1123,6 +1164,12 @@ def _attach_option(res: dict[str, Any], now: datetime, ltp_fetch: Any, vix: floa
     if not ok:
         res["status"] = "WATCH"
         res["missing"] = [c["check"] for c in res["checks"] if not c["ok"]]
+
+
+def _replay_fetcher(now: datetime) -> Any:
+    import option_prices
+
+    return option_prices.fetcher(now)
 
 
 def generate(as_of: str | None = None, ltp_fetch: Any = None, upstox_token: str | None = None) -> dict[str, Any]:
@@ -1176,8 +1223,8 @@ def generate(as_of: str | None = None, ltp_fetch: Any = None, upstox_token: str 
         vix = options.india_vix()
         for r in results:
             if r.get("status") == "READY" and r.get("call"):
-                # live premiums only make sense for a live scan, not a replay
-                _attach_option(r, now, None if as_of else ltp_fetch, vix, replay=bool(as_of))
+                # a replay is priced from the option's real candles at that time, not from live quotes
+                _attach_option(r, now, _replay_fetcher(now) if as_of else ltp_fetch, vix, replay=bool(as_of))
     ready = [r["call"] for r in results if r.get("status") == "READY" and r.get("call")]
     return {
         "ok": True,
@@ -1185,7 +1232,8 @@ def generate(as_of: str | None = None, ltp_fetch: Any = None, upstox_token: str 
         "replay": bool(as_of),
         "global": glob,
         "vix": vix_now,
-        "source": "Signals: Yahoo 5-min bars · live index, premiums and OI: "
+        "source": "Signals: " + "/".join(sorted({BAR_SOURCE.get(c["yahoo"], "Yahoo") for c in INDICES.values()}))
+                  + " 5-min bars · live index, premiums and OI: "
                   + ("Groww (free)" if any(r.get("price_source") for r in results) else "estimates (Groww unreachable)"),
         "rules": {
             "rr": f"1:{RR:g}",

@@ -106,6 +106,9 @@ def _mark(j: dict[str, Any], now: datetime, log: list[str]) -> None:
         t["stage"], t["R"] = r["stage"], r["R"]
         t["index_now"] = r.get("index_now")
         t["premium_now"] = r.get("premium_now")
+        for k in ("premium_low", "premium_high"):
+            if r.get(k) is not None:
+                t[k] = r[k]
         if r["status"] == "closed":
             t["status"] = "closed"
             t["exit_time"], t["exit_index"] = r.get("exit_time"), r.get("exit")
@@ -148,7 +151,55 @@ def _replay_trades(sessions: int, now: datetime | None = None) -> list[dict[str,
             })
             if x["result"] == "time exit" and x["date"] == running_day:
                 out[-1].update(status="open", stage="running", exit_time=None)
+            if x["date"] >= (now.date() - timedelta(days=REAL_PREMIUM_DAYS)).isoformat():
+                _real_premiums(out[-1], engine, now)
     return out
+
+
+REAL_PREMIUM_DAYS = 7  # older weekly contracts have expired and Upstox no longer serves their candles
+_vix: dict[str, Any] = {}
+
+
+def _real_premiums(t: dict[str, Any], engine: str, now: datetime) -> None:
+    """Price a replayed trade with the option's real traded candles: contract picked at the signal time,
+    entry = candle close then, exit = premium when the index rule closed it (or the latest candle)."""
+    import option_prices
+
+    sig = datetime.strptime(t["signal_time"], "%Y-%m-%d %H:%M").replace(tzinfo=IST)
+    call = {"index": t["index"], "option_type": t["side"], "direction": t["direction"], "entry": t["entry"],
+            "stop_loss": t["stop_loss"], "target": t["target"], "risk_points": t["risk_points"]}
+    try:
+        if "v" not in _vix:
+            _vix["v"] = options.india_vix()
+        kw = ({"same_day": True, "target_delta": expiry_signals.OTM_DELTA, "band": expiry_signals.DELTA_BAND}
+              if engine == "expiry" else {})
+        op = options.plan(call, sig, ltp_fetch=option_prices.fetcher(sig), vix=_vix["v"], **kw)
+    except Exception:  # noqa: BLE001
+        return
+    if not op.get("ok") or op.get("source") != "live":
+        return
+    key = op["instrument_key"]
+    if t["status"] == "open":
+        p_out = option_prices.at(key, now)
+        end = now
+    else:
+        hh, mm = (int(p) for p in t["exit_time"].split(":"))
+        ex = sig.replace(hour=hh, minute=mm)
+        p_out = option_prices.exit_premium(key, t["stage"], ex)
+        end = ex + timedelta(minutes=5)
+    seen = option_prices.path(key, sig, end)
+    t["option"] = {"contract": op["contract"], "instrument_key": key, "strike": op["strike"], "type": op["type"],
+                   "expiry_dt": op["expiry_dt"], "lot_size": op["lot_size"], "premium_entry": op["premium_entry"],
+                   "premium_sl": op["premium_sl"], "premium_target": op["premium_target"]}
+    t["premium_entry"] = op["premium_entry"]
+    t["premium_source"] = option_prices.SOURCE_NAME
+    t["lot_size"] = op["lot_size"]
+    if seen:
+        t["premium_low"], t["premium_high"] = seen["low"], seen["high"]
+    if p_out is not None:
+        t["premium_now" if t["status"] == "open" else "premium_exit"] = p_out
+        t["pnl"] = round((p_out - op["premium_entry"]) * op["lot_size"] * t["lots"])
+        t["pnl_basis"] = "premium (real option candles)"
 
 
 def _backfill(j: dict[str, Any], sessions: int, log: list[str], only_day: date | None = None) -> None:
@@ -244,6 +295,11 @@ def run(path: Path, now: datetime | None = None) -> dict[str, Any]:
     if weekday and now.time() >= CLOSE_AFTER and j.get("reconciled") != now.date().isoformat():
         _backfill(j, 5, log)
         j["reconciled"] = now.date().isoformat()
+    cutoff = (now.date() - timedelta(days=REAL_PREMIUM_DAYS)).isoformat()
+    for t in j["trades"]:
+        if t["source"] == "replay" and t["status"] == "closed" and t["date"] >= cutoff and "priced" not in t:
+            _real_premiums(t, t["engine"], now)
+            t["priced"] = now.strftime("%Y-%m-%d %H:%M")
     if (now.time() >= CLOSE_AFTER or not j.get("swing")) and (j.get("swing") or {}).get("date") != now.date().isoformat():
         _swing(j, now, log)
     j["trades"].sort(key=lambda t: (t["signal_time"], t["index"]))

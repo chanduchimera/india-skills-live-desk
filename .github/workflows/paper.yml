@@ -26,6 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Wake the web server (it runs the 5-minute paper loop itself)
+        continue-on-error: true
+        run: curl -s -m 90 https://india-skills-live-desk.onrender.com/api/health || true
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
