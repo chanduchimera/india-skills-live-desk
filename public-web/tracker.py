@@ -77,8 +77,9 @@ def track(calls: list[dict[str, Any]], ltp_fetch: Any = None) -> dict[str, Any]:
             best = max(((b.h - c["entry"]) if long else (c["entry"] - b.l)) / c["risk_points"] for b in after)
             session_over = now.date() > t0.date() or now.time() >= eng.EXIT_BY
             if res["result"] == "time exit" and not session_over:
+                be_r = c.get("breakeven_r", eng.BREAKEVEN_AT_R)
                 stage = ("trail +1R" if eng.TRAIL_AT_R and best >= eng.TRAIL_AT_R else
-                         "breakeven" if eng.BREAKEVEN_AT_R and best >= eng.BREAKEVEN_AT_R else "initial stop")
+                         "breakeven" if be_r and best >= be_r else "initial stop")
                 row.update({"status": "open", "stage": stage, "R": r2(r_now)})
             else:
                 row.update({"status": "closed", "stage": res["result"], "R": res["R"],

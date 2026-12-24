@@ -36,7 +36,9 @@ MIN_RISK_ATR = 0.0
 MIN_ROOM_R = 2.0  # next opposite level must be 2R+ away: the strongest filter in the backtest
 CONFIRM = False  # wait for the next candle to close beyond the pattern before calling
 MIN_STOP_ATR = 1.0  # stops tighter than 1 ATR were mostly hit by 5-minute noise
-BREAKEVEN_AT_R = 1.0  # move the stop to entry once price has gone this many R in favour (0 = off)
+BREAKEVEN_AT_R = 1.5  # move the stop to entry once price has gone this many R in favour (0 = off)
+RULES_VERSION = "v2 2026-12-25: SL to entry at +1.5R (v1 moved it at +1R)"
+V1_RULES = "v1: SL to entry at +1R"
 TRAIL_AT_R = 2.0  # once this many R in favour, lock in +1R (0 = off)
 SKIP_LUNCH = True  # no new calls 12:00-13:00
 # setups whose lunch block was lifted by the shadow-trade gate (paper.lunch_gate): "reversal", "flush"
@@ -388,6 +390,8 @@ def _build_call(name: str, cfg: dict[str, Any], direction: str, pat: dict[str, A
         "sl_points": r2(risk),
         "target_points": r2(RR * risk),
         "breakeven_trigger": r2(entry + sign * BREAKEVEN_AT_R * risk) if BREAKEVEN_AT_R else None,
+        "breakeven_r": BREAKEVEN_AT_R,
+        "rules": RULES_VERSION,
         "trail_trigger": r2(entry + sign * TRAIL_AT_R * risk) if TRAIL_AT_R else None,
         "trail_stop": r2(entry + sign * risk) if TRAIL_AT_R else None,
         "index": name,
@@ -563,7 +567,7 @@ def _try_struct(out: dict[str, Any], name: str, cfg: dict[str, Any], today: list
         f"Stop loss {call['stop_loss']:.2f} = {call['sl_points']:.2f} pts "
         f"({anchor['name'].lower()}{', widened to 1 ATR' if call['stop_widened'] else ''}).",
         f"Target {call['target']:.2f} = {call['target_points']:.2f} pts (1:3).",
-        f"Manage: at {call['breakeven_trigger']:.2f} (+1R) move SL to entry; at {call['trail_trigger']:.2f} "
+        f"Manage: at {call['breakeven_trigger']:.2f} (+{BREAKEVEN_AT_R:g}R) move SL to entry; at {call['trail_trigger']:.2f} "
         f"(+2R) move SL to {call['trail_stop']:.2f}.",
     ]
     call.update({
@@ -769,7 +773,7 @@ def analyse(name: str, bars: list[Bar], now: datetime,
             f"Target {call['target']:.2f} = {call['target_points']:.2f} pts, exactly 3x the stop loss points.",
         ]
         if call["breakeven_trigger"] is not None:
-            reasons.append(f"Manage: when index reaches {call['breakeven_trigger']:.2f} (+1R), move SL to entry "
+            reasons.append(f"Manage: when index reaches {call['breakeven_trigger']:.2f} (+{BREAKEVEN_AT_R:g}R), move SL to entry "
                            f"{call['entry']:.2f}; at {call['trail_trigger']:.2f} (+2R) move SL to "
                            f"{call['trail_stop']:.2f} to lock +1R.")
         if opposite:
@@ -865,7 +869,7 @@ def _try_flush(out: dict[str, Any], name: str, cfg: dict[str, Any], today: list[
         f"({'below' if long else 'above'} the base{', widened to 1 ATR' if call['stop_widened'] else ''}).",
         f"Target {call['target']:.2f} = {call['target_points']:.2f} pts (1:3). Price usually heads back toward "
         f"{origin['name'].lower()} {fl['origin']:.2f}, {call['room_r']}R away.",
-        f"Manage: at {call['breakeven_trigger']:.2f} (+1R) move SL to entry; at {call['trail_trigger']:.2f} "
+        f"Manage: at {call['breakeven_trigger']:.2f} (+{BREAKEVEN_AT_R:g}R) move SL to entry; at {call['trail_trigger']:.2f} "
         f"(+2R) move SL to {call['trail_stop']:.2f}.",
     ]
     call.update({
@@ -894,6 +898,7 @@ PARTIAL_AT_R = 0.0  # book this share of the position at +2R (0 = off)
 def _outcome(call: dict[str, Any], after: list[Bar]) -> dict[str, Any]:
     long = call["direction"] == "long"
     entry, sl, tgt, risk = call["entry"], call["stop_loss"], call["target"], call["risk_points"]
+    be_r = call.get("breakeven_r", BREAKEVEN_AT_R)
     stage = "stop"
     booked = 0.0  # R already banked by the partial exit
     share = 1.0  # share of the position still open
@@ -915,7 +920,7 @@ def _outcome(call: dict[str, Any], after: list[Bar]) -> dict[str, Any]:
         if TRAIL_AT_R and best >= TRAIL_AT_R and stage != "trail +1R":
             sl = entry + risk if long else entry - risk
             stage = "trail +1R"
-        elif BREAKEVEN_AT_R and best >= BREAKEVEN_AT_R and stage == "stop":
+        elif be_r and best >= be_r and stage == "stop":
             sl = entry
             stage = "breakeven"
     last = [x for x in after if x.t.time() < EXIT_BY]

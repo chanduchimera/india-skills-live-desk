@@ -442,7 +442,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
         <li>Find the nearest support / resistance and the reversal zone around it.</li>
         <li>Strong reversal candlestick inside the zone (engulfing, star, piercing / dark cloud).</li>
         <li>Stop beyond the pattern and level, at least 1 ATR; next opposite level (incl. OI call/put walls when live) at least 2R away.</li>
-        <li>Target exactly 1:3 · SL to entry at +1R · lock +1R at +2R · exit by 15:15 · no calls 12:00–13:00.</li>
+        <li>Target exactly 1:3 · SL to entry at +1.5R · lock +1R at +2R · exit by 15:15 · no calls 12:00–13:00. (v2 from 25 Dec 2026: moving the stop to entry at +1R cut too many trades at entry on normal pullbacks; over 2023–2026 the +1.5R rule made +0.18R a call against +0.13R, better in both halves and on all three indices.)</li>
         <li>Option: next non-same-day expiry, delta ~0.55 (ATM to 2 strikes ITM), premium reward 1:2.5+ after decay.</li>
         <li><b>Grade A</b> = the trend setup above. <b>Grade B</b> = trend change: the day's low holds, price bounces 1 ATR, the pullback stays 1 ATR+ above the low (higher low), then a candle with a 1 ATR+ body closes above everything since the low (mirror for PE: lower high, then a breakdown). Runs whatever the trend score and through lunch; stop below the breakout candle. Weaker edge than Grade A, take half size. (The old flush-reversal setup is off: no edge in the last 55 sessions.)</li>
         <li>Daily trend, 15-min trend, gap, global markets, VIX and OI are shown on every call as <i>with / against</i>. They are information, not filters: in the backtest, blocking on them removed more winners than losers.</li>
@@ -508,7 +508,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <div class="card-head">
       <div>
         <h2>Trade history — every call, for analysis &amp; audit</h2>
-        <div class="sub">Every call from both strategies is bought automatically as a 1-lot paper trade, managed by the rules (SL to entry at +1R, lock +1R at +2R, exit 15:15) and saved day by day. Runs on the server every 5 minutes in market hours, even when this page is closed. No real orders.</div>
+        <div class="sub">Every call from both strategies is bought automatically as a 1-lot paper trade, managed by the rules (SL to entry at +1.5R for index calls and +1R for expiry risk trades, lock +1R at +2R, exit 15:15) and saved day by day. Runs on the server every 5 minutes in market hours, even when this page is closed. No real orders.</div>
       </div>
       <div class="toolbar">
         <button id="btnTrack">Refresh</button>
@@ -1040,7 +1040,7 @@ function callCardHtml(c, risk) {
     ? `${esc(c.setup)}${c.level ? ' of ' + esc(c.level.name) + ' ' + esc(c.level.price) : ''} · expires today · 1 lot or half size`
     : `${esc(c.trend)} trend · ${esc(c.pattern)}${c.expiry_today ? ' · ⚠ expiry today' : ''}${c.grade_note ? ' · ' + esc(c.grade_note) : ''}`;
   const manage = c.breakeven_trigger != null ? `<div class="manage"><strong>Manage the trade</strong><br/>
-      At index <b>${esc(c.breakeven_trigger)}</b> (+1R${o.ok ? ', premium ~' + esc(o.premium_at_breakeven_trigger) : ''}) → move SL to entry ${esc(c.entry)}${o.ok ? ' (premium ' + esc(o.premium_entry) + ')' : ''}.<br/>
+      At index <b>${esc(c.breakeven_trigger)}</b> (+${esc(c.breakeven_r ?? 1)}R${o.ok ? ', premium ~' + esc(o.premium_at_breakeven_trigger) : ''}) → move SL to entry ${esc(c.entry)}${o.ok ? ' (premium ' + esc(o.premium_entry) + ')' : ''}.<br/>
       At index <b>${esc(c.trail_trigger)}</b> (+2R${o.ok ? ', premium ~' + esc(o.premium_at_trail_trigger) : ''}) → move SL to ${esc(c.trail_stop)}${o.ok ? ' (premium ~' + esc(o.premium_at_trail_stop) + ')' : ''}, locks +1R.<br/>
       Exit anything still open by 15:15.</div>` : '';
   return `<div class="ready-card ${risk ? 'risk' : (long ? '' : 'short')}">
@@ -1268,6 +1268,7 @@ function renderJournal() {
     tile('Closed in profit', s.win_rate != null ? s.win_rate + '%' : '—', `target hit ${s.target_rate ?? '—'}%`, 'tg'),
     tile('Avg per trade', s.avg_R != null ? s.avg_R + 'R' : '—', `total ${s.total_R ?? 0}R`, 'hl'),
     tile('Index calls', s.index && s.index.avg_R != null ? s.index.avg_R + 'R' : '—', `${s.index ? s.index.closed : 0} trades · ${s.index && s.index.win_rate != null ? s.index.win_rate + '% won' : ''}`),
+    ...(s.index_by_rules || []).map(g => tile('Index ' + g.rules.split(':')[0], g.avg_R + 'R', `${g.closed} trades · ${g.win_rate}% won · ${g.rules.split(':').slice(1).join(':').trim()}`)),
     tile('Expiry risk trades', s.expiry && s.expiry.avg_R != null ? s.expiry.avg_R + 'R' : '—', `${s.expiry ? s.expiry.closed : 0} trades · ${s.expiry && s.expiry.win_rate != null ? s.expiry.win_rate + '% won' : ''}`),
     tile('Today', today ? rupee(today.pnl) : '₹0', today ? `${today.calls} calls · ${today.R}R` : 'no calls yet', today && today.pnl < 0 ? 'sl' : 'tg'),
     tile('Total P&L (1 lot each)', rupee(s.pnl), 'paper', (s.pnl || 0) >= 0 ? 'tg' : 'sl'),

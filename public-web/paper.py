@@ -60,6 +60,9 @@ def _from_call(c: dict[str, Any], engine: str, now: datetime) -> dict[str, Any]:
         "entry": c["entry"], "stop_loss": c["stop_loss"], "target": c["target"], "risk_points": c["risk_points"],
         "lots": 1, "status": "open", "stage": "initial stop", "R": 0.0,
     }
+    if engine == "index":
+        t["rules"] = c.get("rules") or index_signals.RULES_VERSION
+        t["breakeven_r"] = c.get("breakeven_r", index_signals.BREAKEVEN_AT_R)
     if o.get("ok"):
         t["option"] = {"contract": o["contract"], "instrument_key": o["instrument_key"], "strike": o["strike"],
                        "type": o["type"], "expiry_dt": o["expiry_dt"], "iv_pct": o["iv_pct"],
@@ -96,7 +99,9 @@ def _mark(j: dict[str, Any], now: datetime, log: list[str]) -> None:
         return
     calls = [{"id": t["key"], "engine": t["engine"], "index": t["index"], "direction": t["direction"],
               "entry": t["entry"], "stop_loss": t["stop_loss"], "target": t["target"],
-              "risk_points": t["risk_points"], "time": t["signal_time"], "option": t.get("option")}
+              "risk_points": t["risk_points"], "time": t["signal_time"], "option": t.get("option"),
+              # trades booked before rules were versioned all moved the stop to entry at +1R
+              **({"breakeven_r": t.get("breakeven_r", 1.0)} if t["engine"] == "index" else {})}
              for t in open_]
     res = tracker.track(calls, ltp_fetch=groww.ltp_fetcher())
     by = {r["id"]: r for r in res["calls"]}
@@ -150,6 +155,8 @@ def _replay_trades(sessions: int, now: datetime | None = None) -> list[dict[str,
                 "exit_time": x.get("exit_time"), "exit_index": x.get("exit"),
                 "pnl": est, "pnl_basis": "estimate (index move x delta)",
             })
+            if engine == "index":
+                out[-1]["rules"] = index_signals.RULES_VERSION
             if x["result"] == "time exit" and x["date"] == running_day:
                 out[-1].update(status="open", stage="running", exit_time=None)
             if x["date"] >= (now.date() - timedelta(days=REAL_PREMIUM_DAYS)).isoformat():
@@ -254,6 +261,13 @@ def stats(trades: list[dict[str, Any]]) -> dict[str, Any]:
         sub = [t for t in closed if t["engine"] == eng]
         out[eng] = {"closed": len(sub), "avg_R": r2(sum(t["R"] for t in sub) / len(sub)) if sub else None,
                     "win_rate": round(sum(1 for t in sub if t["R"] > 0.05) / len(sub) * 100, 1) if sub else None}
+    by_rules: dict[str, list[dict[str, Any]]] = {}
+    for t in closed:
+        if t["engine"] == "index":
+            by_rules.setdefault(t.get("rules") or index_signals.V1_RULES, []).append(t)
+    out["index_by_rules"] = [{"rules": k, "closed": len(v), "avg_R": r2(sum(t["R"] for t in v) / len(v)),
+                              "win_rate": round(sum(1 for t in v if t["R"] > 0.05) / len(v) * 100, 1)}
+                             for k, v in sorted(by_rules.items())]
     return out
 
 
