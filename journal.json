@@ -1867,14 +1867,31 @@
    "target": 84224.34,
    "risk_points": 338.59,
    "lots": 1,
-   "lot_size": 25,
+   "lot_size": 20,
    "status": "closed",
    "stage": "time exit",
    "R": 0.98,
    "exit_time": "15:15",
    "exit_index": 83542.05,
-   "pnl": 4563,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": 3146,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "SENSEX 83100 CE 24 DEC 26",
+    "instrument_key": "BSE_FO|824420",
+    "strike": 83100,
+    "type": "CE",
+    "expiry_dt": "2026-12-24T23:59:59+05:30",
+    "lot_size": 20,
+    "premium_entry": 821.7,
+    "premium_sl": 646.9,
+    "premium_target": 1489.9
+   },
+   "premium_entry": 821.7,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 741.3,
+   "premium_high": 1074.5,
+   "premium_exit": 979.0,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|NIFTY|2026-12-17 12:05|long",
@@ -1898,8 +1915,25 @@
    "R": -1.0,
    "exit_time": "13:05",
    "exit_index": 25608.36,
-   "pnl": -1156,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -2204,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "NIFTY 25650 CE 29 DEC 26",
+    "instrument_key": "NSE_FO|64058",
+    "strike": 25650,
+    "type": "CE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 65,
+    "premium_entry": 272.25,
+    "premium_sl": 255.15,
+    "premium_target": 326.65
+   },
+   "premium_entry": 272.25,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 238.35,
+   "premium_high": 281.65,
+   "premium_exit": 238.35,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "expiry|SENSEX|2026-12-17 12:05|long",
@@ -1924,7 +1958,8 @@
    "exit_time": "12:10",
    "exit_index": 83525.96,
    "pnl": -619,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl_basis": "estimate (index move x delta)",
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|SENSEX|2026-12-17 12:05|long",
@@ -1942,14 +1977,31 @@
    "target": 83947.69,
    "risk_points": 122.23,
    "lots": 1,
-   "lot_size": 25,
+   "lot_size": 20,
    "status": "closed",
    "stage": "stop",
    "R": -1.0,
    "exit_time": "12:40",
    "exit_index": 83458.77,
-   "pnl": -1681,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -1684,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "SENSEX 83500 CE 24 DEC 26",
+    "instrument_key": "BSE_FO|824674",
+    "strike": 83500,
+    "type": "CE",
+    "expiry_dt": "2026-12-24T23:59:59+05:30",
+    "lot_size": 20,
+    "premium_entry": 793.2,
+    "premium_sl": 727.45,
+    "premium_target": 1007.05
+   },
+   "premium_entry": 793.2,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 709.0,
+   "premium_high": 824.75,
+   "premium_exit": 709.0,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|BANKNIFTY|2026-12-17 14:15|long",
@@ -1973,8 +2025,25 @@
    "R": -1.0,
    "exit_time": "14:40",
    "exit_index": 63568.78,
-   "pnl": -1607,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -1620,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "BANKNIFTY 63600 CE 29 DEC 26",
+    "instrument_key": "NSE_FO|59947",
+    "strike": 63600,
+    "type": "CE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 30,
+    "premium_entry": 886.25,
+    "premium_sl": 833.5,
+    "premium_target": 1053.45
+   },
+   "premium_entry": 886.25,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 832.25,
+   "premium_high": 914.0,
+   "premium_exit": 832.25,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|SENSEX|2026-12-18 11:30|short",
@@ -1992,14 +2061,31 @@
    "target": 83493.39,
    "risk_points": 99.82,
    "lots": 1,
-   "lot_size": 25,
+   "lot_size": 20,
    "status": "closed",
    "stage": "stop",
    "R": -1.0,
    "exit_time": "11:40",
    "exit_index": 83892.68,
-   "pnl": -1373,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -1440,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "SENSEX 84100 PE 24 DEC 26",
+    "instrument_key": "BSE_FO|826078",
+    "strike": 84100,
+    "type": "PE",
+    "expiry_dt": "2026-12-24T23:59:59+05:30",
+    "lot_size": 20,
+    "premium_entry": 691.35,
+    "premium_sl": 636.85,
+    "premium_target": 868.75
+   },
+   "premium_entry": 691.35,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 619.35,
+   "premium_high": 705.7,
+   "premium_exit": 619.35,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|BANKNIFTY|2026-12-21 09:55|long",
@@ -2023,8 +2109,25 @@
    "R": -1.0,
    "exit_time": "11:10",
    "exit_index": 63170.67,
-   "pnl": -2924,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -2958,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "BANKNIFTY 63300 CE 29 DEC 26",
+    "instrument_key": "NSE_FO|59941",
+    "strike": 63300,
+    "type": "CE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 30,
+    "premium_entry": 689.0,
+    "premium_sl": 596.7,
+    "premium_target": 1010.8
+   },
+   "premium_entry": 689.0,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 590.4,
+   "premium_high": 709.0,
+   "premium_exit": 590.4,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|NIFTY|2026-12-21 09:55|long",
@@ -2048,8 +2151,25 @@
    "R": -1.0,
    "exit_time": "10:10",
    "exit_index": 25577.22,
-   "pnl": -1753,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -1852,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "NIFTY 25600 CE 29 DEC 26",
+    "instrument_key": "NSE_FO|64040",
+    "strike": 25600,
+    "type": "CE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 65,
+    "premium_entry": 220.5,
+    "premium_sl": 194.05,
+    "premium_target": 311.0
+   },
+   "premium_entry": 220.5,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 192.0,
+   "premium_high": 231.7,
+   "premium_exit": 192.0,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|NIFTY|2026-12-21 10:30|long",
@@ -2073,8 +2193,25 @@
    "R": 0.0,
    "exit_time": "11:55",
    "exit_index": 25582.85,
-   "pnl": 0,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -572,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "NIFTY 25550 CE 29 DEC 26",
+    "instrument_key": "NSE_FO|64037",
+    "strike": 25550,
+    "type": "CE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 65,
+    "premium_entry": 226.15,
+    "premium_sl": 202.95,
+    "premium_target": 303.8
+   },
+   "premium_entry": 226.15,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 217.35,
+   "premium_high": 252.0,
+   "premium_exit": 217.35,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|SENSEX|2026-12-21 10:30|long",
@@ -2092,14 +2229,31 @@
    "target": 83656.78,
    "risk_points": 132.96,
    "lots": 1,
-   "lot_size": 25,
+   "lot_size": 20,
    "status": "closed",
    "stage": "breakeven",
    "R": 0.0,
    "exit_time": "11:25",
    "exit_index": 83257.89,
-   "pnl": 0,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -144,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "SENSEX 83200 CE 24 DEC 26",
+    "instrument_key": "BSE_FO|825978",
+    "strike": 83200,
+    "type": "CE",
+    "expiry_dt": "2026-12-24T23:59:59+05:30",
+    "lot_size": 20,
+    "premium_entry": 538.45,
+    "premium_sl": 469.0,
+    "premium_target": 775.9
+   },
+   "premium_entry": 538.45,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 525.8,
+   "premium_high": 624.25,
+   "premium_exit": 531.25,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|BANKNIFTY|2026-12-21 13:00|short",
@@ -2123,8 +2277,25 @@
    "R": -1.0,
    "exit_time": "13:10",
    "exit_index": 63147.73,
-   "pnl": -1363,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -1713,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "BANKNIFTY 63300 PE 29 DEC 26",
+    "instrument_key": "NSE_FO|59942",
+    "strike": 63300,
+    "type": "PE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 30,
+    "premium_entry": 633.35,
+    "premium_sl": 589.7,
+    "premium_target": 774.15
+   },
+   "premium_entry": 633.35,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 576.25,
+   "premium_high": 641.25,
+   "premium_exit": 576.25,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|BANKNIFTY|2026-12-21 14:20|short",
@@ -2148,8 +2319,25 @@
    "R": 0.82,
    "exit_time": "15:15",
    "exit_index": 62922.25,
-   "pnl": 1319,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": 1179,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "BANKNIFTY 63300 PE 29 DEC 26",
+    "instrument_key": "NSE_FO|59942",
+    "strike": 63300,
+    "type": "PE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 30,
+    "premium_entry": 661.2,
+    "premium_sl": 608.15,
+    "premium_target": 834.95
+   },
+   "premium_entry": 661.2,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 643.5,
+   "premium_high": 752.0,
+   "premium_exit": 700.5,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|BANKNIFTY|2026-12-22 10:00|short",
@@ -2173,8 +2361,25 @@
    "R": 3.0,
    "exit_time": "11:45",
    "exit_index": 62154.25,
-   "pnl": 5336,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": 6888,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "BANKNIFTY 62700 PE 29 DEC 26",
+    "instrument_key": "NSE_FO|59932",
+    "strike": 62700,
+    "type": "PE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 30,
+    "premium_entry": 557.35,
+    "premium_sl": 500.45,
+    "premium_target": 749.05
+   },
+   "premium_entry": 557.35,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 506.0,
+   "premium_high": 786.95,
+   "premium_exit": 786.95,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|SENSEX|2026-12-22 10:35|short",
@@ -2192,14 +2397,31 @@
    "target": 82418.74,
    "risk_points": 93.5,
    "lots": 1,
-   "lot_size": 25,
+   "lot_size": 20,
    "status": "closed",
    "stage": "stop",
    "R": -1.0,
    "exit_time": "10:45",
    "exit_index": 82792.75,
-   "pnl": -1286,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -1878,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "SENSEX 82800 PE 24 DEC 26",
+    "instrument_key": "BSE_FO|825552",
+    "strike": 82800,
+    "type": "PE",
+    "expiry_dt": "2026-12-24T23:59:59+05:30",
+    "lot_size": 20,
+    "premium_entry": 356.9,
+    "premium_sl": 308.65,
+    "premium_target": 523.35
+   },
+   "premium_entry": 356.9,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 263.0,
+   "premium_high": 357.3,
+   "premium_exit": 263.0,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|BANKNIFTY|2026-12-22 11:10|short",
@@ -2223,8 +2445,25 @@
    "R": 3.0,
    "exit_time": "12:05",
    "exit_index": 62089.72,
-   "pnl": 4550,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": 5649,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "BANKNIFTY 62600 PE 29 DEC 26",
+    "instrument_key": "NSE_FO|59930",
+    "strike": 62600,
+    "type": "PE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 30,
+    "premium_entry": 553.65,
+    "premium_sl": 504.4,
+    "premium_target": 716.65
+   },
+   "premium_entry": 553.65,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 538.0,
+   "premium_high": 741.95,
+   "premium_exit": 741.95,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|NIFTY|2026-12-22 11:20|short",
@@ -2248,8 +2487,25 @@
    "R": 3.0,
    "exit_time": "12:30",
    "exit_index": 25305.32,
-   "pnl": 3190,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": 4440,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "NIFTY 25500 PE 29 DEC 26",
+    "instrument_key": "NSE_FO|55329",
+    "strike": 25500,
+    "type": "PE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 65,
+    "premium_entry": 189.7,
+    "premium_sl": 173.0,
+    "premium_target": 244.75
+   },
+   "premium_entry": 189.7,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 177.25,
+   "premium_high": 258.0,
+   "premium_exit": 258.0,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|SENSEX|2026-12-22 11:20|short",
@@ -2267,14 +2523,31 @@
    "target": 82371.4,
    "risk_points": 89.38,
    "lots": 1,
-   "lot_size": 25,
+   "lot_size": 20,
    "status": "closed",
    "stage": "target",
    "R": 3.0,
    "exit_time": "12:30",
    "exit_index": 82371.4,
-   "pnl": 3687,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": 4981,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "SENSEX 82800 PE 24 DEC 26",
+    "instrument_key": "BSE_FO|825552",
+    "strike": 82800,
+    "type": "PE",
+    "expiry_dt": "2026-12-24T23:59:59+05:30",
+    "lot_size": 20,
+    "premium_entry": 389.75,
+    "premium_sl": 340.85,
+    "premium_target": 555.7
+   },
+   "premium_entry": 389.75,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 358.0,
+   "premium_high": 638.8,
+   "premium_exit": 638.8,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|BANKNIFTY|2026-12-22 11:50|short",
@@ -2298,8 +2571,25 @@
    "R": 1.0,
    "exit_time": "12:55",
    "exit_index": 62021.93,
-   "pnl": 1704,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": 1461,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "BANKNIFTY 62400 PE 29 DEC 26",
+    "instrument_key": "NSE_FO|59926",
+    "strike": 62400,
+    "type": "PE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 30,
+    "premium_entry": 599.4,
+    "premium_sl": 543.1,
+    "premium_target": 786.7
+   },
+   "premium_entry": 599.4,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 580.15,
+   "premium_high": 846.25,
+   "premium_exit": 648.1,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|SENSEX|2026-12-22 11:50|short",
@@ -2317,14 +2607,31 @@
    "target": 82257.83,
    "risk_points": 92.34,
    "lots": 1,
-   "lot_size": 25,
+   "lot_size": 20,
    "status": "closed",
    "stage": "target",
    "R": 3.0,
    "exit_time": "12:35",
    "exit_index": 82257.83,
-   "pnl": 3809,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": 4713,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "SENSEX 82700 PE 24 DEC 26",
+    "instrument_key": "BSE_FO|824928",
+    "strike": 82700,
+    "type": "PE",
+    "expiry_dt": "2026-12-24T23:59:59+05:30",
+    "lot_size": 20,
+    "premium_entry": 388.65,
+    "premium_sl": 337.95,
+    "premium_target": 561.85
+   },
+   "premium_entry": 388.65,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 386.85,
+   "premium_high": 624.3,
+   "premium_exit": 624.3,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|NIFTY|2026-12-22 12:35|short",
@@ -2348,8 +2655,25 @@
    "R": 0.0,
    "exit_time": "12:50",
    "exit_index": 25291.35,
-   "pnl": 0,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -3,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "NIFTY 25350 PE 29 DEC 26",
+    "instrument_key": "NSE_FO|63990",
+    "strike": 25350,
+    "type": "PE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 65,
+    "premium_entry": 168.15,
+    "premium_sl": 154.6,
+    "premium_target": 212.6
+   },
+   "premium_entry": 168.15,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 165.5,
+   "premium_high": 202.1,
+   "premium_exit": 168.1,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|SENSEX|2026-12-22 12:35|short",
@@ -2367,14 +2691,31 @@
    "target": 82074.51,
    "risk_points": 76.49,
    "lots": 1,
-   "lot_size": 25,
+   "lot_size": 20,
    "status": "closed",
    "stage": "breakeven",
    "R": 0.0,
    "exit_time": "13:00",
    "exit_index": 82303.99,
-   "pnl": 0,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": -396,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "SENSEX 82500 PE 24 DEC 26",
+    "instrument_key": "BSE_FO|825960",
+    "strike": 82500,
+    "type": "PE",
+    "expiry_dt": "2026-12-24T23:59:59+05:30",
+    "lot_size": 20,
+    "premium_entry": 447.95,
+    "premium_sl": 404.8,
+    "premium_target": 588.0
+   },
+   "premium_entry": 447.95,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 428.15,
+   "premium_high": 550.65,
+   "premium_exit": 428.15,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|BANKNIFTY|2026-12-22 13:55|long",
@@ -2398,8 +2739,25 @@
    "R": 2.0,
    "exit_time": "15:15",
    "exit_index": 62772.0,
-   "pnl": 5394,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": 6228,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "BANKNIFTY 62400 CE 29 DEC 26",
+    "instrument_key": "NSE_FO|59925",
+    "strike": 62400,
+    "type": "CE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 30,
+    "premium_entry": 625.15,
+    "premium_sl": 540.3,
+    "premium_target": 921.35
+   },
+   "premium_entry": 625.15,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 576.4,
+   "premium_high": 886.15,
+   "premium_exit": 832.75,
+   "priced": "2026-12-24 13:24"
   },
   {
    "key": "index|BANKNIFTY|2026-12-22 14:30|long",
@@ -2423,11 +2781,34 @@
    "R": 2.16,
    "exit_time": "15:15",
    "exit_index": 62772.0,
-   "pnl": 4294,
-   "pnl_basis": "estimate (index move x delta)"
+   "pnl": 5201,
+   "pnl_basis": "premium (real option candles)",
+   "option": {
+    "contract": "BANKNIFTY 62400 CE 29 DEC 26",
+    "instrument_key": "NSE_FO|59925",
+    "strike": 62400,
+    "type": "CE",
+    "expiry_dt": "2026-12-29T23:59:59+05:30",
+    "lot_size": 30,
+    "premium_entry": 659.4,
+    "premium_sl": 593.7,
+    "premium_target": 877.85
+   },
+   "premium_entry": 659.4,
+   "premium_source": "Upstox 5-min candles (real traded prices)",
+   "premium_low": 655.0,
+   "premium_high": 886.15,
+   "premium_exit": 832.75,
+   "priced": "2026-12-24 13:24"
   }
  ],
  "runs": [
+  {
+   "at": "2026-12-24 13:24 IST",
+   "log": [
+    "no change"
+   ]
+  },
   {
    "at": "2026-12-23 23:29 IST",
    "log": [
@@ -2501,7 +2882,7 @@
  ],
  "backfilled": "2026-12-18 16:56",
  "reconciled": "2026-12-23",
- "updated": "2026-12-23 23:29 IST",
+ "updated": "2026-12-24 13:24 IST",
  "swing_go_live": "2026-12-18",
  "swing": {
   "date": "2026-12-23",
