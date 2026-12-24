@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import expiry_signals  # noqa: E402
 import groww  # noqa: E402
 import index_signals  # noqa: E402
+import lunch_gate  # noqa: E402
 import options  # noqa: E402
 import tracker  # noqa: E402
 from index_signals import IST, INDICES, r2  # noqa: E402
@@ -284,6 +285,7 @@ def run(path: Path, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(IST)
     j = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"version": 1, "trades": [], "runs": []}
     log: list[str] = []
+    lunch_gate.apply(j.get("lunch_gate"))
     if not j.get("backfilled"):
         _backfill(j, BACKFILL_SESSIONS, log)
         j["backfilled"] = now.strftime("%Y-%m-%d %H:%M")
@@ -295,6 +297,14 @@ def run(path: Path, now: datetime | None = None) -> dict[str, Any]:
     if weekday and now.time() >= CLOSE_AFTER and j.get("reconciled") != now.date().isoformat():
         _backfill(j, 5, log)
         j["reconciled"] = now.date().isoformat()
+    if not (j.get("lunch_gate") or {}).get("seeded") or (
+            weekday and now.time() >= CLOSE_AFTER and j.get("lunch_gate_day") != now.date().isoformat()):
+        try:
+            lunch_gate.update(j, now, log)
+            if weekday and now.time() >= CLOSE_AFTER:
+                j["lunch_gate_day"] = now.date().isoformat()
+        except Exception as e:  # noqa: BLE001
+            log.append(f"lunch gate update failed: {e}")
     cutoff = (now.date() - timedelta(days=REAL_PREMIUM_DAYS)).isoformat()
     for t in j["trades"]:
         if t["source"] == "replay" and t["status"] == "closed" and t["date"] >= cutoff and "priced" not in t:

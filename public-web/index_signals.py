@@ -39,6 +39,9 @@ MIN_STOP_ATR = 1.0  # stops tighter than 1 ATR were mostly hit by 5-minute noise
 BREAKEVEN_AT_R = 1.0  # move the stop to entry once price has gone this many R in favour (0 = off)
 TRAIL_AT_R = 2.0  # once this many R in favour, lock in +1R (0 = off)
 SKIP_LUNCH = True  # no new calls 12:00-13:00
+# setups whose lunch block was lifted by the shadow-trade gate (paper.lunch_gate): "reversal", "flush"
+LUNCH_OPEN: set[str] = set()
+LUNCH_SETUPS = ("reversal", "flush")
 BLOCKED_PATTERNS: set[str] = {"Tweezer bottom", "Tweezer top", "Hammer", "Shooting star"}
 ENTRY_PULLBACK_R = 0.0  # limit entry this many R back toward the stop (0 = buy at the signal close)
 PULLBACK_BARS = 2  # how many bars the limit entry stays valid
@@ -582,8 +585,10 @@ def _try_struct(out: dict[str, Any], name: str, cfg: dict[str, Any], today: list
 
 
 def analyse(name: str, bars: list[Bar], now: datetime,
-            extra_levels: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+            extra_levels: list[dict[str, Any]] | None = None,
+            lunch_open: set[str] | frozenset[str] | None = None) -> dict[str, Any]:
     cfg = INDICES[name]
+    lunch_open = LUNCH_OPEN if lunch_open is None else lunch_open
     bars = [x for x in bars if x.end <= now]
     by_day: dict[date, list[Bar]] = {}
     for x in bars:
@@ -736,7 +741,7 @@ def analyse(name: str, bars: list[Bar], now: datetime,
     time_ok = out["live_session"] and FIRST_ENTRY <= t <= LAST_ENTRY
     check("Inside trading window", time_ok,
           f"New calls only {FIRST_ENTRY:%H:%M} to {LAST_ENTRY:%H:%M} IST on a live session (now {now:%H:%M})")
-    if SKIP_LUNCH:
+    if SKIP_LUNCH and "reversal" not in lunch_open:
         in_lunch = LUNCH[0] <= t < LUNCH[1]
         check("Not lunch-hour chop", not in_lunch,
               f"No new calls {LUNCH[0]:%H:%M}-{LUNCH[1]:%H:%M}: most calls in this hour hit the stop in the backtest")
@@ -795,7 +800,7 @@ def analyse(name: str, bars: list[Bar], now: datetime,
     out["reasons"] = [v["factor"] + ": " + v["detail"] for v in tr["votes"]]
     out["setup"] = "Trend reversal at level"
     if FLUSH and out["status"] != "READY":
-        _try_flush(out, name, cfg, today, prev, levels, a, buf, now, day, tr)
+        _try_flush(out, name, cfg, today, prev, levels, a, buf, now, day, tr, "flush" in lunch_open)
     if STRUCT and out["status"] != "READY":
         _try_struct(out, name, cfg, today, levels, a, buf, now, day, tr)
     return out
@@ -803,7 +808,7 @@ def analyse(name: str, bars: list[Bar], now: datetime,
 
 def _try_flush(out: dict[str, Any], name: str, cfg: dict[str, Any], today: list[Bar], prev: list[Bar],
                levels: list[dict[str, Any]], a: float, buf: float, now: datetime, day: date,
-               tr: dict[str, Any]) -> None:
+               tr: dict[str, Any], lunch_ok: bool = False) -> None:
     fl = _flush_reversal(today, prev, levels, a, buf)
     if not fl:
         out["flush"] = None
@@ -841,7 +846,7 @@ def _try_flush(out: dict[str, Any], name: str, cfg: dict[str, Any], today: list[
     t = now.time()
     check("Inside trading window", out["live_session"] and FIRST_ENTRY <= t <= LAST_ENTRY,
           f"New calls only {FIRST_ENTRY:%H:%M} to {LAST_ENTRY:%H:%M} IST on a live session (now {now:%H:%M})")
-    if SKIP_LUNCH:
+    if SKIP_LUNCH and not lunch_ok:
         check("Not lunch-hour chop", not (LUNCH[0] <= t < LUNCH[1]), "No new calls 12:00-13:00")
     passed = all(c["ok"] for c in checks)
     out["flush"] = {"direction": fl["direction"], "passed": sum(c["ok"] for c in checks), "total": len(checks),
@@ -937,7 +942,31 @@ def _pullback_fill(call: dict[str, Any], after: list[Bar]) -> tuple[dict[str, An
     return None
 
 
-def backtest(sessions: int = 20) -> dict[str, Any]:
+def setup_of(pattern: str | None) -> str:
+    """Which lunch-gated setup a call pattern belongs to ("structure" breakouts are never blocked)."""
+    if pattern == "Flush reversal":
+        return "flush"
+    if pattern in ("Higher-low breakout", "Lower-high breakdown"):
+        return "structure"
+    return "reversal"
+
+
+def in_lunch(hhmm: str) -> bool:
+    return LUNCH[0] <= dtime.fromisoformat(hhmm) < LUNCH[1]
+
+
+def lunch_shadow(sessions: int = 5) -> list[dict[str, Any]]:
+    """Calls the lunch block stopped: the replay with the block lifted, keeping only the 12:00-13:00 calls
+    of the blocked setups. Scored with the same exits as real calls; never booked as calls."""
+    blocked = {s for s in LUNCH_SETUPS if s not in LUNCH_OPEN}
+    if not blocked:
+        return []
+    bt = backtest(sessions, lunch_open=frozenset(LUNCH_SETUPS))
+    return [dict(t, setup=setup_of(t["pattern"])) for t in bt["trades"]
+            if in_lunch(t["time"]) and setup_of(t["pattern"]) in blocked]
+
+
+def backtest(sessions: int = 20, lunch_open: frozenset[str] | None = None) -> dict[str, Any]:
     """Replay every closed bar of recent sessions and score each READY call."""
     trades: list[dict[str, Any]] = []
     errors: list[str] = []
@@ -964,7 +993,7 @@ def backtest(sessions: int = 20) -> dict[str, Any]:
                     continue
                 if last_call and now - last_call < timedelta(minutes=COOLDOWN_MIN):
                     continue
-                res = analyse(name, bars, now)
+                res = analyse(name, bars, now, lunch_open=lunch_open)
                 # replay is not live, so judge every check except the clock
                 if not res.get("call") or any(not c["ok"] for c in res["checks"]
                                                if c["check"] != "Inside trading window"):

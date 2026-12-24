@@ -17,6 +17,7 @@ import groww
 import index_signals
 import kite_client
 import live_runner
+import lunch_gate
 import momentum_engine
 import swing_signals
 from intraday import service as intraday_service
@@ -473,6 +474,7 @@ def paper_journal() -> dict[str, Any]:
     local = live_runner.local_doc("journal.json")
     if local and (local.get("updated") or "") >= (j.get("updated") or ""):
         j = local
+    lunch_gate.apply(j.get("lunch_gate"))
     trades = list(j.get("trades") or [])
     have = {t["key"] for t in trades}
     trades += [t for t in _missed_calls(j) if t["key"] not in have]
@@ -480,7 +482,8 @@ def paper_journal() -> dict[str, Any]:
     return {"ok": True, "updated": j.get("updated"), "stats": paper.stats(trades),
             "stats_live": paper.stats([t for t in trades if t.get("source") == "live"]),
             "days": paper.summarise_days(trades), "trades": trades[::-1][:400], "runs": (j.get("runs") or [])[:10],
-            "swing": j.get("swing"), "swing_go_live": j.get("swing_go_live"), "runner": live_runner.state}
+            "swing": j.get("swing"), "swing_go_live": j.get("swing_go_live"), "runner": live_runner.state,
+            "lunch_gate": lunch_gate.summary(j.get("lunch_gate"))}
 
 
 @app.on_event("startup")

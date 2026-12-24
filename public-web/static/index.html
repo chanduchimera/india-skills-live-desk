@@ -514,6 +514,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 30px; color: var(--d
     <h3 id="tradesTitle">Trades</h3>
     <div class="table-wrap" id="journalTable"></div>
     <details class="fold" style="margin-top:8px"><summary>Runner log</summary><div id="runLog" class="note"></div></details>
+    <details class="fold" style="margin-top:8px"><summary>Lunch-hour block (12:00-13:00): shadow trades and auto-unblock</summary><div id="lunchGate"></div></details>
     <h3>Swing paper trades — equity &amp; commodities</h3>
     <div class="sub" id="swingNote">Updated once a day after the close.</div>
     <div class="stats" id="swingStats" style="margin-top:10px"></div>
@@ -1289,12 +1290,42 @@ function renderJournal() {
         <td>${t.source === 'live' ? '<span class="chip bull">LIVE</span>' : (t.site_replay ? '<span class="chip side" title="The server runner has not booked this session yet; rebuilt now from the same rules">REBUILT</span>' : '<span class="chip" title="Rebuilt from a replay of that session with the same rules">REPLAY</span>')}</td></tr>`;
     }).join('')}</tbody></table>` : '<div class="ready-empty">No trades for this day.</div>';
   renderSwingJournal(d);
+  renderLunchGate(d.lunch_gate);
   document.getElementById('runLog').innerHTML = (d.runs || []).map(r => `<b>${esc(r.at)}</b> · ${(r.log || []).map(esc).join(' · ')}`).join('<br/>')
     + '<br/><br/>Stop and target are decided on the <b>index</b> level (exchange 5-min candles from Upstox). The premium SL / target are the option prices expected at those index levels; premium low / high show what the option really traded at since entry. '
     + 'Premiums come from real traded option candles where Upstox still serves the contract (about the last week); P&amp;L marked with * is estimated from the index move × option delta because that contract has expired.';
 }
 function pct(v) { return v == null ? '—' : (v > 0 ? '+' : '') + v + '%'; }
 function pctCls(v) { return v > 0 ? 'up' : (v < 0 ? 'down' : ''); }
+function renderLunchGate(g) {
+  const el = document.getElementById('lunchGate');
+  if (!g) { el.innerHTML = '<div class="note">Shadow tracking starts with the next runner update.</div>'; return; }
+  const r = g.rules || {};
+  const f = v => v == null ? '—' : (v > 0 ? '+' : '') + v + 'R';
+  const rows = Object.entries(g.setups || {}).map(([k, s]) => {
+    const sh = s.shadow || {};
+    return `<tr><td><b>${esc(s.label)}</b></td>
+      <td>${s.status === 'open' ? '<span class="chip bull">UNBLOCKED</span>' : '<span class="chip">BLOCKED</span>'}</td>
+      <td>${esc(sh.n ?? 0)} / ${esc(r.min_trades)}</td>
+      <td style="font-family:var(--mono)">${f(sh.avg_R)}</td><td style="font-family:var(--mono)">${f(sh.ci_low)}</td>
+      <td style="font-family:var(--mono)">${f(sh.first_half)} / ${f(sh.second_half)}</td>
+      <td>${sh.stop_rate != null ? esc(sh.stop_rate) + '%' : '—'}</td><td class="note">${esc(s.why || '')}</td></tr>`;
+  }).join('');
+  const shadow = (g.shadow || []).slice(0, 30).map(t => `<tr><td>${esc(t.date)} ${esc(t.time)}</td><td>${esc(t.index)}</td>
+      <td>${esc(t.pattern)}</td><td>${t.direction === 'long' ? 'CE' : 'PE'}</td>
+      <td style="font-family:var(--mono)">${esc(t.entry)} / ${esc(t.stop_loss)} / ${esc(t.target)}</td>
+      <td>${esc(t.result)}${t.exit_time ? ' @ ' + esc(t.exit_time) : ''}</td>
+      <td class="${t.R > 0 ? 'up' : (t.R < 0 ? 'down' : '')}" style="font-family:var(--mono)">${esc(t.R)}</td></tr>`).join('');
+  el.innerHTML = `<p class="note">Calls that the 12:00-13:00 block stops are scored here as <b>shadow trades</b> (same entry, stop, target and exits) but are never booked or counted.
+    A setup is unblocked automatically when its shadow trades reach ${esc(r.min_trades)}+ with an average of ${f(r.min_avg_R)} or better, the 5th-percentile day-bootstrap average above 0, and both halves positive.
+    Once unblocked, if the first ${esc(r.reblock_after)} real lunch calls average below ${f(r.reblock_below_R)} the block comes back and the shadow count restarts. Breakouts (higher-low / lower-high) are never blocked.</p>
+    <div class="table-wrap"><table><thead><tr><th>Setup</th><th>Status</th><th>Shadow trades</th><th>Avg</th><th>Bootstrap low</th><th>1st / 2nd half</th><th>Stopped</th><th>Why</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${(g.events || []).length ? '<p class="note">' + g.events.map(e => `<b>${esc(e.at)}</b> ${esc(e.setup)}: ${esc(e.event)} (${esc(e.detail)})`).join('<br/>') + '</p>' : ''}
+    <h3 style="margin-top:10px">Latest shadow trades</h3>
+    ${shadow ? `<div class="table-wrap" style="max-height:300px"><table><thead><tr><th>Time</th><th>Index</th><th>Setup</th><th>Side</th><th>Entry / SL / target</th><th>Result</th><th>R</th></tr></thead><tbody>${shadow}</tbody></table></div>` : '<div class="note">None yet.</div>'}
+    <div class="note">Updated ${esc(g.updated || '—')}</div>`;
+}
+
 function renderSwingJournal(d) {
   const sw = d.swing;
   if (!sw) {
