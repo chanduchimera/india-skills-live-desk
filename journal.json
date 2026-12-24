@@ -2930,6 +2930,12 @@
  ],
  "runs": [
   {
+   "at": "2026-12-25 01:07 IST",
+   "log": [
+    "no change"
+   ]
+  },
+  {
    "at": "2026-12-24 23:55 IST",
    "log": [
     "swing equity rules changed to v2 2026-12-24: Nifty above 200- and 50-day averages, 5 ATR stop, max 10 open / 3 new a day; trades recomputed under the new rules"
@@ -3037,7 +3043,7 @@
  ],
  "backfilled": "2026-12-18 16:56",
  "reconciled": "2026-12-24",
- "updated": "2026-12-24 23:55 IST",
+ "updated": "2026-12-25 01:07 IST",
  "swing_go_live": "2026-12-18",
  "swing": {
   "date": "2026-12-24",
