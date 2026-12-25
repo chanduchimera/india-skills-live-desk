@@ -20,6 +20,13 @@ def get_backtest() -> dict:
     return dict(doc, ok=True, scan_eval=isvc._research_file("scan_eval.json", "builder/backtest"))
 
 
+def get_walkforward() -> dict:
+    doc = isvc._research_file("summary.json", "builder/walkforward")
+    if not doc:
+        return {"ok": False, "error": "No walk-forward validation published yet (run `py -m builder.swing_walkforward`)."}
+    return dict(doc, ok=True)
+
+
 def get_scan() -> dict:
     doc = isvc._research_file("scan_latest.json", "builder/scan")
     if not doc:

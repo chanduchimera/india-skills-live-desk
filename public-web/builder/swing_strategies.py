@@ -126,15 +126,15 @@ def s14(P, i, p):
     """Support reversal / mean reversion: oversold into support, then a reversal day."""
     a = P.atr[i]
     osc = P.rsi2[i - 1] if p["osc"] == "rsi2" else P.rsi14[i - 1]
-    if osc is None or osc >= (10 if p["osc"] == "rsi2" else 30):
+    if osc is None or osc >= p.get("osc_max", 10 if p["osc"] == "rsi2" else 30):
         return None
     rng = P.h[i] - P.l[i]
     if not (P.c[i] > P.o[i] and P.c[i] > P.c[i - 1] and rng > 0 and (P.c[i] - P.l[i]) / rng >= 0.6):
         return None
     low = min(P.l[i - 3: i + 1])
-    if P.ema[20][i] - low < 1.5 * a:
+    if P.ema[20][i] - low < p.get("stretch", 1.5) * a:
         return None                                   # not stretched from the average
-    if p["support"] and not any(abs(low - s) <= a for s in P.pivot_lows(i)):
+    if p["support"] and not any(abs(low - s) <= p.get("support_tol", 1.0) * a for s in P.pivot_lows(i)):
         return None
     if p["trend"] and P.c[i] <= P.ema[200][i]:
         return None
@@ -147,7 +147,10 @@ def s15(P, i, p):
     """Catalyst + technical confirmation. Catalyst = results or a tagged NSE announcement moving day i."""
     has_cat = bool(P.cat[i] & CATALYST_TAGS)
     gap = (P.o[i] / P.c[i - 1] - 1) * 100
-    tech = (gap >= 2.0 and P.vavg50[i] is not None and P.v[i] >= 2 * P.vavg50[i] and P.c[i] > P.o[i])
+    tech = (gap >= p.get("gap_min", 2.0) and P.vavg50[i] is not None
+            and P.v[i] >= p.get("vol_mult", 2.0) * P.vavg50[i] and P.c[i] > P.o[i])
+    if p.get("sector") and (P.srs[20][i] is None or P.srs[20][i] <= 0):
+        return None
     v = p["variant"]
     if v == "technical" and not tech:
         return None

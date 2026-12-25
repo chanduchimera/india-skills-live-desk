@@ -668,7 +668,7 @@ def publish(push: bool = False) -> str:
     builder = OUT.parent.parent / "builder"
     for src, sub in ((OUT, "profiles"), (OUT.parent / "wf", "strategies"), (OUT.parent / "learning", "learning"),
                      (builder / "regime", "builder/regime"), (builder / "scan", "builder/scan"),
-                     (builder / "backtest", "builder/backtest")):
+                     (builder / "backtest", "builder/backtest"), (builder / "walkforward", "builder/walkforward")):
         dest = wt / sub
         dest.mkdir(parents=True, exist_ok=True)
         for f in src.glob("*.json"):          # per-stock and summary files; the large *.configs.json.gz stay local
@@ -680,7 +680,8 @@ def publish(push: bool = False) -> str:
                                   "`py -m builder.regime build`, `builder/scan/` (swing scanner, one file per "
                                   "session) from `py -m builder.swing_scan`, `builder/backtest/` (swing backtest "
                                   "summaries; trade lists stay local) from `py -m builder.swing_backtest run` and "
-                                  "`py -m builder.scan_eval`. Not investment advice.\n",
+                                  "`py -m builder.scan_eval`, `builder/walkforward/` (out-of-sample validation and "
+                                  "stock profiles) from `py -m builder.swing_walkforward`. Not investment advice.\n",
                                   encoding="utf-8")
     git("add", "-A", cwd=wt)
     if git("status", "--porcelain", cwd=wt):

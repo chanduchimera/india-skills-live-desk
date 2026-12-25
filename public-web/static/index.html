@@ -321,6 +321,13 @@ button.small { padding: 4px 10px; font-size: .76rem; }
     <details class="fold" style="margin-top:8px"><summary>Does the scanner score pick better stocks? (train period)</summary><div class="table-wrap" id="bldBtScan"></div></details>
     <details class="fold" style="margin-top:8px"><summary>All configurations</summary><div class="table-wrap" id="bldBtAll"></div></details>
     <details class="fold" style="margin-top:8px"><summary>Fill rules, screen and limits</summary><div class="rules" id="bldBtRules"></div></details>
+    <h3>Out-of-sample validation (Phase 5)</h3>
+    <div class="sub">The ideas shortlisted above, tested on data they were not chosen on: one exit picked on validation (Jul 2020 → Jun 2023), then frozen and run once on test (Jul 2023 → today), plus a rolling walk-forward, sensitivity checks and the promotion gates. Gates, choices and windows were fixed before these periods were run. The best possible state here is "candidate"; paper trading comes next.</div>
+    <div class="status" id="bldWfStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <div id="bldWfIdeas"></div>
+    <details class="fold" style="margin-top:8px"><summary>Baselines and random entries on the same periods</summary><div class="table-wrap" id="bldWfBase"></div></details>
+    <details class="fold" style="margin-top:8px"><summary>Stock profiles (what the builder would trade per stock)</summary><div class="table-wrap" id="bldWfProfiles"></div></details>
+    <details class="fold" style="margin-top:8px"><summary>Promotion gates</summary><div class="rules" id="bldWfGates"></div></details>
     <h3>Roadmap</h3>
     <div class="table-wrap"><table>
       <thead><tr><th>Phase</th><th>Work</th><th>Status</th></tr></thead>
@@ -330,7 +337,7 @@ button.small { padding: 4px 10px; font-size: .76rem; }
         <tr><td>2</td><td>Market regime engine (trend, volatility, breadth, VIX)</td><td>Done — labels for every session since Oct 2010 (see above)</td></tr>
         <tr><td>3</td><td>Swing scanner and watchlists (breakout, pullback, event, avoid)</td><td>Done — score from relative strength, sector, trend, structure, volume and reward / risk; five watchlists (see above)</td></tr>
         <tr><td>4</td><td>Swing strategies (breakout, pullback, base, gap, relative strength, mean reversion, event) and a daily backtester</td><td>Done — 162 strategy configurations on the train period (144 with trades); 5 shortlisted (support reversal, gap + volume), all only slightly better than random entries (see above)</td></tr>
-        <tr><td>5</td><td>Walk-forward discovery: universe → sector → stock, cost and slippage sensitivity</td><td>Planned</td></tr>
+        <tr><td>5</td><td>Walk-forward discovery: universe → sector → stock, cost and slippage sensitivity</td><td>Done — neither shortlisted idea reached candidate; the gap + volume rule failed one gate (29% of test profit from one month). All stocks NO TRADE for swing (see above)</td></tr>
         <tr><td>6</td><td>Swing levels, risk-based sizing, signal cards with evidence score</td><td>Planned</td></tr>
         <tr><td>7</td><td>Paper trading and failure review</td><td>Planned</td></tr>
         <tr><td>8</td><td>Intraday re-test of pre-registered ideas (regime filter, wider stops, sector confirmation)</td><td>Planned</td></tr>
@@ -1931,8 +1938,54 @@ async function loadBuilderBacktest() {
     document.getElementById('bldBtRules').innerHTML = `<ul><li><b>Fills</b>: signal at the close, entry at the next open plus slippage; skipped if that open is below the stop or more than 1 ATR above the signal close. Stop at least 1 ATR, at most 3 ATR (dip-buy baseline 5.5). A day that touches both stop and target counts as the stop. Trailing and rule exits act from the next open.</li><li><b>Costs</b>: Zerodha delivery charges (STT 0.1% both sides, DP ₹15.34 per sell, stamp, exchange, SEBI, GST) and slippage 3 / 5 / 10 bps a side by liquidity, 1.5× on stops; every result is also shown at 2× and 3× slippage.</li><li><b>Corporate actions</b>: no signals for 60 sessions after a price break; trades spanning one are dropped and counted.</li><li><b>Screen</b> (train only, fixed in advance): ${Object.entries(r.gates || {}).map(([k, v]) => `${esc(k.replaceAll('_', ' '))} ${esc(v)}`).join(' · ')}.</li><li><b>Intervals</b>: 90%, clustered by entry month and Bonferroni-adjusted for ${r.configs} configurations; ${short.filter(x => x.ci_low_r > 0).length} of ${short.length} shortlisted configurations have a lower bound above zero.</li>${(r.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
   } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldBtLoaded = false; }
 }
-document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); } }));
-if (localStorage.getItem('mainView') === 'viewBuilder') { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); }
+let bldWfLoaded = false;
+async function loadBuilderWalkforward() {
+  if (bldWfLoaded) return;
+  bldWfLoaded = true;
+  const st = document.getElementById('bldWfStatus');
+  try {
+    const r = await api('/api/builder/walkforward');
+    if (!r.ok) { setStatus(st, esc(r.error), 'bad'); bldWfLoaded = false; return; }
+    const ideas = Object.entries(r.ideas || {}), P = r.periods;
+    const cands = ideas.filter(([, o]) => o.state === 'candidate');
+    setStatus(st, `Validation ${esc(P.validation[0])} → ${esc(P.validation[1])} · test ${esc(P.test[0])} → ${esc(P.test[1])} · ${cands.length} of ${ideas.length} ideas reached candidate`, cands.length ? '' : 'bad');
+    const f = (v, d = 3) => v == null ? '—' : (+v).toFixed(d);
+    const cls = v => v == null ? '' : (v > 0 ? 'up' : 'down');
+    const row = (label, s, extra = '') => `<tr><td>${label}</td><td>${s?.n ?? 0}</td><td>${f(s?.win_rate, 1)}</td><td class="${cls(s?.expectancy_r)}"><b>${f(s?.expectancy_r)}</b></td><td>${f(s?.profit_factor_r, 2)}</td><td>${f(s?.expectancy_r_2x_slip)} / ${f(s?.expectancy_r_3x_slip)}</td><td>${s?.ci_low_r == null ? '—' : `${f(s.ci_low_r, 2)} to ${f(s.ci_high_r, 2)}`}</td><td>${s?.top_stock ? `${esc(s.top_stock)} ${f(s.top_stock_share, 0)}%` : '—'}</td>${extra}</tr>`;
+    const row2 = (label, a) => `<tr><td>${label}</td><td>${a?.n ?? 0}</td><td class="${cls(a?.expectancy_r)}">${f(a?.expectancy_r)}</td><td>${f(a?.profit_factor_r, 2)}</td></tr>`;
+    const head = `<tr><th>Period / exit</th><th>Trades</th><th>Win %</th><th>Net R / trade</th><th>Profit factor (R)</th><th>At 2× / 3× slippage</th><th>90% interval</th><th>Top stock</th><th>Random, same exit</th></tr>`;
+    document.getElementById('bldWfIdeas').innerHTML = ideas.map(([sid, o]) => {
+      const pname = Object.entries(o.params || {}).map(([k, v]) => `${k}=${v}`).join(', ');
+      const wf = o.walk_forward || [];
+      const counted = wf.filter(w => w.counts && w.oos?.n);
+      return `<div class="card" style="margin:10px 0;padding:12px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(o.name)}</b><span class="muted" style="font-size:12px">${esc(pname)}</span>
+          <span class="pill ${o.state === 'candidate' ? 'on' : 'off'}">${esc(o.state.toUpperCase())}</span></div>
+        <div style="font-size:13px;margin:6px 0">${(o.reasons || []).map(esc).join(' · ')}</div>
+        <div class="table-wrap"><table class="mini"><thead>${head}</thead><tbody>
+          ${Object.entries(o.validation || {}).map(([ex, s]) => row(`Validation · ${esc(ex)}${ex === o.picked_exit ? ' ✔ picked' : ''}`, s, `<td>${ex === o.picked_exit ? f(o.validation_random_r) : ''}</td>`)).join('')}
+          ${o.test ? row(`<b>Test · ${esc(o.picked_exit)} (frozen)</b>`, o.test, `<td>${f(o.test_random_r)}</td>`) : '<tr><td colspan="9" class="muted">Not run on test: rejected on validation.</td></tr>'}
+        </tbody></table></div>
+        <details class="fold" style="margin-top:6px"><summary>Walk-forward by year (${counted.filter(w => w.oos.expectancy_r > 0).length} of ${counted.length} out-of-sample years positive)</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Traded year</th><th>Exit chosen on the 3 years before</th><th>Trades</th><th>Net R / trade</th><th>Counts for the gate</th></tr></thead><tbody>${wf.map(w => `<tr><td>${esc(w.oos_period[0])} → ${esc(w.oos_period[1])}</td><td>${esc(w.exit || '—')}</td><td>${w.oos?.n ?? 0}</td><td class="${cls(w.oos?.expectancy_r)}">${f(w.oos?.expectancy_r)}</td><td>${w.counts ? 'yes' : 'no (idea found on this data)'}</td></tr>`).join('')}</tbody></table></div></details>
+        <details class="fold" style="margin-top:6px"><summary>Sensitivity and what each part adds (validation + test)</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Change</th><th>Trades</th><th>Net R / trade</th><th>Profit factor (R)</th></tr></thead><tbody>
+          ${row2('<b>Frozen rule</b>', o.oos_combined)}
+          ${(o.perturbation || []).map(p => row2(`${esc(p.param)} ${esc(p.default ?? 'default')} → ${esc(p.value)}`, p)).join('')}
+          ${Object.entries(o.ablations || {}).map(([k, a]) => row2(esc(k), a)).join('')}
+        </tbody></table></div>${o.exploratory ? `<div class="muted" style="font-size:12px;margin:8px 0 4px">News variants, exploratory (${esc(o.exploratory_period[0])} → ${esc(o.exploratory_period[1])}; NSE calendar only exists from 2021, so these were never tested on the train period):</div><table class="mini"><thead><tr><th>Variant</th><th>Trades</th><th>Net R / trade</th><th>Profit factor (R)</th></tr></thead><tbody>${Object.entries(o.exploratory).map(([k, a]) => row2(esc(k), a)).join('')}</tbody></table>` : ''}</details>
+        <details class="fold" style="margin-top:6px"><summary>By sector and market regime (validation + test / test)</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Sector</th><th>Trades</th><th>Net R / trade</th><th>Evidence</th></tr></thead><tbody>${Object.entries(o.levels?.sector || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.n}</td><td class="${cls(v.expectancy_r)}">${f(v.expectancy_r)}</td><td>${esc(v.evidence)}</td></tr>`).join('')}</tbody></table>
+        ${o.test?.by_regime ? `<table class="mini" style="margin-top:6px"><thead><tr><th>Regime at signal (test)</th><th>Trades</th><th>Net R / trade</th></tr></thead><tbody>${Object.entries(o.test.by_regime).map(([k, v]) => `<tr><td>${esc(REG_NAME[k] || k)}</td><td>${v.n}</td><td class="${cls(v.expectancy_r)}">${f(v.expectancy_r)}</td></tr>`).join('')}</tbody></table>` : ''}<div class="muted" style="font-size:12px">No single stock has 30+ out-of-sample trades, so there is no stock-specific choice: pooled evidence only.</div></div></details>
+      </div>`;
+    }).join('');
+    document.getElementById('bldWfBase').innerHTML = `<table class="mini"><thead><tr><th>Baseline</th><th>Validation net R</th><th>Test trades</th><th>Test net R</th><th>Test profit factor (R)</th></tr></thead><tbody>${Object.values(r.baselines || {}).map(b => `<tr><td>${esc(b.name)}</td><td>${f(b.validation?.expectancy_r)}</td><td>${b.test?.n ?? 0}</td><td class="${cls(b.test?.expectancy_r)}">${f(b.test?.expectancy_r)}</td><td>${f(b.test?.profit_factor_r, 2)}</td></tr>`).join('')}${Object.entries(r.random || {}).map(([ex, v]) => `<tr><td>Random entries · ${esc(ex)}</td><td>${f(v.validation)}</td><td>—</td><td>${f(v.test)}</td><td>—</td></tr>`).join('')}</tbody></table><div class="muted" style="font-size:12px;margin-top:4px">The validation years (post-COVID rally) lifted everything, random entries included, which is why "beats random" matters more than "makes money".</div>`;
+    const prof = r.profiles || [];
+    const tradable = prof.filter(p => p.primary_strategy);
+    document.getElementById('bldWfProfiles').innerHTML = `<p class="muted" style="font-size:12px">${tradable.length} of ${prof.length} stocks have a candidate swing strategy; the rest are NO TRADE. ${esc(prof[0]?.evidence_level || '')}.</p><table class="mini"><thead><tr><th>Stock</th><th>Sector</th><th>Status</th><th>Primary</th><th>Out-of-sample trades (by idea)</th><th>Reason</th></tr></thead><tbody>${prof.map(p => `<tr><td>${esc(p.symbol)}</td><td>${esc(p.sector)}</td><td>${esc(p.status)}</td><td>${esc(p.primary_strategy || '—')}</td><td style="font-size:11px">${Object.entries(p.out_of_sample || {}).map(([k, v]) => `${esc(k.split('_')[0])}: ${v.n} trades, ${f(v.expectancy_r, 2)} R`).join(' · ')}</td><td style="font-size:11px">${esc(p.reason || '')}</td></tr>`).join('')}</tbody></table>`;
+    document.getElementById('bldWfGates').innerHTML = `<ul>${Object.entries(r.gates || {}).map(([k, v]) => `<li><b>${esc(k.replaceAll('_', ' '))}</b>: ${esc(v)}</li>`).join('')}${(r.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+  } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldWfLoaded = false; }
+}
+function loadBuilderAll() { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); loadBuilderWalkforward(); }
+document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') loadBuilderAll(); }));
+if (localStorage.getItem('mainView') === 'viewBuilder') loadBuilderAll();
 
 // ---------------- Equity intraday: per-stock profiles (Phase 2)
 const intSym = s => `<a href="#" class="intSym" data-sym="${esc(s)}"><b>${esc(s)}</b></a>`;
