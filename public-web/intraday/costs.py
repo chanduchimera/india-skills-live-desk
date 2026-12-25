@@ -1,4 +1,5 @@
 """Trading costs for one intraday (MIS) NSE equity round trip: Zerodha charges plus a slippage model.
+Delivery (CNC) charges for swing trades are at the end (`delivery_charges`, `delivery_round_trip`).
 
 Charges are Zerodha's published list (same formula as india-timemachine/timemachine.py `charges`):
 brokerage min(Rs 20, 0.03 %) per executed order, STT 0.025 % on the sell, NSE exchange 0.00297 % of
@@ -67,6 +68,58 @@ def round_trip(side: str, entry: float, exit_: float, qty: int, entry_slip_bps: 
     after_slip = (x_fill - e_fill) * qty if long else (e_fill - x_fill) * qty
     buy_value, sell_value = (e_fill * qty, x_fill * qty) if long else (x_fill * qty, e_fill * qty)
     ch = charges(buy_value, sell_value)["total"]
+    return {"gross": round(gross, 2), "slippage": round(gross - after_slip, 2), "charges": ch,
+            "net": round(after_slip - ch, 2), "entry_fill": round(e_fill, 4), "exit_fill": round(x_fill, 4)}
+
+
+# Zerodha equity delivery (CNC), from zerodha.com/charges on 2026-12-25. Keep old versions when rates change so
+# earlier backtests stay reproducible.
+DELIVERY_RATES = {
+    "version": "zerodha-delivery-2026-12-25",
+    "brokerage": 0.0,          # per order
+    "stt": 0.001,              # buy and sell
+    "exchange": 0.0000307,     # NSE transaction charge, both sides
+    "sebi": 0.000001,          # Rs 10 a crore, both sides
+    "stamp": 0.00015,          # buy side
+    "gst": 0.18,               # on brokerage + exchange + SEBI
+    "dp_per_sell": 15.34,      # per scrip per sell day, incl. GST
+}
+
+# Slippage per side for next-open / stop fills in a swing trade, by the 20-day median daily traded value in
+# rupees. An assumption (no historical spread data); the backtests also report 2x and 3x of it.
+DAILY_SLIP_TIERS = ((2e9, 3.0), (5e8, 5.0), (0.0, 10.0))
+
+
+def delivery_charges(buy_value: float, sell_value: float, rates: dict = DELIVERY_RATES) -> dict[str, float]:
+    """Zerodha delivery round-trip charges in rupees, itemised, with 'total' and the rate 'version'."""
+    turnover = buy_value + sell_value
+    brokerage = rates["brokerage"] * sum(1 for v in (buy_value, sell_value) if v > 0)
+    exch = rates["exchange"] * turnover
+    sebi = rates["sebi"] * turnover
+    parts = {"brokerage": brokerage, "stt": rates["stt"] * turnover, "exchange": exch, "sebi": sebi,
+             "stamp": rates["stamp"] * buy_value, "gst": rates["gst"] * (brokerage + exch + sebi),
+             "dp": rates["dp_per_sell"] if sell_value > 0 else 0.0}
+    out: dict = {k: round(v, 2) for k, v in parts.items()}
+    out["total"] = round(sum(parts.values()), 2)
+    out["version"] = rates["version"]
+    return out
+
+
+def daily_slippage_bps(median_daily_value: float | None, stop: bool = False, mult: float = 1.0) -> float:
+    """Per-side swing slippage in bps (None = unknown, worst tier); 1.5x on stop exits; mult for sensitivity."""
+    v = median_daily_value if median_daily_value is not None else 0.0
+    bps = next(b for floor, b in DAILY_SLIP_TIERS if v >= floor)
+    return bps * (STOP_MULT if stop else 1.0) * mult
+
+
+def delivery_round_trip(entry: float, exit_: float, qty: int, entry_slip_bps: float = 0.0,
+                        exit_slip_bps: float = 0.0, rates: dict = DELIVERY_RATES) -> dict[str, float]:
+    """Rupee P&L of one long delivery trade (cash equity cannot be held short overnight)."""
+    e_fill = entry * (1 + entry_slip_bps / 1e4)
+    x_fill = exit_ * (1 - exit_slip_bps / 1e4)
+    gross = (exit_ - entry) * qty
+    after_slip = (x_fill - e_fill) * qty
+    ch = delivery_charges(e_fill * qty, x_fill * qty, rates)["total"]
     return {"gross": round(gross, 2), "slippage": round(gross - after_slip, 2), "charges": ch,
             "net": round(after_slip - ch, 2), "entry_fill": round(e_fill, 4), "exit_fill": round(x_fill, 4)}
 

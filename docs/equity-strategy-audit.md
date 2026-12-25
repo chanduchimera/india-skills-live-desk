@@ -57,7 +57,7 @@ Skills installed and relevant: `india-scanner`, `india-analyst`, `india-news`, `
 | 5-min OHLCV, NIFTY 100 + indices, Feb 2022→today | **Available, cached** [verified] |
 | 1-min OHLCV | Available from Upstox for recent months; depth of history not yet measured |
 | 15/30/60-min | Built from 5-min (exact) |
-| Daily OHLCV | Yahoo 10 y; Upstox from 2000 [verified for RELIANCE] — adjustment for splits/bonuses on Upstox daily **not yet verified** |
+| Daily OHLCV | Yahoo 10 y; Upstox from 2000 [verified for RELIANCE]. Split/bonus adjustment verified in Phase 1 (`docs/market-data-validation.md`); some demergers are not adjusted |
 | Weekly | Built from daily |
 | Bid/ask, depth | Live only, needs broker login; **no history** — bar-based spread estimates only |
 | Corporate actions | Upstox 5-min is adjusted [verified in Phase 1]; raw unadjusted series **not stored** |
