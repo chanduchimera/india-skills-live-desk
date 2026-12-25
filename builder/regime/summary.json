@@ -1,0 +1,200 @@
+{
+ "version": "regime-v1 2026-12-25",
+ "first_labelled": "2010-10-18",
+ "sessions": 4014,
+ "trend_share_pct": {
+  "sideways": 11.2,
+  "strong_bear": 5.7,
+  "strong_bull": 17.2,
+  "weak_bear": 22.2,
+  "weak_bull": 43.7
+ },
+ "volatility_share_pct": {
+  "high": 23.0,
+  "low": 28.0,
+  "normal": 49.0
+ },
+ "gap_driven_pct": 4.4,
+ "choppy_pct": 34.7,
+ "persistence": {
+  "sideways": {
+   "spells": 45,
+   "median_sessions": 10
+  },
+  "strong_bull": {
+   "spells": 45,
+   "median_sessions": 9
+  },
+  "weak_bear": {
+   "spells": 80,
+   "median_sessions": 6.0
+  },
+  "strong_bear": {
+   "spells": 21,
+   "median_sessions": 6
+  },
+  "weak_bull": {
+   "spells": 117,
+   "median_sessions": 6
+  }
+ },
+ "forward_20_sessions_pct": {
+  "sideways": {
+   "n": 451,
+   "mean": -1.12,
+   "median": 0.47,
+   "up_share": 54.8
+  },
+  "strong_bear": {
+   "n": 228,
+   "mean": 2.32,
+   "median": 1.32,
+   "up_share": 59.2
+  },
+  "strong_bull": {
+   "n": 680,
+   "mean": 0.86,
+   "median": 1.1,
+   "up_share": 62.4
+  },
+  "weak_bear": {
+   "n": 891,
+   "mean": 1.59,
+   "median": 1.69,
+   "up_share": 63.4
+  },
+  "weak_bull": {
+   "n": 1744,
+   "mean": 0.75,
+   "median": 0.81,
+   "up_share": 59.1
+  }
+ },
+ "by_year": {
+  "2010": {
+   "sideways": 8,
+   "strong_bull": 26,
+   "weak_bear": 15,
+   "weak_bull": 51
+  },
+  "2011": {
+   "sideways": 15,
+   "strong_bear": 15,
+   "weak_bear": 60,
+   "weak_bull": 9
+  },
+  "2012": {
+   "sideways": 4,
+   "strong_bull": 20,
+   "weak_bear": 20,
+   "weak_bull": 57
+  },
+  "2013": {
+   "sideways": 16,
+   "strong_bear": 1,
+   "strong_bull": 14,
+   "weak_bear": 24,
+   "weak_bull": 46
+  },
+  "2014": {
+   "sideways": 7,
+   "strong_bull": 56,
+   "weak_bear": 2,
+   "weak_bull": 34
+  },
+  "2015": {
+   "sideways": 12,
+   "strong_bear": 14,
+   "strong_bull": 3,
+   "weak_bear": 40,
+   "weak_bull": 31
+  },
+  "2016": {
+   "sideways": 10,
+   "strong_bear": 16,
+   "strong_bull": 7,
+   "weak_bear": 25,
+   "weak_bull": 43
+  },
+  "2017": {
+   "sideways": 8,
+   "strong_bull": 37,
+   "weak_bear": 2,
+   "weak_bull": 53
+  },
+  "2018": {
+   "sideways": 10,
+   "strong_bull": 13,
+   "weak_bear": 23,
+   "weak_bull": 54
+  },
+  "2019": {
+   "sideways": 14,
+   "strong_bear": 0,
+   "strong_bull": 24,
+   "weak_bear": 16,
+   "weak_bull": 45
+  },
+  "2020": {
+   "sideways": 8,
+   "strong_bear": 10,
+   "strong_bull": 17,
+   "weak_bear": 17,
+   "weak_bull": 48
+  },
+  "2021": {
+   "sideways": 9,
+   "strong_bull": 33,
+   "weak_bear": 6,
+   "weak_bull": 51
+  },
+  "2022": {
+   "sideways": 13,
+   "strong_bear": 3,
+   "strong_bull": 2,
+   "weak_bear": 33,
+   "weak_bull": 48
+  },
+  "2023": {
+   "sideways": 10,
+   "strong_bull": 32,
+   "weak_bear": 23,
+   "weak_bull": 35
+  },
+  "2024": {
+   "sideways": 9,
+   "strong_bull": 10,
+   "weak_bear": 11,
+   "weak_bull": 70
+  },
+  "2025": {
+   "sideways": 10,
+   "strong_bear": 12,
+   "strong_bull": 2,
+   "weak_bear": 22,
+   "weak_bull": 54
+  },
+  "2026": {
+   "sideways": 25,
+   "strong_bear": 21,
+   "strong_bull": 4,
+   "weak_bear": 31,
+   "weak_bull": 19
+  }
+ },
+ "rules": {
+  "sideways": "ADX(14) below 20 and the 50-day average moved less than 1 % in 20 sessions",
+  "direction": "bull side if at least 2 of: close > SMA 50, close > SMA 200, SMA 50 rising over 20 sessions",
+  "strong_bull": "bull side, close > SMA 50 > SMA 200, ADX >= 25, at least 60 % of stocks above their SMA 50",
+  "strong_bear": "bear side, close < SMA 50 < SMA 200, ADX >= 25, at most 40 % of stocks above their SMA 50",
+  "weak_bull / weak_bear": "the rest of the bull / bear side",
+  "volatility": "mean of the 1-year percentiles of ATR(14) % and India VIX: low <= 25, high >= 75",
+  "gap_driven": "in at least 5 of the last 10 sessions NIFTY opened at least 0.5 x ATR(14) away from the previous close",
+  "choppy": "20-session efficiency ratio (net move / path) below 0.2 with volatility not low"
+ },
+ "unavailable": {
+  "index_vwap": "index candles carry no volume",
+  "event_driven": "no verified historical calendar of market-wide events"
+ },
+ "bias": "breadth uses today's NIFTY 100 members for the whole history (survivorship)"
+}
