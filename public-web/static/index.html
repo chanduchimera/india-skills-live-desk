@@ -298,13 +298,21 @@ button.small { padding: 4px 10px; font-size: .76rem; }
       <li><b>Intraday</b>: 0 of 100 stocks validated. A ₹1 lakh intraday round trip costs about 0.25R; the best strategy families earn +0.02 to +0.06R before costs. Out of sample: −0.18R a trade.</li>
       <li><b>Data limits</b>: 5-minute history from 2022, daily from 2000 (Upstox); no historical news archive (only NSE filings and results dates); today's NIFTY 100 list used for the past (survivorship bias); no bid/ask history.</li>
     </ul></div>
+    <h3>Market regime (Phase 2)</h3>
+    <div class="sub">Each session gets a label from NIFTY 50, India VIX and the breadth of the NIFTY 100, using data up to that day's close only. Strategies will declare the regimes they are allowed in; when today's regime fits no validated strategy, the answer is NO TRADE. The labels describe the market; they are not a forecast.</div>
+    <div class="status" id="bldRegStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <div id="bldRegTiles"></div>
+    <div id="bldRegStrip" class="regime-strip"></div>
+    <details class="fold" style="margin-top:8px"><summary>Sectors today: trend side and 20-day strength vs NIFTY</summary><div class="table-wrap" id="bldRegSectors"></div></details>
+    <details class="fold" style="margin-top:8px"><summary>History since 2010: how often each regime occurred and what NIFTY did next</summary><div class="table-wrap" id="bldRegHist"></div></details>
+    <details class="fold" style="margin-top:8px"><summary>Rules, unavailable inputs and bias</summary><div class="rules" id="bldRegRules"></div></details>
     <h3>Roadmap</h3>
     <div class="table-wrap"><table>
       <thead><tr><th>Phase</th><th>Work</th><th>Status</th></tr></thead>
       <tbody>
         <tr><td>0</td><td>Audit of the existing application</td><td>Done</td></tr>
         <tr><td>1</td><td>Daily data (NIFTY 100 + sector indices, 2010→today), quality checks, itemised delivery costs</td><td>Done — 100 stocks + 23 indices, 4,200 sessions, no missing stock sessions; 23 corporate-action days marked; delivery round trip ₹238 per ₹1 lakh + slippage</td></tr>
-        <tr><td>2</td><td>Market regime engine (trend, volatility, breadth, VIX)</td><td>Planned</td></tr>
+        <tr><td>2</td><td>Market regime engine (trend, volatility, breadth, VIX)</td><td>Done — labels for every session since Oct 2010 (see above)</td></tr>
         <tr><td>3</td><td>Swing scanner and watchlists (breakout, pullback, event, avoid)</td><td>Planned</td></tr>
         <tr><td>4</td><td>Swing strategies (breakout, pullback, base, gap, relative strength, mean reversion, event) and a daily backtester</td><td>Planned</td></tr>
         <tr><td>5</td><td>Walk-forward discovery: universe → sector → stock, cost and slippage sensitivity</td><td>Planned</td></tr>
@@ -1797,6 +1805,41 @@ async function loadIntraday(force) {
 document.getElementById('btnIntraday').onclick = () => loadIntraday(true);
 document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); loadIntLive(); } }));
 if (localStorage.getItem('mainView') === 'viewIntraday') { loadIntraday(); loadIntProfiles(); loadIntStrategies(); loadIntLive(); }
+
+// ---------------- New Equity Strategy Builder: market regime (Phase 2)
+const REG_NAME = { strong_bull: 'Strong bullish', weak_bull: 'Weak bullish', sideways: 'Sideways', weak_bear: 'Weak bearish', strong_bear: 'Strong bearish' };
+const REG_COLOR = { strong_bull: '#16a34a', weak_bull: '#86efac', sideways: '#94a3b8', weak_bear: '#fca5a5', strong_bear: '#dc2626' };
+let bldRegLoaded = false;
+async function loadBuilderRegime() {
+  if (bldRegLoaded) return;
+  bldRegLoaded = true;
+  const st = document.getElementById('bldRegStatus');
+  try {
+    const r = await api('/api/builder/regime');
+    if (!r.ok) { setStatus(st, esc(r.error), 'bad'); bldRegLoaded = false; return; }
+    const L = r.latest, s = r.summary || {};
+    setStatus(st, `Regime at the close of ${esc(r.asof)} (${esc(r.version)})`);
+    const flags = [L.gap_driven ? 'gap-driven' : '', L.choppy ? 'choppy' : ''].filter(Boolean).join(', ') || 'none';
+    document.getElementById('bldRegTiles').innerHTML = `<div class="tiles">
+      ${tile('Trend', REG_NAME[L.trend] || '—', `ADX ${L.adx ?? '—'} · SMA 50 ${L.slope50 >= 0 ? '+' : ''}${L.slope50 ?? '—'}% in 20 days`)}
+      ${tile('Volatility', L.volatility || '—', `ATR rank ${L.atr_pct_rank ?? '—'} · VIX ${L.vix ?? '—'} (rank ${L.vix_rank ?? '—'})`)}
+      ${tile('Breadth', L.breadth50 != null ? L.breadth50 + '%' : '—', `above 50-day avg · ${L.breadth200 ?? '—'}% above 200-day`)}
+      ${tile('Advance / decline', `${L.adv} / ${L.dec}`, `sector dispersion ${L.sector_dispersion ?? '—'}%`)}
+      ${tile('Flags', flags, `NIFTY ${L.close} vs SMA 50 ${L.sma50} / 200 ${L.sma200}`)}
+    </div>`;
+    const rows = r.rows || [];
+    document.getElementById('bldRegStrip').innerHTML = `<div class="muted" style="font-size:12px;margin:6px 0 2px">Last ${rows.length} sessions (${esc(rows[0]?.d)} → ${esc(r.asof)}):</div><div style="display:flex;height:16px;border-radius:4px;overflow:hidden">${rows.map(x => `<div title="${esc(x.d)}: ${esc(REG_NAME[x.trend] || 'no label')}, ${esc(x.volatility || '')}" style="flex:1;background:${REG_COLOR[x.trend] || '#334155'}"></div>`).join('')}</div><div class="muted" style="font-size:12px;margin-top:4px">${Object.entries(REG_NAME).map(([k, v]) => `<span style="display:inline-block;width:10px;height:10px;background:${REG_COLOR[k]};margin:0 4px 0 10px"></span>${v}`).join('')}</div>`;
+    document.getElementById('bldRegSectors').innerHTML = `<table class="mini"><thead><tr><th>Sector index</th><th>Side</th><th>20-day vs NIFTY</th></tr></thead><tbody>${(r.sectors || []).map(x => `<tr><td>${esc(x.sector)}</td><td class="${x.side === 'bull' ? 'up' : 'down'}">${esc(x.side)}</td><td>${x.rs_vs_nifty_pct == null ? '—' : (x.rs_vs_nifty_pct > 0 ? '+' : '') + x.rs_vs_nifty_pct + '%'}</td></tr>`).join('')}</tbody></table>`;
+    const fwd = s.forward_20_sessions_pct || {}, sh = s.trend_share_pct || {}, per = s.persistence || {};
+    document.getElementById('bldRegHist').innerHTML = `<div class="muted" style="font-size:12px;margin-bottom:4px">${esc(s.sessions)} sessions from ${esc(s.first_labelled)}. "Next 20 sessions" is what NIFTY did afterwards — a description, not a signal; the labels were not tuned on it.</div>
+      <table class="mini"><thead><tr><th>Regime</th><th>Share of sessions</th><th>Typical spell</th><th>NIFTY next 20 sessions (mean / median)</th><th>Up afterwards</th></tr></thead><tbody>${Object.keys(REG_NAME).map(k => fwd[k] ? `<tr><td>${REG_NAME[k]}</td><td>${sh[k]}%</td><td>${per[k]?.median_sessions ?? '—'} sessions</td><td>${fwd[k].mean}% / ${fwd[k].median}%</td><td>${fwd[k].up_share}%</td></tr>` : '').join('')}</tbody></table>
+      <div class="muted" style="font-size:12px;margin-top:4px">Volatility: ${Object.entries(s.volatility_share_pct || {}).map(([k, v]) => `${esc(k)} ${v}%`).join(' · ')} · gap-driven ${s.gap_driven_pct}% · choppy ${s.choppy_pct}%</div>`;
+    document.getElementById('bldRegRules').innerHTML = `<ul>${Object.entries(s.rules || {}).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(v)}</li>`).join('')}
+      ${Object.entries(s.unavailable || {}).map(([k, v]) => `<li><b>${esc(k)}</b>: unavailable — ${esc(v)}</li>`).join('')}<li><b>bias</b>: ${esc(s.bias)}</li></ul>`;
+  } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldRegLoaded = false; }
+}
+document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') loadBuilderRegime(); }));
+if (localStorage.getItem('mainView') === 'viewBuilder') loadBuilderRegime();
 
 // ---------------- Equity intraday: per-stock profiles (Phase 2)
 const intSym = s => `<a href="#" class="intSym" data-sym="${esc(s)}"><b>${esc(s)}</b></a>`;

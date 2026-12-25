@@ -20,6 +20,7 @@ import live_runner
 import lunch_gate
 import momentum_engine
 import swing_signals
+from builder import service as builder_service
 from intraday import service as intraday_service
 import tracker
 import upstox_client
@@ -628,6 +629,11 @@ def intraday_levels(symbol: str) -> dict[str, Any]:
 @app.get("/api/intraday/stock/{symbol}")
 def intraday_stock(symbol: str) -> dict[str, Any]:
     return intraday_service.get_stock(symbol)
+
+
+@app.get("/api/builder/regime")
+def builder_regime() -> dict[str, Any]:
+    return builder_service.get_regime()
 
 
 @app.get("/api/momentum/journal")

@@ -19,7 +19,8 @@ from .bars import by_day, minute_of_session
 
 LOCAL = {"profiles": store.HERE.parent / "workspace" / "intraday" / "profiles",
          "strategies": store.HERE.parent / "workspace" / "intraday" / "wf",
-         "learning": store.HERE.parent / "workspace" / "intraday" / "learning"}
+         "learning": store.HERE.parent / "workspace" / "intraday" / "learning",
+         "builder/regime": store.HERE.parent / "workspace" / "builder" / "regime"}
 JOURNAL_LOCAL = store.HERE.parent / "workspace" / "intraday" / "journal.json"
 JOURNAL_URL = os.environ.get(
     "INTRADAY_JOURNAL_URL",
