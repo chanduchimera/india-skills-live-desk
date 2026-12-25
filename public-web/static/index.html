@@ -306,6 +306,13 @@ button.small { padding: 4px 10px; font-size: .76rem; }
     <details class="fold" style="margin-top:8px"><summary>Sectors today: trend side and 20-day strength vs NIFTY</summary><div class="table-wrap" id="bldRegSectors"></div></details>
     <details class="fold" style="margin-top:8px"><summary>History since 2010: how often each regime occurred and what NIFTY did next</summary><div class="table-wrap" id="bldRegHist"></div></details>
     <details class="fold" style="margin-top:8px"><summary>Rules, unavailable inputs and bias</summary><div class="rules" id="bldRegRules"></div></details>
+    <h3>Swing scanner (Phase 3)</h3>
+    <div class="sub">Ranks the NIFTY 100 for multi-day (delivery) setups from daily data up to the last close, and sorts them into watchlists. A shortlist to study, not a trade call — no strategy has been validated yet. Long only: weak stocks are listed to avoid, never to short (cash shares cannot be held short overnight).</div>
+    <div class="status" id="bldScanStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <div id="bldScanLists" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+    <div class="table-wrap" id="bldScanTable"></div>
+    <details class="fold" style="margin-top:8px"><summary>Excluded stocks and why</summary><div class="table-wrap" id="bldScanExcluded"></div></details>
+    <details class="fold" style="margin-top:8px"><summary>Score weights and watchlist rules</summary><div class="rules" id="bldScanRules"></div></details>
     <h3>Roadmap</h3>
     <div class="table-wrap"><table>
       <thead><tr><th>Phase</th><th>Work</th><th>Status</th></tr></thead>
@@ -313,7 +320,7 @@ button.small { padding: 4px 10px; font-size: .76rem; }
         <tr><td>0</td><td>Audit of the existing application</td><td>Done</td></tr>
         <tr><td>1</td><td>Daily data (NIFTY 100 + sector indices, 2010→today), quality checks, itemised delivery costs</td><td>Done — 100 stocks + 23 indices, 4,200 sessions, no missing stock sessions; 23 corporate-action days marked; delivery round trip ₹238 per ₹1 lakh + slippage</td></tr>
         <tr><td>2</td><td>Market regime engine (trend, volatility, breadth, VIX)</td><td>Done — labels for every session since Oct 2010 (see above)</td></tr>
-        <tr><td>3</td><td>Swing scanner and watchlists (breakout, pullback, event, avoid)</td><td>Planned</td></tr>
+        <tr><td>3</td><td>Swing scanner and watchlists (breakout, pullback, event, avoid)</td><td>Done — score from relative strength, sector, trend, structure, volume and reward / risk; five watchlists (see above)</td></tr>
         <tr><td>4</td><td>Swing strategies (breakout, pullback, base, gap, relative strength, mean reversion, event) and a daily backtester</td><td>Planned</td></tr>
         <tr><td>5</td><td>Walk-forward discovery: universe → sector → stock, cost and slippage sensitivity</td><td>Planned</td></tr>
         <tr><td>6</td><td>Swing levels, risk-based sizing, signal cards with evidence score</td><td>Planned</td></tr>
@@ -1838,8 +1845,58 @@ async function loadBuilderRegime() {
       ${Object.entries(s.unavailable || {}).map(([k, v]) => `<li><b>${esc(k)}</b>: unavailable — ${esc(v)}</li>`).join('')}<li><b>bias</b>: ${esc(s.bias)}</li></ul>`;
   } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldRegLoaded = false; }
 }
-document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') loadBuilderRegime(); }));
-if (localStorage.getItem('mainView') === 'viewBuilder') loadBuilderRegime();
+const SCAN_LISTS = { strong_bullish: 'Strong bullish', breakout: 'Breakout', pullback: 'Pullback', event_driven: 'Event-driven', avoid: 'Avoid', all: 'All ranked' };
+const SCAN_PARTS = { relative_strength: 'RS', sector_momentum: 'Sector', trend_quality: 'Trend', price_structure: 'Structure', volume: 'Volume', reward_risk: 'R:R' };
+let bldScan = null, bldScanList = 'strong_bullish';
+function scanWhy(x) {
+  const c = x.catalysts || {}, out = [];
+  (c.recent_results || []).forEach(d => out.push(`results ${d}`));
+  (c.announcements || []).forEach(a => out.push(`${a.tags.join('/')} ${a.d}: ${a.text}`));
+  (x.price_volume_event || []).forEach(d => out.push(`gap / big move on 2× volume ${d}`));
+  (x.corporate_action || []).forEach(d => out.push(`corporate action ${d}`));
+  if (c.available && c.days_since_results != null) out.push(`${c.days_since_results} days since results`);
+  if (!c.available) out.push('no NSE calendar');
+  return out.map(esc).join('<br>');
+}
+function renderBuilderScan() {
+  const r = bldScan; if (!r) return;
+  const rows = bldScanList === 'all' ? r.rows : r.rows.filter(x => x.lists.includes(bldScanList));
+  document.getElementById('bldScanLists').innerHTML = Object.entries(SCAN_LISTS).map(([k, v]) =>
+    `<button class="${k === bldScanList ? '' : 'secondary'}" data-scanlist="${k}">${v} (${k === 'all' ? r.rows.length : (r.lists[k] || []).length})</button>`).join('');
+  document.querySelectorAll('#bldScanLists button').forEach(b => b.addEventListener('click', () => { bldScanList = b.dataset.scanlist; renderBuilderScan(); }));
+  const pct = v => v == null ? '—' : (v > 0 ? '+' : '') + v + '%';
+  document.getElementById('bldScanTable').innerHTML = rows.length ? `<table class="mini"><thead><tr><th>Stock</th><th>Score</th><th>Parts (0–100)</th><th>Close</th><th>vs NIFTY 20 / 60 / 120 d</th><th>Trend</th><th>ATR</th><th>Support / resistance</th><th>Reward / risk</th><th>Lists</th><th>Events</th></tr></thead><tbody>${rows.map(x => `<tr>
+      <td><b>${esc(x.symbol)}</b><div class="muted" style="font-size:11px">${esc(x.industry || '')} · ${esc(x.sector_index)}</div></td>
+      <td><b>${x.score}</b></td>
+      <td style="font-size:11px;white-space:nowrap">${Object.entries(SCAN_PARTS).map(([k, v]) => `${v} ${x.parts[k] == null ? '—' : Math.round(x.parts[k])}`).join(' · ')}</td>
+      <td>${x.close}</td>
+      <td class="${(x.rs60 || 0) >= 0 ? 'up' : 'down'}">${pct(x.rs20)} / ${pct(x.rs60)} / ${pct(x.rs120)}</td>
+      <td title="close > EMA 50, close > EMA 200, EMA 20 > 50, EMA 50 rising">${x.trend_points}/4 · RSI ${x.rsi14 ?? '—'}</td>
+      <td>${x.atr_pct ?? '—'}%</td>
+      <td>${x.support ?? '—'} / ${x.resistance ?? 'none overhead'}</td>
+      <td>${x.reward_risk ?? '—'}</td>
+      <td style="font-size:11px">${x.lists.map(l => esc(SCAN_LISTS[l] || l)).join(', ') || '—'}</td>
+      <td style="font-size:11px;max-width:280px">${scanWhy(x)}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted">No stock fits this list at the close of ${esc(r.asof)}.</p>`;
+}
+let bldScanLoaded = false;
+async function loadBuilderScan() {
+  if (bldScanLoaded) return;
+  bldScanLoaded = true;
+  const st = document.getElementById('bldScanStatus');
+  try {
+    const r = await api('/api/builder/scan');
+    if (!r.ok) { setStatus(st, esc(r.error), 'bad'); bldScanLoaded = false; return; }
+    bldScan = r;
+    const g = r.regime || {};
+    setStatus(st, `Scan at the close of ${esc(r.asof)} · ${r.eligible} eligible, ${r.excluded.length} excluded · market regime ${esc(REG_NAME[g.trend] || '—')}, ${esc(g.volatility || '—')} volatility (${esc(r.version)})`);
+    renderBuilderScan();
+    document.getElementById('bldScanExcluded').innerHTML = r.excluded.length ? `<table class="mini"><thead><tr><th>Stock</th><th>Reason</th></tr></thead><tbody>${r.excluded.map(e => `<tr><td>${esc(e.symbol)}</td><td>${esc(e.reason)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">None.</p>';
+    document.getElementById('bldScanRules').innerHTML = `<ul><li><b>weights</b>: ${Object.entries(r.weights).map(([k, v]) => `${esc(k.replaceAll('_', ' '))} ${Math.round(v * 100)}%`).join(' · ')}</li>${Object.entries(r.rules || {}).map(([k, v]) => `<li><b>${esc(k.replaceAll('_', ' '))}</b>: ${esc(v)}</li>`).join('')}${(r.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+  } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldScanLoaded = false; }
+}
+document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') { loadBuilderRegime(); loadBuilderScan(); } }));
+if (localStorage.getItem('mainView') === 'viewBuilder') { loadBuilderRegime(); loadBuilderScan(); }
 
 // ---------------- Equity intraday: per-stock profiles (Phase 2)
 const intSym = s => `<a href="#" class="intSym" data-sym="${esc(s)}"><b>${esc(s)}</b></a>`;

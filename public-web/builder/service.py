@@ -11,3 +11,10 @@ def get_regime() -> dict:
     if not doc:
         return {"ok": False, "error": "No market regime published yet (run `py -m builder.regime build`)."}
     return dict(doc, ok=True, summary=isvc._research_file("summary.json", "builder/regime"))
+
+
+def get_scan() -> dict:
+    doc = isvc._research_file("scan_latest.json", "builder/scan")
+    if not doc:
+        return {"ok": False, "error": "No swing scan published yet (run `py -m builder.swing_scan`)."}
+    return dict(doc, ok=True)
