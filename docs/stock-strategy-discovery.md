@@ -175,6 +175,9 @@ Any change to the rule (for example dropping the volume condition, which looked 
 new version. It could only be judged on data that arrives after today, through forward paper tracking. The
 results above cannot be used to re-select it.
 
+**Decision (25 Dec 2026, by the user):** Strategy 15 stays strictly rejected. It is not paper-tracked, and no v2
+is pre-registered.
+
 ## Limits
 
 - Survivorship bias: today's NIFTY 100 members only. IRFC, for example, listed in 2021.

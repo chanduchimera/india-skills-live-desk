@@ -651,6 +651,22 @@ def builder_walkforward() -> dict[str, Any]:
     return builder_service.get_walkforward()
 
 
+@app.get("/api/builder/signals")
+def builder_signals() -> dict[str, Any]:
+    return builder_service.get_signals()
+
+
+@app.get("/api/builder/levels/{symbol}")
+def builder_levels(symbol: str) -> dict[str, Any]:
+    return builder_service.get_levels(symbol)
+
+
+@app.get("/api/builder/size")
+def builder_size(entry: float, stop: float, capital: float | None = None, risk_pct: float | None = None,
+                 symbol: str | None = None) -> dict[str, Any]:
+    return builder_service.get_size(entry, stop, capital, risk_pct, symbol)
+
+
 @app.get("/api/momentum/journal")
 def momentum_journal() -> dict[str, Any]:
     return momentum_engine.resolve_journal()

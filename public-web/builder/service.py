@@ -27,6 +27,40 @@ def get_walkforward() -> dict:
     return dict(doc, ok=True)
 
 
+def get_signals() -> dict:
+    """Signal cards without the per-stock levels (those come from get_levels)."""
+    doc = isvc._research_file("signals_latest.json", "builder/signals")
+    if not doc:
+        return {"ok": False, "error": "No swing signals published yet (run `py -m builder.signals`)."}
+    return dict({k: v for k, v in doc.items() if k != "levels"}, ok=True)
+
+
+def get_levels(symbol: str) -> dict:
+    sym = symbol.strip().upper()
+    doc = isvc._research_file("signals_latest.json", "builder/signals")
+    if not doc:
+        return {"ok": False, "error": "No swing levels published yet (run `py -m builder.signals`)."}
+    lv = (doc.get("levels") or {}).get(sym)
+    if lv is None:
+        return {"ok": False, "error": "%s is not in the NIFTY 100 list" % sym}
+    card = next((c for c in doc.get("cards", []) if c["symbol"] == sym), None)
+    return {"ok": True, "symbol": sym, "asof": doc.get("asof"), "levels": lv, "card": card}
+
+
+def get_size(entry: float, stop: float, capital: float | None = None, risk_pct: float | None = None,
+             symbol: str | None = None) -> dict:
+    """Position size from builder.signals.size; the symbol (optional) supplies its 20-day median traded value."""
+    from . import signals
+    value20 = None
+    if symbol:
+        doc = isvc._research_file("signals_latest.json", "builder/signals") or {}
+        card = next((c for c in doc.get("cards", []) if c["symbol"] == symbol.strip().upper()), None)
+        cr = ((card or {}).get("scores") or {}).get("liquidity_cr")
+        value20 = cr * 1e7 if cr else None
+    return signals.size(entry, stop, capital if capital is not None else signals.RISK["capital"],
+                        risk_pct if risk_pct is not None else signals.RISK["risk_pct"], value20)
+
+
 def get_scan() -> dict:
     doc = isvc._research_file("scan_latest.json", "builder/scan")
     if not doc:

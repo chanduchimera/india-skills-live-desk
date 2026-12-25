@@ -328,6 +328,24 @@ button.small { padding: 4px 10px; font-size: .76rem; }
     <details class="fold" style="margin-top:8px"><summary>Baselines and random entries on the same periods</summary><div class="table-wrap" id="bldWfBase"></div></details>
     <details class="fold" style="margin-top:8px"><summary>Stock profiles (what the builder would trade per stock)</summary><div class="table-wrap" id="bldWfProfiles"></div></details>
     <details class="fold" style="margin-top:8px"><summary>Promotion gates</summary><div class="rules" id="bldWfGates"></div></details>
+    <h3>Swing levels, signal cards and position sizing (Phase 6)</h3>
+    <div class="sub">One card per stock after each close. BUY needs a strategy that reached at least "candidate" above, firing on the latest close, with no rejection rule triggered; candidates are paper only. The evidence score rates how much evidence stands behind a card. It is not a probability of success.</div>
+    <div class="status" id="bldSigStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <div class="table-wrap" id="bldSigCards"></div>
+    <div class="row" style="margin-top:10px">
+      <label>Stock <select id="bldLvSym"></select></label>
+    </div>
+    <div id="bldLvBody"></div>
+    <h3 style="margin-top:12px">Position size (long, delivery)</h3>
+    <div class="row">
+      <label>Capital (₹) <input id="bldSzCapital" type="number" min="0" step="1000" /></label>
+      <label>Risk per trade (%) <input id="bldSzRisk" type="number" min="0.05" max="5" step="0.05" value="0.5" /></label>
+      <label>Entry (₹) <input id="bldSzEntry" type="number" min="0" step="0.05" /></label>
+      <label>Stop (₹) <input id="bldSzStop" type="number" min="0" step="0.05" /></label>
+      <button class="secondary" id="bldSzGo">Size it</button>
+    </div>
+    <div id="bldSzOut" class="muted" style="font-size:13px">Capital comes from Trade history → Position sizing (default ₹1,00,000). Entry and stop fill from the stock's reference levels.</div>
+    <details class="fold" style="margin-top:8px"><summary>Rejection rules, evidence score and risk limits</summary><div class="rules" id="bldSigRules"></div></details>
     <h3>Roadmap</h3>
     <div class="table-wrap"><table>
       <thead><tr><th>Phase</th><th>Work</th><th>Status</th></tr></thead>
@@ -338,7 +356,7 @@ button.small { padding: 4px 10px; font-size: .76rem; }
         <tr><td>3</td><td>Swing scanner and watchlists (breakout, pullback, event, avoid)</td><td>Done — score from relative strength, sector, trend, structure, volume and reward / risk; five watchlists (see above)</td></tr>
         <tr><td>4</td><td>Swing strategies (breakout, pullback, base, gap, relative strength, mean reversion, event) and a daily backtester</td><td>Done — 162 strategy configurations on the train period (144 with trades); 5 shortlisted (support reversal, gap + volume), all only slightly better than random entries (see above)</td></tr>
         <tr><td>5</td><td>Walk-forward discovery: universe → sector → stock, cost and slippage sensitivity</td><td>Done — neither shortlisted idea reached candidate; the gap + volume rule failed one gate (29% of test profit from one month). All stocks NO TRADE for swing (see above)</td></tr>
-        <tr><td>6</td><td>Swing levels, risk-based sizing, signal cards with evidence score</td><td>Planned</td></tr>
+        <tr><td>6</td><td>Swing levels, risk-based sizing, signal cards with evidence score</td><td>Done — levels, CPR, zones and a reference stop for every stock; one card a day per stock (all NO TRADE until a strategy validates); sizing calculator (see above)</td></tr>
         <tr><td>7</td><td>Paper trading and failure review</td><td>Planned</td></tr>
         <tr><td>8</td><td>Intraday re-test of pre-registered ideas (regime filter, wider stops, sector confirmation)</td><td>Planned</td></tr>
         <tr><td>9</td><td>Builder dashboards: scanners, stock page with chart, strategy lab, levels, failures, daily report</td><td>Planned</td></tr>
@@ -1948,7 +1966,7 @@ async function loadBuilderWalkforward() {
     if (!r.ok) { setStatus(st, esc(r.error), 'bad'); bldWfLoaded = false; return; }
     const ideas = Object.entries(r.ideas || {}), P = r.periods;
     const cands = ideas.filter(([, o]) => o.state === 'candidate');
-    setStatus(st, `Validation ${esc(P.validation[0])} → ${esc(P.validation[1])} · test ${esc(P.test[0])} → ${esc(P.test[1])} · ${cands.length} of ${ideas.length} ideas reached candidate`, cands.length ? '' : 'bad');
+    setStatus(st, `Validation ${esc(P.validation[0])} → ${esc(P.validation[1])} · test ${esc(P.test[0])} → ${esc(P.test[1])} · ${cands.length} of ${ideas.length} ideas reached candidate`, cands.length ? 'ok' : 'bad');
     const f = (v, d = 3) => v == null ? '—' : (+v).toFixed(d);
     const cls = v => v == null ? '' : (v > 0 ? 'up' : 'down');
     const row = (label, s, extra = '') => `<tr><td>${label}</td><td>${s?.n ?? 0}</td><td>${f(s?.win_rate, 1)}</td><td class="${cls(s?.expectancy_r)}"><b>${f(s?.expectancy_r)}</b></td><td>${f(s?.profit_factor_r, 2)}</td><td>${f(s?.expectancy_r_2x_slip)} / ${f(s?.expectancy_r_3x_slip)}</td><td>${s?.ci_low_r == null ? '—' : `${f(s.ci_low_r, 2)} to ${f(s.ci_high_r, 2)}`}</td><td>${s?.top_stock ? `${esc(s.top_stock)} ${f(s.top_stock_share, 0)}%` : '—'}</td>${extra}</tr>`;
@@ -1983,7 +2001,87 @@ async function loadBuilderWalkforward() {
     document.getElementById('bldWfGates').innerHTML = `<ul>${Object.entries(r.gates || {}).map(([k, v]) => `<li><b>${esc(k.replaceAll('_', ' '))}</b>: ${esc(v)}</li>`).join('')}${(r.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
   } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldWfLoaded = false; }
 }
-function loadBuilderAll() { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); loadBuilderWalkforward(); }
+let bldSigLoaded = false;
+const SIG_ORDER = { 'BUY': 0, 'WAIT FOR CONFIRMATION': 1, 'WATCH': 2, 'NO TRADE': 3, 'EXPIRED': 4, 'INVALIDATED': 5 };
+async function loadBuilderSignals() {
+  if (bldSigLoaded) return;
+  bldSigLoaded = true;
+  const st = document.getElementById('bldSigStatus');
+  try {
+    const r = await api('/api/builder/signals');
+    if (!r.ok) { setStatus(st, esc(r.error), 'bad'); bldSigLoaded = false; return; }
+    const cards = (r.cards || []).slice().sort((a, b) => (SIG_ORDER[a.status] - SIG_ORDER[b.status]) || ((b.evidence?.score || 0) - (a.evidence?.score || 0)));
+    const counts = Object.entries(r.counts || {}).map(([k, v]) => `${esc(k)} ${v}`).join(' · ');
+    setStatus(st, `Cards for the close of ${esc(r.asof)} · regime ${esc(r.regime?.trend || '—')} · ${counts}`, 'ok');
+    const f = (v, d = 1) => v == null ? '—' : (+v).toFixed(d);
+    const shown = cards.filter(c => c.status !== 'NO TRADE');
+    const head = `<tr><th>Stock</th><th>Status</th><th>Strategy</th><th>Entry / stop / T1 / T2</th><th>Evidence score</th><th>Scanner score</th><th>Reasons</th></tr>`;
+    const tr = c => `<tr><td><a href="#" data-lv="${esc(c.symbol)}">${esc(c.symbol)}</a></td><td><b>${esc(c.status)}</b></td><td>${esc(c.strategy_name || '—')}</td><td>${c.plan ? `${f(c.plan.entry, 2)} / ${f(c.plan.stop, 2)} / ${f(c.plan.target_1, 2)} / ${f(c.plan.target_2, 2)}` : '—'}</td><td>${f(c.evidence?.score)}</td><td>${f(c.scores?.suitability)}</td><td style="font-size:11px">${(c.reasons || []).map(esc).join(' · ')}</td></tr>`;
+    document.getElementById('bldSigCards').innerHTML = `${shown.length ? `<table class="mini"><thead>${head}</thead><tbody>${shown.map(tr).join('')}</tbody></table>` : `<p class="muted" style="font-size:13px">No BUY, WATCH or WAIT cards: every stock is NO TRADE because no swing strategy passed out-of-sample validation (Phase 5). The levels below are reference only.</p>`}<details class="fold"><summary>All ${cards.length} cards</summary><table class="mini"><thead>${head}</thead><tbody>${cards.map(tr).join('')}</tbody></table></details>`;
+    const sel = document.getElementById('bldLvSym');
+    sel.innerHTML = cards.map(c => c.symbol).sort().map(s => `<option>${esc(s)}</option>`).join('');
+    sel.onchange = () => loadBuilderLevels(sel.value);
+    document.getElementById('bldSigCards').onclick = e => {
+      const a = e.target.closest('a[data-lv]');
+      if (!a) return;
+      e.preventDefault();
+      sel.value = a.dataset.lv;
+      loadBuilderLevels(a.dataset.lv);
+      sel.scrollIntoView({ block: 'center' });
+    };
+    const d = r.risk_defaults || {};
+    document.getElementById('bldSzCapital').value = sizing().capital || d.capital || 100000;
+    document.getElementById('bldSzGo').onclick = runBuilderSize;
+    const w = r.evidence_weights || {};
+    document.getElementById('bldSigRules').innerHTML = `<ul><li><b>Rejected (NO TRADE)</b> when: data is stale, the stock fails the scanner's eligibility, the strategy is not at least a candidate, the stock is on the avoid list or had a corporate action in the last 10 sessions, the stop is undefined, the room to the nearest resistance is under ${esc(r.min_reward_r)}R, or the strategy lost money on test in today's regime (30+ trades).</li><li><b>WAIT FOR CONFIRMATION</b>: the strategy fired but a risk or regulatory filing came in the last 5 sessions. <b>WATCH</b>: a candidate strategy, no signal today.</li><li><b>Portfolio</b>: at most ${esc(d.max_positions)} new positions and ${esc(d.max_per_sector)} per sector, highest evidence first; no averaging down, no duplicates; daily loss limit ${esc(d.max_daily_loss_pct)}% and a pause after ${esc(d.pause_after_losses)} straight losses (enforced in paper trading, Phase 7).</li><li><b>Evidence score</b> (0–100, weights): ${Object.entries(w).map(([k, v]) => `${esc(k.replaceAll('_', ' '))} ${Math.round(v * 100)}%`).join(' · ')}.</li><li><b>Sizing</b>: quantity = floor((capital × risk % − estimated costs) ÷ (entry − stop)), capped by the cash (delivery is paid in full), the notional limit and ${esc(d.max_value_share_pct)}% of the stock's 20-day median traded value. Costs = Zerodha delivery charges + slippage at entry and at a stop exit.</li>${(r.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+    if (sel.value) loadBuilderLevels(cards.find(c => c.symbol === 'RELIANCE') ? 'RELIANCE' : sel.value);
+  } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldSigLoaded = false; }
+}
+async function loadBuilderLevels(sym) {
+  const box = document.getElementById('bldLvBody');
+  document.getElementById('bldLvSym').value = sym;
+  box.innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    const r = await api('/api/builder/levels/' + encodeURIComponent(sym));
+    if (!r.ok || !r.levels?.ok) { box.innerHTML = `<p class="muted">${esc(r.error || r.levels?.error || 'no levels')}</p>`; return; }
+    const L = r.levels, R = L.reference, c = r.card || {};
+    const f = (v, d = 2) => v == null ? '—' : (+v).toFixed(d);
+    const z = zs => (zs || []).length ? zs.map(x => x.lo === x.hi ? f(x.lo) : `${f(x.lo)}–${f(x.hi)}`).join(' · ') : '—';
+    const hl = x => x ? `${f(x.high)} / ${f(x.low)}` : '—';
+    const g = L.gaps, gp = s => s.filled_pct == null ? `${s.n} gaps (too few for a fill rate)` : `${s.filled_pct}% of ${s.n} filled the same day`;
+    box.innerHTML = `<div class="muted" style="font-size:12px">Levels after the close of ${esc(L.asof)} for the next session · ${esc(c.status || '')}${c.reasons?.length ? ': ' + c.reasons.map(esc).join(' · ') : ''}</div>
+    <div class="table-wrap"><table class="mini"><tbody>
+      <tr><td>Close · ATR</td><td>${f(L.close)} · ${f(L.atr)} (${f(L.atr_pct)}%)</td><td>EMA 20 / 50 / 200</td><td>${f(L.ema20)} / ${f(L.ema50)} / ${f(L.ema200)}</td></tr>
+      <tr><td>Previous session H / L</td><td>${f(L.previous_session.high)} / ${f(L.previous_session.low)}</td><td>CPR (BC – TC) · pivot</td><td>${f(L.cpr.bc)} – ${f(L.cpr.tc)} · ${f(L.cpr.pivot)}</td></tr>
+      <tr><td>R1 / R2 / R3</td><td>${f(L.cpr.r1)} / ${f(L.cpr.r2)} / ${f(L.cpr.r3)}</td><td>S1 / S2 / S3</td><td>${f(L.cpr.s1)} / ${f(L.cpr.s2)} / ${f(L.cpr.s3)}</td></tr>
+      <tr><td>Previous week H / L</td><td>${hl(L.previous_week)}</td><td>Previous month H / L</td><td>${hl(L.previous_month)}</td></tr>
+      <tr><td>20-day H / L</td><td>${hl(L.range_20)}</td><td>50-day · 52-week H / L</td><td>${hl(L.range_50)} · ${hl(L.range_52w)}</td></tr>
+      <tr><td>Daily support (nearest first)</td><td>${z(L.support)}</td><td>Daily resistance</td><td>${z(L.resistance)}</td></tr>
+      <tr><td>Weekly support</td><td>${z(L.weekly_support)}</td><td>Weekly resistance</td><td>${z(L.weekly_resistance)}</td></tr>
+      <tr><td>Breakout zone</td><td>${f(L.breakout_zone.zone[0])}–${f(L.breakout_zone.zone[1])}</td><td>Pullback zone</td><td>${L.pullback_zone.zone ? `${f(L.pullback_zone.zone[0])}–${f(L.pullback_zone.zone[1])}` : esc(L.pullback_zone.note)}</td></tr>
+      <tr><td>Consolidation</td><td>${L.consolidation ? `${f(L.consolidation.low)}–${f(L.consolidation.high)} (${L.consolidation.width_atr} ATR, 20 sessions)` : 'none (20-day range over 4 ATR)'}</td><td>Typical move</td><td>±${f(L.expected_move.one_day_atr)} a day, ±${f(L.expected_move.ten_day_typical)} over 10 days</td></tr>
+      <tr><td>Reference stop · risk</td><td>${f(R.stop)} · ${f(R.risk_pct)}% (${f(R.risk_atr)} ATR) — ${esc(R.stop_basis)}</td><td>2R / 3R</td><td>${R.targets.map(t => `${f(t.price)}${t.beyond_resistance ? ' (past resistance)' : ''}`).join(' / ')} · room to resistance ${R.room_to_resistance_r == null ? 'open' : f(R.room_to_resistance_r, 1) + 'R'}</td></tr>
+      <tr><td>Invalidation</td><td>structure below ${f(L.invalidation.structure)} · trend below EMA 50 ${f(L.invalidation.trend)}</td><td>Gaps of ${g.min_gap_pct}%+</td><td>up: ${gp(g.up)} · down: ${gp(g.down)}</td></tr>
+      <tr><td>News</td><td colspan="3" style="font-size:11px">${c.news?.available ? `last results ${c.news.days_since_results ?? '—'} days ago${(c.news.announcements || []).map(a => ` · ${esc(a.d)} [${esc(a.tags.join(', '))}] ${esc(a.text)}`).join('')}` : 'no NSE filings stored'} · next results date not available</td></tr>
+    </tbody></table></div><div class="muted" style="font-size:11px">Reference levels describe the chart; targets are not expected outcomes. ${esc(R.entry_note)}.</div>`;
+    document.getElementById('bldSzEntry').value = R.entry;
+    document.getElementById('bldSzStop').value = R.stop;
+    document.getElementById('bldSzOut').dataset.sym = sym;
+  } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message || e)}</p>`; }
+}
+async function runBuilderSize() {
+  const out = document.getElementById('bldSzOut');
+  const v = id => document.getElementById(id).value;
+  const q = new URLSearchParams({ entry: v('bldSzEntry'), stop: v('bldSzStop'), capital: v('bldSzCapital'), risk_pct: v('bldSzRisk') });
+  if (out.dataset.sym) q.set('symbol', out.dataset.sym);
+  try {
+    const r = await api('/api/builder/size?' + q);
+    if (!r.ok) { out.innerHTML = esc(r.error || r.detail || 'invalid input'); return; }
+    const inr = x => '₹' + Math.round(x).toLocaleString('en-IN');
+    out.innerHTML = `<b>${r.quantity} shares</b> of ${esc(out.dataset.sym || 'this stock')} · notional ${inr(r.notional)} (cash delivery) · risk budget ${inr(r.risk_budget)} · price risk ${inr(r.price_risk)} + estimated costs ${inr(r.estimated_costs)} = <b>estimated loss at the stop ${inr(r.estimated_loss_at_stop)}</b> · limit that set the size: ${esc(r.binding_limit)}${r.warnings.length ? ' · ' + r.warnings.map(esc).join(' · ') : ''}. ${esc(r.note)}.`;
+  } catch (e) { out.innerHTML = esc(e.message || e); }
+}
+function loadBuilderAll() { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); loadBuilderWalkforward(); loadBuilderSignals(); }
 document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') loadBuilderAll(); }));
 if (localStorage.getItem('mainView') === 'viewBuilder') loadBuilderAll();
 
