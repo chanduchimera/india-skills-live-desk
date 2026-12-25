@@ -280,7 +280,43 @@ button.small { padding: 4px 10px; font-size: .76rem; }
     <button data-view="viewEquity">Calls — Nifty 50 dip-buy</button>
     <button data-view="viewMomentum">Momentum leaders (ranking, no calls)</button>
     <button data-view="viewIntraday">Intraday research (no calls yet)</button>
+    <button data-view="viewBuilder">New Equity Strategy Builder</button>
   </nav>
+
+  <div class="view" id="viewBuilder">
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>New Equity Strategy Builder — intraday and swing strategy discovery (no calls yet)</h2>
+        <div class="sub">A research pipeline that finds which strategy suits which stock, in which market conditions, after Indian costs — and says NO TRADE when nothing holds up. It reuses the intraday research data and engine; new work here is mainly swing (multi-day) strategies on the NIFTY 100. No calls are generated until a strategy passes walk-forward validation.</div>
+      </div>
+    </div>
+    <h3>Phase 0: audit — why the equity calls lost money</h3>
+    <div class="rules"><ul>
+      <li><b>Nifty 50 dip-buy v1</b> (until 24 Dec 2026): 40 paper trades, −0.47% a trade, profit factor 0.75. It kept buying dips during the January 2026 sell-off (16 trades summing to −37%). Replaced by v2: last 12 months 19 trades, +0.67% a trade, no stop-outs.</li>
+      <li><b>Momentum list</b>: about +0.05R a trade in its own backtest — too small after costs. Now study only.</li>
+      <li><b>Intraday</b>: 0 of 100 stocks validated. A ₹1 lakh intraday round trip costs about 0.25R; the best strategy families earn +0.02 to +0.06R before costs. Out of sample: −0.18R a trade.</li>
+      <li><b>Data limits</b>: 5-minute history from 2022, daily from 2000 (Upstox); no historical news archive (only NSE filings and results dates); today's NIFTY 100 list used for the past (survivorship bias); no bid/ask history.</li>
+    </ul></div>
+    <h3>Roadmap</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Phase</th><th>Work</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>Audit of the existing application</td><td>Done</td></tr>
+        <tr><td>1</td><td>Daily data (NIFTY 100 + sector indices, 2010→today), quality checks, itemised delivery costs</td><td>Planned</td></tr>
+        <tr><td>2</td><td>Market regime engine (trend, volatility, breadth, VIX)</td><td>Planned</td></tr>
+        <tr><td>3</td><td>Swing scanner and watchlists (breakout, pullback, event, avoid)</td><td>Planned</td></tr>
+        <tr><td>4</td><td>Swing strategies (breakout, pullback, base, gap, relative strength, mean reversion, event) and a daily backtester</td><td>Planned</td></tr>
+        <tr><td>5</td><td>Walk-forward discovery: universe → sector → stock, cost and slippage sensitivity</td><td>Planned</td></tr>
+        <tr><td>6</td><td>Swing levels, risk-based sizing, signal cards with evidence score</td><td>Planned</td></tr>
+        <tr><td>7</td><td>Paper trading and failure review</td><td>Planned</td></tr>
+        <tr><td>8</td><td>Intraday re-test of pre-registered ideas (regime filter, wider stops, sector confirmation)</td><td>Planned</td></tr>
+        <tr><td>9</td><td>Builder dashboards: scanners, stock page with chart, strategy lab, levels, failures, daily report</td><td>Planned</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Full audit: <code>docs/equity-strategy-audit.md</code> in the repository. Research tool, education and paper trading only. No orders are placed.</p>
+  </section>
+  </div>
 
   <div class="view" id="viewMomentum">
   <section class="card">
@@ -735,7 +771,7 @@ function showTab(id) {
 }
 skillTip.textContent = TABS[0][2];
 
-const EQUITY_VIEWS = ['viewEquity', 'viewMomentum', 'viewIntraday'];
+const EQUITY_VIEWS = ['viewEquity', 'viewMomentum', 'viewIntraday', 'viewBuilder'];
 function showView(id) {
   const eq = EQUITY_VIEWS.includes(id);
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === id));
