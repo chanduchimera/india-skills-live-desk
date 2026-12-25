@@ -2930,6 +2930,12 @@
  ],
  "runs": [
   {
+   "at": "2026-12-25 22:20 IST",
+   "log": [
+    "no change"
+   ]
+  },
+  {
    "at": "2026-12-25 15:10 IST",
    "log": [
     "no change"
@@ -3048,12 +3054,12 @@
   }
  ],
  "backfilled": "2026-12-18 16:56",
- "reconciled": "2026-12-24",
- "updated": "2026-12-25 15:10 IST",
+ "reconciled": "2026-12-25",
+ "updated": "2026-12-25 22:20 IST",
  "swing_go_live": "2026-12-18",
  "swing": {
-  "date": "2026-12-24",
-  "updated": "2026-12-24 23:55 IST",
+  "date": "2026-12-25",
+  "updated": "2026-12-25 22:20 IST",
   "trades": [
    {
     "side": "BUY",
@@ -3119,9 +3125,9 @@
     "rsi2": 4.9,
     "exit_rule": "close above 5-day average or day 10",
     "days": 3,
-    "now": 3.11,
-    "ret_pct": -11.11,
-    "exit_avg": 3.46,
+    "now": 3.44,
+    "ret_pct": -1.62,
+    "exit_avg": 3.53,
     "symbol": "NATURALGAS",
     "segment": "commodity",
     "source": "paper",
@@ -3991,9 +3997,9 @@
   },
   "events": [],
   "seeded": true,
-  "updated": "2026-12-24 23:40"
+  "updated": "2026-12-25 22:20"
  },
- "lunch_gate_day": "2026-12-24",
+ "lunch_gate_day": "2026-12-25",
  "swing_archive": [
   {
    "rules": "v1: Nifty above 200-day average only, 3 ATR stop, no position cap",
