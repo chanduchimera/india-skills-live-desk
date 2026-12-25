@@ -307,12 +307,20 @@ button.small { padding: 4px 10px; font-size: .76rem; }
     <details class="fold" style="margin-top:8px"><summary>History since 2010: how often each regime occurred and what NIFTY did next</summary><div class="table-wrap" id="bldRegHist"></div></details>
     <details class="fold" style="margin-top:8px"><summary>Rules, unavailable inputs and bias</summary><div class="rules" id="bldRegRules"></div></details>
     <h3>Swing scanner (Phase 3)</h3>
-    <div class="sub">Ranks the NIFTY 100 for multi-day (delivery) setups from daily data up to the last close, and sorts them into watchlists. A shortlist to study, not a trade call — no strategy has been validated yet. Long only: weak stocks are listed to avoid, never to short (cash shares cannot be held short overnight).</div>
+    <div class="sub">Ranks the NIFTY 100 for multi-day (delivery) setups from daily data up to the last close, and sorts them into watchlists. A shortlist to study, not a trade call — no strategy has been validated yet. Long only: weak stocks are listed to avoid, never to short (cash shares cannot be held short overnight).<br><b>Tested in Phase 4:</b> on 2011 → June 2020 the score and the lists did not pick stocks that beat the average over the next 20 sessions (details in the backtest section below). Treat it as a filter for what to look at, not as an edge.</div>
     <div class="status" id="bldScanStatus"><span class="dot"></span> Opens when you select this tab.</div>
     <div id="bldScanLists" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
     <div class="table-wrap" id="bldScanTable"></div>
     <details class="fold" style="margin-top:8px"><summary>Excluded stocks and why</summary><div class="table-wrap" id="bldScanExcluded"></div></details>
     <details class="fold" style="margin-top:8px"><summary>Score weights and watchlist rules</summary><div class="rules" id="bldScanRules"></div></details>
+    <h3>Swing strategy backtest (Phase 4) — train period only</h3>
+    <div class="sub">Strategies 09–15 and simple baselines on 2011 → June 2020, after Zerodha delivery charges and slippage. Results are in R (1R = the risk from entry to stop). Validation (Jul 2020 → Jun 2023) and test (Jul 2023 → today) periods are not looked at until Phase 5. A "shortlist" here only means the idea goes on to walk-forward testing — it is not a validated strategy and produces no calls.</div>
+    <div class="status" id="bldBtStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <div class="table-wrap" id="bldBtBest"></div>
+    <details class="fold" style="margin-top:8px"><summary>Baselines: what a strategy must beat</summary><div class="table-wrap" id="bldBtBase"></div></details>
+    <details class="fold" style="margin-top:8px"><summary>Does the scanner score pick better stocks? (train period)</summary><div class="table-wrap" id="bldBtScan"></div></details>
+    <details class="fold" style="margin-top:8px"><summary>All configurations</summary><div class="table-wrap" id="bldBtAll"></div></details>
+    <details class="fold" style="margin-top:8px"><summary>Fill rules, screen and limits</summary><div class="rules" id="bldBtRules"></div></details>
     <h3>Roadmap</h3>
     <div class="table-wrap"><table>
       <thead><tr><th>Phase</th><th>Work</th><th>Status</th></tr></thead>
@@ -321,7 +329,7 @@ button.small { padding: 4px 10px; font-size: .76rem; }
         <tr><td>1</td><td>Daily data (NIFTY 100 + sector indices, 2010→today), quality checks, itemised delivery costs</td><td>Done — 100 stocks + 23 indices, 4,200 sessions, no missing stock sessions; 23 corporate-action days marked; delivery round trip ₹238 per ₹1 lakh + slippage</td></tr>
         <tr><td>2</td><td>Market regime engine (trend, volatility, breadth, VIX)</td><td>Done — labels for every session since Oct 2010 (see above)</td></tr>
         <tr><td>3</td><td>Swing scanner and watchlists (breakout, pullback, event, avoid)</td><td>Done — score from relative strength, sector, trend, structure, volume and reward / risk; five watchlists (see above)</td></tr>
-        <tr><td>4</td><td>Swing strategies (breakout, pullback, base, gap, relative strength, mean reversion, event) and a daily backtester</td><td>Planned</td></tr>
+        <tr><td>4</td><td>Swing strategies (breakout, pullback, base, gap, relative strength, mean reversion, event) and a daily backtester</td><td>Done — 162 strategy configurations on the train period (144 with trades); 5 shortlisted (support reversal, gap + volume), all only slightly better than random entries (see above)</td></tr>
         <tr><td>5</td><td>Walk-forward discovery: universe → sector → stock, cost and slippage sensitivity</td><td>Planned</td></tr>
         <tr><td>6</td><td>Swing levels, risk-based sizing, signal cards with evidence score</td><td>Planned</td></tr>
         <tr><td>7</td><td>Paper trading and failure review</td><td>Planned</td></tr>
@@ -1895,8 +1903,36 @@ async function loadBuilderScan() {
     document.getElementById('bldScanRules').innerHTML = `<ul><li><b>weights</b>: ${Object.entries(r.weights).map(([k, v]) => `${esc(k.replaceAll('_', ' '))} ${Math.round(v * 100)}%`).join(' · ')}</li>${Object.entries(r.rules || {}).map(([k, v]) => `<li><b>${esc(k.replaceAll('_', ' '))}</b>: ${esc(v)}</li>`).join('')}${(r.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
   } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldScanLoaded = false; }
 }
-document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') { loadBuilderRegime(); loadBuilderScan(); } }));
-if (localStorage.getItem('mainView') === 'viewBuilder') { loadBuilderRegime(); loadBuilderScan(); }
+let bldBtLoaded = false;
+async function loadBuilderBacktest() {
+  if (bldBtLoaded) return;
+  bldBtLoaded = true;
+  const st = document.getElementById('bldBtStatus');
+  try {
+    const r = await api('/api/builder/backtest');
+    if (!r.ok) { setStatus(st, esc(r.error), 'bad'); bldBtLoaded = false; return; }
+    const rows = r.rows || [], S = r.strategies || {}, nb = r.nifty_buy_hold || {};
+    const strat = rows.filter(x => x.kind === 'strategy');
+    const short = strat.filter(x => x.screen === 'shortlist');
+    setStatus(st, `${esc(r.period[0])} → ${esc(r.period[1])} · ${strat.length} strategy configurations · ${short.length} shortlisted for walk-forward · NIFTY 50 over the same period ${nb.total_pct ?? '—'}% (${nb.cagr_pct ?? '—'}% a year, worst fall ${nb.max_drawdown_pct ?? '—'}%) · costs ${esc(r.cost_version)}`);
+    const f = (v, d = 2) => v == null ? '—' : (+v).toFixed(d);
+    const cls = v => v == null ? '' : (v > 0 ? 'up' : 'down');
+    const pname = (x) => Object.entries(x.params || {}).map(([k, v]) => `${k}=${v}`).join(', ') || '—';
+    const head = `<tr><th>Strategy</th><th>Variant</th><th>Exit</th><th>Trades</th><th>Win %</th><th>Net R / trade</th><th>Random, same exit</th><th>Profit factor (R)</th><th>At 2× / 3× slippage</th><th>Positive years</th><th>Avg hold</th><th>Screen</th></tr>`;
+    const line = x => `<tr><td>${esc(S[x.strategy]?.name || x.strategy)}</td><td style="font-size:11px">${esc(pname(x))}</td><td>${esc(x.exit)}</td><td>${x.n ?? 0}</td><td>${f(x.win_rate, 1)}</td><td class="${cls(x.expectancy_r)}"><b>${f(x.expectancy_r, 3)}</b></td><td>${f(x.random_same_exit_r, 3)}</td><td>${f(x.profit_factor_r)}</td><td>${f(x.expectancy_r_2x_slip, 3)} / ${f(x.expectancy_r_3x_slip, 3)}</td><td>${x.years ? `${x.positive_years}/${x.years}` : '—'}</td><td>${x.avg_hold ?? '—'} d</td><td style="font-size:11px">${esc(x.screen || '')}</td></tr>`;
+    const best = {};
+    strat.forEach(x => { if (!x.n) return; const e = x.expectancy_r - (x.random_same_exit_r || 0); if (!best[x.strategy] || e > best[x.strategy].e) best[x.strategy] = { e, x }; });
+    const nodata = Object.keys(S).filter(k => S[k].kind === 'strategy' && !best[k]);
+    document.getElementById('bldBtBest').innerHTML = `<div class="muted" style="font-size:12px;margin:6px 0">Best configuration of each strategy by margin over random entries with the same exit (the shortlist is marked; picking the best of many configurations flatters it).</div><table class="mini"><thead>${head}</thead><tbody>${Object.values(best).map(b => line(b.x)).join('')}</tbody></table>${short.length ? `<div class="muted" style="font-size:12px;margin-top:6px"><b>Shortlisted:</b> ${short.map(x => `${esc(x.strategy)} (${esc(pname(x))}, ${esc(x.exit)})`).join(' · ')}</div>` : ''}${Object.values(S).filter(s => s.data_note).map(s => `<p class="note">${esc(s.name)}: ${esc(s.data_note)}</p>`).join('')}`;
+    document.getElementById('bldBtBase').innerHTML = `<table class="mini"><thead>${head}</thead><tbody>${rows.filter(x => x.kind === 'baseline').map(line).join('')}</tbody></table><div class="muted" style="font-size:12px;margin-top:4px">Random entries make money here because today's NIFTY 100 members rose strongly over 2011–2020 (survivorship bias). The margin over random is what matters.</div>`;
+    document.getElementById('bldBtAll').innerHTML = `<table class="mini"><thead>${head}</thead><tbody>${strat.map(line).join('')}</tbody></table>`;
+    const se = r.scan_eval;
+    document.getElementById('bldBtScan').innerHTML = se ? `<div class="muted" style="font-size:12px;margin-bottom:4px">Scan run every ${se.step_sessions} sessions (${se.dates} dates); each stock's return over the next ${se.hold_sessions} sessions minus the average eligible stock's. No costs or stops — selection quality only.</div><table class="mini"><thead><tr><th>Group</th><th>Observations</th><th>Mean excess return</th><th>90% interval</th><th>Beat the average</th></tr></thead><tbody>${Object.entries(se.quintiles).map(([q, b]) => `<tr><td>Score quintile ${q}${q == 5 ? ' (highest)' : q == 1 ? ' (lowest)' : ''}</td><td>${b.n}</td><td class="${cls(b.mean_excess_pct)}">${f(b.mean_excess_pct)}%</td><td>${f(b.ci_low)} to ${f(b.ci_high)}%</td><td>${f(b.beat_average_share, 1)}%</td></tr>`).join('')}${Object.entries(se.lists).map(([l, b]) => `<tr><td>List: ${esc(SCAN_LISTS[l] || l)}</td><td>${b.n}</td><td class="${cls(b.mean_excess_pct)}">${f(b.mean_excess_pct)}%</td><td>${f(b.ci_low)} to ${f(b.ci_high)}%</td><td>${f(b.beat_average_share, 1)}%</td></tr>`).join('')}</tbody></table><ul class="muted" style="font-size:12px">${(se.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p class="muted">Not run yet.</p>';
+    document.getElementById('bldBtRules').innerHTML = `<ul><li><b>Fills</b>: signal at the close, entry at the next open plus slippage; skipped if that open is below the stop or more than 1 ATR above the signal close. Stop at least 1 ATR, at most 3 ATR (dip-buy baseline 5.5). A day that touches both stop and target counts as the stop. Trailing and rule exits act from the next open.</li><li><b>Costs</b>: Zerodha delivery charges (STT 0.1% both sides, DP ₹15.34 per sell, stamp, exchange, SEBI, GST) and slippage 3 / 5 / 10 bps a side by liquidity, 1.5× on stops; every result is also shown at 2× and 3× slippage.</li><li><b>Corporate actions</b>: no signals for 60 sessions after a price break; trades spanning one are dropped and counted.</li><li><b>Screen</b> (train only, fixed in advance): ${Object.entries(r.gates || {}).map(([k, v]) => `${esc(k.replaceAll('_', ' '))} ${esc(v)}`).join(' · ')}.</li><li><b>Intervals</b>: 90%, clustered by entry month and Bonferroni-adjusted for ${r.configs} configurations; ${short.filter(x => x.ci_low_r > 0).length} of ${short.length} shortlisted configurations have a lower bound above zero.</li>${(r.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+  } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldBtLoaded = false; }
+}
+document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); } }));
+if (localStorage.getItem('mainView') === 'viewBuilder') { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); }
 
 // ---------------- Equity intraday: per-stock profiles (Phase 2)
 const intSym = s => `<a href="#" class="intSym" data-sym="${esc(s)}"><b>${esc(s)}</b></a>`;

@@ -641,6 +641,11 @@ def builder_scan() -> dict[str, Any]:
     return builder_service.get_scan()
 
 
+@app.get("/api/builder/backtest")
+def builder_backtest() -> dict[str, Any]:
+    return builder_service.get_backtest()
+
+
 @app.get("/api/momentum/journal")
 def momentum_journal() -> dict[str, Any]:
     return momentum_engine.resolve_journal()

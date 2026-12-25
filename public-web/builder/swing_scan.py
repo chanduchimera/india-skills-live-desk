@@ -169,21 +169,21 @@ def catalyst_info(sym: str, sessions: list[_dt.date], i: int) -> dict:
     doc = catalysts.load(sym)
     if not doc:
         return {"available": False}
-    lo = sessions[max(0, i - EVENT_LOOKBACK + 1)]
-    hi = sessions[i]
+    known = sessions[: i + 1]
+    lo, hi = known[max(0, i - EVENT_LOOKBACK + 1)], known[i]
 
-    def session_of(ts: str) -> _dt.date:
-        t = _dt.datetime.fromisoformat(ts)
-        day = t.date() if t.time() < _dt.time(15, 30) else t.date() + _dt.timedelta(days=1)
-        return day
+    def session_of(ts: str) -> _dt.date | None:      # None: moves a session after the scan date
+        return catalysts.reaction_session(_dt.datetime.fromisoformat(ts), known)
 
-    res = [session_of(t) for t in doc.get("results", [])]
+    res = [x for x in (session_of(t) for t in doc.get("results", [])) if x]
     past = [x for x in res if x <= hi]
     recent_res = [x.isoformat() for x in past if x >= lo]
-    ann = [{"d": session_of(e["t"]).isoformat(), "tags": [t for t in e.get("tags", []) if t in EVENT_TAGS],
-            "text": (e.get("text") or e.get("desc") or "")[:120]}
-           for e in doc.get("events", []) if lo <= session_of(e["t"]) <= hi]
-    ann = [a for a in ann if a["tags"]]
+    ann = []
+    for e in doc.get("events", []):
+        s = session_of(e["t"])
+        tags = [t for t in e.get("tags", []) if t in EVENT_TAGS]
+        if s and lo <= s and tags:
+            ann.append({"d": s.isoformat(), "tags": tags, "text": (e.get("text") or e.get("desc") or "")[:120]})
     return {"available": True, "fetched": doc.get("fetched"), "recent_results": recent_res,
             "days_since_results": (hi - max(past)).days if past else None, "announcements": ann[-5:]}
 
@@ -245,7 +245,9 @@ def scan(asof: _dt.date | None = None, root: Path = daily.ROOT, with_catalysts: 
             "rows": rows,
             "notes": ["Long only (delivery). Weak stocks are listed to avoid, not to short.",
                       "Today's NIFTY 100 members only (survivorship bias in any historical use).",
-                      "Next results dates are not in the data; days since the last results are shown instead."]}
+                      "Next results dates are not in the data; days since the last results are shown instead.",
+                      "Phase 4 (py -m builder.scan_eval, 2011 to June 2020): neither the score nor the lists picked "
+                      "stocks that beat the average over the next 20 sessions; a filter, not an edge."]}
 
 
 def score(rows: list[dict]) -> None:

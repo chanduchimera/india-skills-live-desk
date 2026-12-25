@@ -13,6 +13,13 @@ def get_regime() -> dict:
     return dict(doc, ok=True, summary=isvc._research_file("summary.json", "builder/regime"))
 
 
+def get_backtest() -> dict:
+    doc = isvc._research_file("summary.json", "builder/backtest")
+    if not doc:
+        return {"ok": False, "error": "No swing backtest published yet (run `py -m builder.swing_backtest run`)."}
+    return dict(doc, ok=True, scan_eval=isvc._research_file("scan_eval.json", "builder/backtest"))
+
+
 def get_scan() -> dict:
     doc = isvc._research_file("scan_latest.json", "builder/scan")
     if not doc:

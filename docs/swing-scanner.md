@@ -101,12 +101,21 @@ The lists move the way they should: none strong or pulling back in the March 202
 pullbacks in 2021, avoid lists of 20+ in the 2025–2026 sell-offs. This only checks the rules behave sensibly; it is
 not evidence that any list makes money.
 
+## Tested in Phase 4: the score has no demonstrated selection value
+
+`py -m builder.scan_eval` ran the scanner on every 5th session from 2011 to June 2020 and measured each stock's
+next 20 sessions against the average eligible stock. The top score quintile beat the bottom by only 0.17 %, and
+every interval included zero. The avoid list did not underperform (+0.18 %). See `docs/backtesting-results.md`.
+The weights were not re-tuned on this result, since that would be fitting the train data. Use the scanner as a
+filter for what to look at, not as an edge.
+
 ## No look-ahead
 
 - `features(bars, i)` uses `bars[:i+1]` only; a test checks the full history and a cut history give identical
   features.
 - Swing pivots need 5 later bars, so a test checks a spike on the last bar is not yet a resistance level.
-- An announcement filed after 15:30 counts for the next session (an after-close filing on the scan date is not used).
+- An announcement filed after 15:30 counts for the next session (an after-close filing on the scan date is not
+  used). The mapping is `intraday.catalysts.reaction_session`, the same one the intraday engine uses.
 - Percentile ranks compare stocks on the same day only.
 
 ## Limits
@@ -114,8 +123,8 @@ not evidence that any list makes money.
 - **Next results dates are not in the data.** The NSE calendar holds past filings only, so "earnings proximity" is
   shown as days since the last results; the scanner does not guess the next date.
 - **Survivorship bias:** today's NIFTY 100 list is used for every past date.
-- **Announcement history** starts in 2022 (results dates go back further); event lists before 2022 rely on results
-  and price / volume only.
+- **Announcement history** starts in 2022, and the stored results dates start in 2021 for 91 of 100 stocks.
+  Event lists before 2021 rely on price and volume only.
 - **Corporate actions:** 23 event days found by the Phase 1 check; ones neither data source caught could be missed.
 - **Support / resistance** comes from simple swing pivots. Levels for trading (with stops and targets) come in
   Phase 6.
