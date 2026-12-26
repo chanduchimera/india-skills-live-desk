@@ -353,6 +353,11 @@ button.small { padding: 4px 10px; font-size: .76rem; }
     <h3 style="margin-top:12px">How the rejected ideas lost (test period, backtest trades)</h3>
     <div id="bldRvIdeas"></div>
     <details class="fold" style="margin-top:8px"><summary>Review method and limits</summary><div class="rules" id="bldRvRules"></div></details>
+    <h3>Intraday re-test (Phase 8)</h3>
+    <div class="sub">Three ideas fixed before the run: a regime filter from the previous session, wider stops on 30-minute signals held to the close, and sector confirmation. Five families, 25 books, judged on 2022 to June 2026 and then once on the hold-out. A pass would be a research candidate only. No calls are generated.</div>
+    <div class="status" id="bldRtStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <div class="table-wrap" id="bldRtTable"></div>
+    <details class="fold" style="margin-top:8px"><summary>Rules fixed before the run</summary><div class="rules" id="bldRtRules"></div></details>
     <h3>Roadmap</h3>
     <div class="table-wrap"><table>
       <thead><tr><th>Phase</th><th>Work</th><th>Status</th></tr></thead>
@@ -365,7 +370,7 @@ button.small { padding: 4px 10px; font-size: .76rem; }
         <tr><td>5</td><td>Walk-forward discovery: universe → sector → stock, cost and slippage sensitivity</td><td>Done — neither shortlisted idea reached candidate; the gap + volume rule failed one gate (29% of test profit from one month). All stocks NO TRADE for swing (see above)</td></tr>
         <tr><td>6</td><td>Swing levels, risk-based sizing, signal cards with evidence score</td><td>Done — levels, CPR, zones and a reference stop for every stock; one card a day per stock (all NO TRADE until a strategy validates); sizing calculator (see above)</td></tr>
         <tr><td>7</td><td>Paper trading and failure review</td><td>Done — paper journal for BUY cards (empty until a strategy validates); failure review of the rejected ideas' test trades: nothing known at entry separated their losers from their winners (see above)</td></tr>
-        <tr><td>8</td><td>Intraday re-test of pre-registered ideas (regime filter, wider stops, sector confirmation)</td><td>Planned</td></tr>
+        <tr><td>8</td><td>Intraday re-test of pre-registered ideas (regime filter, wider stops, sector confirmation)</td><td>Done — 25 books, none passed; every research-period result stayed negative after costs. All stocks NO TRADE for intraday (see above)</td></tr>
         <tr><td>9</td><td>Builder dashboards: scanners, stock page with chart, strategy lab, levels, failures, daily report</td><td>Planned</td></tr>
       </tbody>
     </table></div>
@@ -2130,7 +2135,28 @@ async function loadBuilderPaper() {
     }
   } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldPpLoaded = false; }
 }
-function loadBuilderAll() { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); loadBuilderWalkforward(); loadBuilderSignals(); loadBuilderPaper(); }
+let bldRtLoaded = false;
+async function loadBuilderRetest() {
+  if (bldRtLoaded) return;
+  bldRtLoaded = true;
+  const st = document.getElementById('bldRtStatus');
+  try {
+    const r = await api('/api/builder/intraday-retest');
+    if (!r.ok) { setStatus(st, esc(r.error), 'bad'); bldRtLoaded = false; return; }
+    const f = (v, d = 3) => v == null ? '—' : (+v).toFixed(d);
+    const books = r.books || [];
+    const passed = (r.candidates || []).length;
+    setStatus(st, passed ? passed + ' research candidate(s). Not promoted to calls.' : 'No book passed. ' + (r.stocks ?? '—') + ' stocks, ' + books.length + ' books, all rejected. Intraday stays NO TRADE.', passed ? 'ok' : 'bad');
+    const row = b => {
+      const ci = (b.research && b.research.ci90_r) || [];
+      return '<tr><td>' + esc(b.label) + '</td><td>' + esc(b.book) + '</td><td>' + (b.research?.n ?? '—') + '</td><td class="' + (b.research?.expectancy_r > 0 ? 'up' : 'down') + '">' + f(b.research?.expectancy_r) + '</td><td>' + (ci[0] == null ? '—' : f(ci[0]) + ' to ' + f(ci[1])) + '</td><td>' + (b.holdout?.n ?? '—') + '</td><td>' + f(b.holdout?.expectancy_r) + '</td><td>' + f(b.research_2x_slippage?.expectancy_r) + '</td><td>' + esc(b.verdict) + '</td></tr>';
+    };
+    document.getElementById('bldRtTable').innerHTML = '<table class="mini"><thead><tr><th>Family</th><th>Book</th><th>Research trades</th><th>Research R</th><th>90% interval</th><th>Hold-out trades</th><th>Hold-out R</th><th>2× slippage R</th><th>Verdict</th></tr></thead><tbody>' + books.map(row).join('') + '</tbody></table>';
+    const p = r.pre_registered || {};
+    document.getElementById('bldRtRules').innerHTML = '<ul><li>Families and the first parameter set of each were fixed before the run. Timeframe ' + esc(p.timeframe) + ' minutes, exit ' + esc(p.exit) + '.</li><li>Regime: ' + esc((p.regime || {}).trend) + '. Mean reversion: ' + esc((p.regime || {}).range) + '. The label is from ' + esc((p.regime || {}).known) + '.</li><li>Sector: ' + esc(p.sector) + '.</li><li>Wide stop: ' + esc((p.wide_stop_atr || []).join(' to ')) + ' × 15-minute ATR.</li>' + (r.notes || []).map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>';
+  } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldRtLoaded = false; }
+}
+function loadBuilderAll() { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); loadBuilderWalkforward(); loadBuilderSignals(); loadBuilderPaper(); loadBuilderRetest(); }
 document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') loadBuilderAll(); }));
 if (localStorage.getItem('mainView') === 'viewBuilder') loadBuilderAll();
 

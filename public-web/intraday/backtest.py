@@ -204,7 +204,9 @@ def walk(B: list[Bar], first: int, flat: int, side: int, entry: float, risk: flo
     return {"exit": exit_px, "reason": reason, "j": j, "mfe": mfe, "mae": mae, "stop": stop, "target": target}
 
 
-def simulate(base: Base, sigs: list[Signal], side: int, exit_name: str, max_per_day: int = MAX_PER_DAY) -> list[dict]:
+def simulate(base: Base, sigs: list[Signal], side: int, exit_name: str, max_per_day: int = MAX_PER_DAY,
+             stop_min_atr: float = STOP_MIN_ATR, stop_max_atr: float = STOP_MAX_ATR,
+             slip_mult: float = 1.0) -> list[dict]:
     trades = []
     busy = -1
     per_day: dict[int, int] = {}
@@ -217,15 +219,15 @@ def simulate(base: Base, sigs: list[Signal], side: int, exit_name: str, max_per_
             continue
         entry = B[s.entry5].o
         bv = base.ctx[k]["bar_value"] if base.ctx[k] else None
-        floor = max(STOP_MIN_ATR * s.atr15, COST_FLOOR * costs.cost_pct(entry, bv) / 100 * entry)
+        floor = max(stop_min_atr * s.atr15, COST_FLOOR * costs.cost_pct(entry, bv) / 100 * entry)
         risk = side * (entry - s.stop)
-        if risk <= 0 or risk > max(STOP_MAX_ATR * s.atr15, floor):
+        if risk <= 0 or risk > max(stop_max_atr * s.atr15, floor):
             continue
         risk = max(risk, floor)
         w = walk(B, s.entry5, base.flat[k], side, entry, risk, exit_name, s.atr15)
         exit_px, reason, j, mfe, mae = w["exit"], w["reason"], w["j"], w["mfe"], w["mae"]
-        es = costs.slippage_bps(bv, minute_of_session(B[s.entry5].t))
-        xs = costs.slippage_bps(bv, minute_of_session(B[j].t), stop=reason == "stop")
+        es = costs.slippage_bps(bv, minute_of_session(B[s.entry5].t)) * slip_mult
+        xs = costs.slippage_bps(bv, minute_of_session(B[j].t), stop=reason == "stop") * slip_mult
         qty = costs.quantity(entry)
         if qty <= 0:
             continue

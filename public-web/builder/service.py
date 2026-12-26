@@ -68,6 +68,13 @@ def get_paper() -> dict:
     return dict(doc, ok=True, backtest_review=isvc._research_file("backtest_review.json", "builder/review"))
 
 
+def get_intraday_retest() -> dict:
+    doc = isvc._research_file("summary.json", "builder/intraday_retest")
+    if not doc:
+        return {"ok": False, "error": "No intraday re-test published yet (run `py -m builder.intraday_retest`)."}
+    return dict(doc, ok=True)
+
+
 def get_scan() -> dict:
     doc = isvc._research_file("scan_latest.json", "builder/scan")
     if not doc:

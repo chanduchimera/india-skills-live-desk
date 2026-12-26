@@ -670,7 +670,8 @@ def publish(push: bool = False) -> str:
                      (builder / "regime", "builder/regime"), (builder / "scan", "builder/scan"),
                      (builder / "backtest", "builder/backtest"), (builder / "walkforward", "builder/walkforward"),
                      (builder / "signals", "builder/signals"), (builder / "paper", "builder/paper"),
-                     (builder / "review", "builder/review")):
+                     (builder / "review", "builder/review"),
+                     (builder / "intraday_retest", "builder/intraday_retest")):
         dest = wt / sub
         dest.mkdir(parents=True, exist_ok=True)
         for f in src.glob("*.json"):          # per-stock and summary files; the large *.configs.json.gz stay local
@@ -686,7 +687,9 @@ def publish(push: bool = False) -> str:
                                   "stock profiles) from `py -m builder.swing_walkforward`, `builder/signals/` (swing "
                                   "levels and signal cards, one file per session) from `py -m builder.signals`, "
                                   "`builder/paper/` (swing paper journal) from `py -m builder.paper`, "
-                                  "`builder/review/` (failure review of backtest trades) from `py -m builder.review`. "
+                                  "`builder/review/` (failure review of backtest trades) from `py -m builder.review`, "
+                                  "`builder/intraday_retest/` (pre-registered intraday re-test) from "
+                                  "`py -m builder.intraday_retest`. "
                                   "Not investment advice.\n",
                                   encoding="utf-8")
     git("add", "-A", cwd=wt)
