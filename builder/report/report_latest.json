@@ -1,0 +1,255 @@
+{
+ "version": "builder-report-v1 2026-12-26",
+ "generated": "2026-12-26T23:06:29",
+ "asof": "2026-12-24",
+ "missing": [],
+ "overview": {
+  "regime": "weak_bull",
+  "volatility": "normal",
+  "vix": 12.66,
+  "breadth50": 50.0,
+  "nifty_close": 25280.4,
+  "strong_sectors": [
+   {
+    "sector": "NIFTYHEALTH",
+    "rs_vs_nifty_pct": 9.31
+   },
+   {
+    "sector": "NIFTYFIN",
+    "rs_vs_nifty_pct": 0.78
+   },
+   {
+    "sector": "NIFTYCONSUMPTION",
+    "rs_vs_nifty_pct": 0.4
+   }
+  ],
+  "weak_sectors": [
+   {
+    "sector": "NIFTYREALTY",
+    "rs_vs_nifty_pct": -3.54
+   },
+   {
+    "sector": "NIFTYIT",
+    "rs_vs_nifty_pct": -3.07
+   },
+   {
+    "sector": "NIFTYINFRA",
+    "rs_vs_nifty_pct": -2.63
+   }
+  ],
+  "freshness": {
+   "regime": "2026-12-24",
+   "swing_scan": "2026-12-24",
+   "signals": "2026-12-24",
+   "intraday_scan": "2026-12-23",
+   "paper": "2026-12-25T23:43:41"
+  },
+  "provider": "Upstox daily and 5-minute bars, stored locally and published as research JSON",
+  "upcoming_events": "No forward event calendar is stored. Cards show NSE filings already published."
+ },
+ "swing": {
+  "eligible": 98,
+  "excluded": 2,
+  "lists": {
+   "strong_bullish": 11,
+   "breakout": 0,
+   "pullback": 24,
+   "event_driven": 19,
+   "avoid": 25
+  }
+ },
+ "intraday": {
+  "eligible": 96,
+  "excluded": 4,
+  "top": [
+   {
+    "symbol": "TMCV",
+    "score": 82.2,
+    "bias": "SHORT",
+    "sector": "NIFTYINFRA"
+   },
+   {
+    "symbol": "BSE",
+    "score": 79.1,
+    "bias": "LONG",
+    "sector": "NIFTYFIN"
+   },
+   {
+    "symbol": "VAML",
+    "score": 77.4,
+    "bias": "BOTH",
+    "sector": "NIFTYMETAL"
+   },
+   {
+    "symbol": "ADANIGREEN",
+    "score": 76.8,
+    "bias": "SHORT",
+    "sector": "NIFTYENERGY"
+   },
+   {
+    "symbol": "BANKBARODA",
+    "score": 73.8,
+    "bias": "LONG",
+    "sector": "NIFTYFIN"
+   }
+  ]
+ },
+ "signals": {
+  "counts": {
+   "NO TRADE": 100
+  },
+  "rejection_reasons": [
+   {
+    "reason": "no swing strategy passed out-of-sample validation",
+    "n": 99
+   },
+   {
+    "reason": "on the scanner's avoid list",
+    "n": 25
+   },
+   {
+    "reason": "stock is unsuitable: under 250 sessions of history (134)",
+    "n": 1
+   },
+   {
+    "reason": "no validated strategy for this stock",
+    "n": 1
+   },
+   {
+    "reason": "stock is unsuitable: price under Rs 50",
+    "n": 1
+   }
+  ],
+  "buy": 0
+ },
+ "paper": {
+  "closed": 0,
+  "open": 0,
+  "missed": 0,
+  "skipped": 0,
+  "not_entered": 0,
+  "wins": 0,
+  "expectancy_r": null,
+  "net_rupees": 0,
+  "note": "The journal stays empty until a strategy reaches candidate."
+ },
+ "strategies": [
+  {
+   "id": "14_support_reversal",
+   "name": "Support reversal / mean reversion",
+   "state": "rejected",
+   "exit": "trail_3ATR",
+   "reasons": [
+    "profit factor 1.05 <= 1.3",
+    "drawdown 92.0 R larger than the total 10.6 R",
+    "93 % of profit from BSE",
+    "one month earned more than the total",
+    "no better than random entries (0.100 R)"
+   ],
+   "test_n": 298,
+   "test_expectancy_r": 0.036,
+   "test_profit_factor": 1.05,
+   "test_win_rate": 27.2,
+   "test_max_drawdown_r": 92.01,
+   "test_2x_slippage_r": 0.007,
+   "test_3x_slippage_r": -0.021
+  },
+  {
+   "id": "15_catalyst",
+   "name": "News / earnings catalyst + technical confirmation",
+   "state": "rejected",
+   "exit": "rule",
+   "reasons": [
+    "29 % of profit from one month"
+   ],
+   "test_n": 312,
+   "test_expectancy_r": 0.338,
+   "test_profit_factor": 1.55,
+   "test_win_rate": 35.9,
+   "test_max_drawdown_r": 31.06,
+   "test_2x_slippage_r": 0.317,
+   "test_3x_slippage_r": 0.296
+  }
+ ],
+ "failures": {
+  "source": "backtest review of the rejected swing ideas, not paper trades",
+  "primary": [
+   {
+    "reason": "Market-regime mismatch",
+    "n": 139
+   },
+   {
+    "reason": "False breakout",
+    "n": 50
+   },
+   {
+    "reason": "Incorrect exit",
+    "n": 43
+   },
+   {
+    "reason": "Stock-selection error",
+    "n": 41
+   },
+   {
+    "reason": "Sector mismatch",
+    "n": 33
+   },
+   {
+    "reason": "Incorrect stop placement",
+    "n": 27
+   },
+   {
+    "reason": "Normal statistical loss",
+    "n": 20
+   },
+   {
+    "reason": "Weak volume",
+    "n": 17
+   }
+  ],
+  "patterns": [
+   {
+    "strategy": "14_support_reversal",
+    "category": "Market-regime mismatch",
+    "losses": 85,
+    "share_pct": 39.2,
+    "hypothesis": null,
+    "validation_required": "backtest vs the original version on train data, out-of-sample test, 2x and 3x slippage, then paper",
+    "status": "descriptive only: nothing known at entry separates these losers",
+    "base_rate": {
+     "losers_pct": 42.4,
+     "winners_pct": 22.2,
+     "difference_pts": 20.2
+    },
+    "entry_proxies": {
+     "bearish regime at entry": {
+      "losers_pct": 42.4,
+      "winners_pct": 55.6,
+      "difference_pts": -13.2
+     },
+     "NIFTY below its 50 / 200-day averages at entry": {
+      "losers_pct": 77.0,
+      "winners_pct": 77.8,
+      "difference_pts": -0.8
+     }
+    }
+   }
+  ],
+  "validated_improvements": [],
+  "suspended": []
+ },
+ "intraday_retest": {
+  "books": 25,
+  "candidates": [],
+  "stocks": 97
+ },
+ "investigation": [
+  "No swing strategy is at candidate or validated.",
+  "No intraday re-test book passed its gates.",
+  "Failure categories from the test period are hypotheses. None is applied."
+ ],
+ "warnings": [
+  "Today's NIFTY 100 membership is used for the past (survivorship bias).",
+  "This report has no live price. It describes the last completed research files."
+ ]
+}
