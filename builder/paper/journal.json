@@ -1,0 +1,22 @@
+{
+ "version": "swing-paper-v1 2026-12-25",
+ "signals": {},
+ "trades": {},
+ "events": [],
+ "days": {
+  "2026-12-24": {
+   "NO TRADE": 100
+  }
+ },
+ "updated": "2026-12-25T23:43:41",
+ "risk": {
+  "capital": 100000.0,
+  "risk_pct": 0.5,
+  "max_daily_loss_pct": 1.0,
+  "max_positions": 3,
+  "max_per_sector": 1,
+  "max_notional_pct": 100.0,
+  "max_value_share_pct": 1.0,
+  "pause_after_losses": 3
+ }
+}
