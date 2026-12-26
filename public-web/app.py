@@ -666,6 +666,16 @@ def builder_intraday_retest() -> dict[str, Any]:
     return builder_service.get_intraday_retest()
 
 
+@app.get("/api/builder/report")
+def builder_report() -> dict[str, Any]:
+    return builder_service.get_report()
+
+
+@app.get("/api/builder/candles/{symbol}")
+def builder_candles(symbol: str) -> dict[str, Any]:
+    return builder_service.get_candles(symbol)
+
+
 @app.get("/api/builder/levels/{symbol}")
 def builder_levels(symbol: str) -> dict[str, Any]:
     return builder_service.get_levels(symbol)

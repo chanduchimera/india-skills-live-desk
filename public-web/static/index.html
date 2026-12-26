@@ -289,6 +289,11 @@ button.small { padding: 4px 10px; font-size: .76rem; }
       <div>
         <h2>New Equity Strategy Builder — intraday and swing strategy discovery (no calls yet)</h2>
         <div class="sub">A research pipeline that finds which strategy suits which stock, in which market conditions, after Indian costs — and says NO TRADE when nothing holds up. It reuses the intraday research data and engine; new work here is mainly swing (multi-day) strategies on the NIFTY 100. No calls are generated until a strategy passes walk-forward validation.</div>
+    <h3>Dashboards (Phase 9)</h3>
+    <div class="sub">Nine views of the research already on this page. Prices are the last stored session, not a live quote. No strategy has validated, so there are no active calls. Fields the research never stored are marked unavailable.</div>
+    <div class="status" id="bldDashStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <div id="bldDashNav" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+    <div id="bldDashBody"></div>
       </div>
     </div>
     <h3>Phase 0: audit — why the equity calls lost money</h3>
@@ -371,7 +376,7 @@ button.small { padding: 4px 10px; font-size: .76rem; }
         <tr><td>6</td><td>Swing levels, risk-based sizing, signal cards with evidence score</td><td>Done — levels, CPR, zones and a reference stop for every stock; one card a day per stock (all NO TRADE until a strategy validates); sizing calculator (see above)</td></tr>
         <tr><td>7</td><td>Paper trading and failure review</td><td>Done — paper journal for BUY cards (empty until a strategy validates); failure review of the rejected ideas' test trades: nothing known at entry separated their losers from their winners (see above)</td></tr>
         <tr><td>8</td><td>Intraday re-test of pre-registered ideas (regime filter, wider stops, sector confirmation)</td><td>Done — 25 books, none passed; every research-period result stayed negative after costs. All stocks NO TRADE for intraday (see above)</td></tr>
-        <tr><td>9</td><td>Builder dashboards: scanners, stock page with chart, strategy lab, levels, failures, daily report</td><td>Planned</td></tr>
+        <tr><td>9</td><td>Builder dashboards: scanners, stock page with chart, strategy lab, levels, failures, daily report</td><td>Done — nine views of the existing research; no active calls; equity curves and live prices marked unavailable (see above)</td></tr>
       </tbody>
     </table></div>
     <p class="note">Full audit: <code>docs/equity-strategy-audit.md</code> in the repository. Research tool, education and paper trading only. No orders are placed.</p>
@@ -2156,7 +2161,275 @@ async function loadBuilderRetest() {
     document.getElementById('bldRtRules').innerHTML = '<ul><li>Families and the first parameter set of each were fixed before the run. Timeframe ' + esc(p.timeframe) + ' minutes, exit ' + esc(p.exit) + '.</li><li>Regime: ' + esc((p.regime || {}).trend) + '. Mean reversion: ' + esc((p.regime || {}).range) + '. The label is from ' + esc((p.regime || {}).known) + '.</li><li>Sector: ' + esc(p.sector) + '.</li><li>Wide stop: ' + esc((p.wide_stop_atr || []).join(' to ')) + ' × 15-minute ATR.</li>' + (r.notes || []).map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>';
   } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldRtLoaded = false; }
 }
-function loadBuilderAll() { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); loadBuilderWalkforward(); loadBuilderSignals(); loadBuilderPaper(); loadBuilderRetest(); }
+const DASH_PAGES = [
+  ['overview', 'Overview'], ['intraday', 'Intraday scanner'], ['swing', 'Swing scanner'],
+  ['stock', 'Stock'], ['lab', 'Strategy lab'], ['levels', 'Daily levels'],
+  ['calls', 'Active calls'], ['failures', 'Failures'], ['report', 'Daily report'],
+];
+let bldDashLoaded = false, bldDashPage = 'overview', bldDash = null, bldIntra = { sector: '', bias: '', minScore: '', maxAtr: '' };
+function dashNum(v, d) { return v == null || v === '' ? '—' : (+v).toFixed(d == null ? 2 : d); }
+function dashEma(candles, n) {
+  const k = 2 / (n + 1);
+  let e = null;
+  const out = [];
+  candles.forEach((c, i) => {
+    e = e == null ? c.close : c.close * k + e * (1 - k);
+    if (i >= n - 1) out.push({ time: c.time, value: e });
+  });
+  return out;
+}
+function drawDailyChart(elId, candles, lines) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (charts[elId]) { charts[elId].remove(); delete charts[elId]; }
+  el.innerHTML = '';
+  const LC = window.LightweightCharts;
+  if (!LC) { el.innerHTML = '<div class="ready-empty">Chart library did not load.</div>'; return; }
+  if (!candles || !candles.length) { el.innerHTML = '<div class="ready-empty">No daily candles for this stock.</div>'; return; }
+  const chart = LC.createChart(el, {
+    autoSize: true,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: '#8b98b3', attributionLogo: true },
+    grid: { vertLines: { color: 'rgba(148,163,184,.06)' }, horzLines: { color: 'rgba(148,163,184,.06)' } },
+    rightPriceScale: { borderColor: '#2a3858' },
+    timeScale: { borderColor: '#2a3858', timeVisible: false, secondsVisible: false },
+    crosshair: { mode: LC.CrosshairMode.Normal },
+  });
+  charts[elId] = chart;
+  const s = chart.addSeries(LC.CandlestickSeries, {
+    upColor: '#10b981', downColor: '#f43f5e', borderVisible: false, wickUpColor: '#10b981', wickDownColor: '#f43f5e',
+  });
+  s.setData(candles);
+  [[20, '#38bdf8'], [50, '#f59e0b'], [200, '#a78bfa']].forEach(([n, color]) => {
+    const line = chart.addSeries(LC.LineSeries, { color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+    line.setData(dashEma(candles, n));
+  });
+  (lines || []).forEach(lv => s.createPriceLine({
+    price: lv.price, color: lv.color || 'rgba(148,163,184,.55)', lineWidth: 1,
+    lineStyle: LC.LineStyle.Dotted, axisLabelVisible: true, title: lv.name,
+  }));
+  chart.timeScale().fitContent();
+}
+function dashCard(sym) {
+  return ((bldDash.signals && bldDash.signals.cards) || []).find(c => c.symbol === sym) || null;
+}
+function dashScanRow(sym) {
+  return ((bldDash.scan && bldDash.scan.rows) || []).find(r => r.symbol === sym) || null;
+}
+function dashProfile(sym) {
+  return ((bldDash.walk && bldDash.walk.profiles) || []).find(p => p.symbol === sym) || null;
+}
+function renderBuilderDash() {
+  if (!bldDash) return;
+  document.getElementById('bldDashNav').innerHTML = DASH_PAGES.map(([k, v]) =>
+    '<button class="' + (k === bldDashPage ? '' : 'secondary') + '" data-dash="' + k + '">' + v + '</button>').join('');
+  document.querySelectorAll('#bldDashNav button').forEach(b => b.onclick = () => { bldDashPage = b.dataset.dash; renderBuilderDash(); });
+  const body = document.getElementById('bldDashBody');
+  const rep = bldDash.report || {};
+  const ov = rep.overview || {};
+  const f = dashNum;
+  if (bldDashPage === 'overview') {
+    const fresh = ov.freshness || {};
+    const sec = rows => (rows || []).map(s => esc(s.sector) + ' ' + (s.rs_vs_nifty_pct > 0 ? '+' : '') + s.rs_vs_nifty_pct + '%').join(' · ') || '—';
+    body.innerHTML = '<div class="tiles">'
+      + tile('NIFTY close', ov.nifty_close == null ? '—' : String(ov.nifty_close), 'last stored session')
+      + tile('Regime', REG_NAME[ov.regime] || '—', ov.volatility || '')
+      + tile('India VIX', ov.vix == null ? '—' : String(ov.vix), 'at the same close')
+      + tile('Breadth', ov.breadth50 == null ? '—' : ov.breadth50 + '%', 'NIFTY 100 above the 50-day average')
+      + tile('Strong sectors', sec(ov.strong_sectors), '20-day strength vs NIFTY')
+      + tile('Weak sectors', sec(ov.weak_sectors), '20-day strength vs NIFTY')
+      + '</div><div class="muted" style="font-size:12px;margin-top:8px">Provider: ' + esc(ov.provider || '—')
+      + '. Freshness: regime ' + esc(fresh.regime || '—') + ', swing scan ' + esc(fresh.swing_scan || '—')
+      + ', signals ' + esc(fresh.signals || '—') + ', intraday scan ' + esc(fresh.intraday_scan || '—')
+      + '. ' + esc(ov.upcoming_events || '') + '</div>';
+    return;
+  }
+  if (bldDashPage === 'intraday') {
+    const scan = (rep && bldDash.report.intraday_scan) || {};
+    const rows = scan.rows || [];
+    if (!rows.length) { body.innerHTML = '<p class="muted">No saved intraday scan is published.</p>'; return; }
+    const sectors = [...new Set(rows.map(r => r.sector).filter(Boolean))].sort();
+    const side = {};
+    ((bldDash.regime && bldDash.regime.sectors) || []).forEach(s => { side[s.sector] = s.side; });
+    const shown = rows.filter(r => (!bldIntra.sector || r.sector === bldIntra.sector)
+      && (!bldIntra.bias || r.bias === bldIntra.bias)
+      && (!bldIntra.minScore || r.score >= +bldIntra.minScore)
+      && (!bldIntra.maxAtr || (r.atr_pct != null && r.atr_pct <= +bldIntra.maxAtr)));
+    body.innerHTML = '<div class="row"><label>Sector <select id="bldInSec"><option value="">All</option>'
+      + sectors.map(s => '<option' + (s === bldIntra.sector ? ' selected' : '') + '>' + esc(s) + '</option>').join('')
+      + '</select></label><label>Bias <select id="bldInBias"><option value="">All</option>'
+      + ['LONG', 'SHORT', 'BOTH'].map(s => '<option' + (s === bldIntra.bias ? ' selected' : '') + '>' + s + '</option>').join('')
+      + '</select></label><label>Min score <input id="bldInScore" type="number" value="' + esc(bldIntra.minScore) + '" style="width:70px"></label>'
+      + '<label>Max ATR % <input id="bldInAtr" type="number" value="' + esc(bldIntra.maxAtr) + '" style="width:70px"></label></div>'
+      + '<div class="muted" style="font-size:12px;margin:6px 0">Data through ' + esc(scan.data_through || scan.asof || '—')
+      + ' · ' + (scan.eligible ?? '—') + ' eligible. ' + esc(scan.note || '') + '</div>'
+      + '<div class="table-wrap"><table class="mini"><thead><tr><th>Rank</th><th>Stock</th><th>Last close</th><th>Change %</th><th>ATR %</th><th>Rel. volume</th><th>Liquidity</th><th>RS 20</th><th>Sector</th><th>Score</th><th>Strategy</th><th>Status</th></tr></thead><tbody>'
+      + shown.map(r => '<tr><td>' + (r.rank ?? '—') + '</td><td><b>' + esc(r.symbol) + '</b></td><td>' + f(r.price) + '</td><td class="' + ((r.change_pct || 0) >= 0 ? 'up' : 'down') + '">' + f(r.change_pct) + '</td><td>' + f(r.atr_pct) + '</td><td>' + f(r.rel_volume) + '</td><td>' + f(r.liquidity, 0) + '</td><td>' + f(r.rs20) + '</td><td>' + esc(r.sector || '—') + (side[r.sector] ? ' · ' + esc(side[r.sector]) : '') + '</td><td>' + f(r.score, 1) + '</td><td>none validated</td><td>NO TRADE · ' + esc(r.bias || '') + '</td></tr>').join('')
+      + '</tbody></table></div>';
+    const apply = () => {
+      bldIntra.sector = document.getElementById('bldInSec').value;
+      bldIntra.bias = document.getElementById('bldInBias').value;
+      bldIntra.minScore = document.getElementById('bldInScore').value;
+      bldIntra.maxAtr = document.getElementById('bldInAtr').value;
+      renderBuilderDash();
+    };
+    ['bldInSec', 'bldInBias', 'bldInScore', 'bldInAtr'].forEach(id => { document.getElementById(id).onchange = apply; });
+    return;
+  }
+  if (bldDashPage === 'swing') {
+    const rows = (bldDash.scan && bldDash.scan.rows) || [];
+    body.innerHTML = '<div class="muted" style="font-size:12px;margin-bottom:6px">Swing scan at the close of ' + esc((bldDash.scan && bldDash.scan.asof) || '—') + '. Long only. No swing strategy is validated.</div>'
+      + '<div class="table-wrap"><table class="mini"><thead><tr><th>Stock</th><th>Sector</th><th>RS 20</th><th>RS 60</th><th>Trend</th><th>Value ₹ cr</th><th>To 20-day high</th><th>ATR %</th><th>Support</th><th>Resistance</th><th>Strategy</th><th>Holding</th><th>Status</th></tr></thead><tbody>'
+      + rows.map(r => {
+        const card = dashCard(r.symbol);
+        return '<tr><td><b>' + esc(r.symbol) + '</b></td><td>' + esc(r.sector_index || '—') + '</td><td>' + f(r.rs20, 1) + '</td><td>' + f(r.rs60, 1) + '</td><td>' + (r.trend_points ?? '—') + '/4</td><td>' + f(r.value20_cr, 1) + '</td><td>' + f(r.dist_hi20_atr, 2) + ' ATR</td><td>' + f(r.atr_pct, 1) + '</td><td>' + f(r.support) + '</td><td>' + (r.resistance == null ? '—' : f(r.resistance)) + '</td><td>none validated</td><td>multi-day, long only</td><td>' + esc((card && card.status) || '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    return;
+  }
+  if (bldDashPage === 'stock' || bldDashPage === 'levels') {
+    const syms = ((bldDash.signals && bldDash.signals.cards) || []).map(c => c.symbol).sort();
+    const pick = bldDash.symbol && syms.includes(bldDash.symbol) ? bldDash.symbol : (syms.includes('RELIANCE') ? 'RELIANCE' : syms[0]);
+    bldDash.symbol = pick;
+    body.innerHTML = '<div class="row"><label>Stock <select id="bldDashSym">' + syms.map(s => '<option' + (s === pick ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select></label></div><div id="bldDashStock"><p class="muted">Loading…</p></div>';
+    document.getElementById('bldDashSym').onchange = () => { bldDash.symbol = document.getElementById('bldDashSym').value; renderBuilderDash(); };
+    loadBuilderDashStock(pick, bldDashPage);
+    return;
+  }
+  if (bldDashPage === 'lab') {
+    const ideas = Object.entries((bldDash.walk && bldDash.walk.ideas) || {});
+    const books = (bldDash.retest && bldDash.retest.books) || [];
+    body.innerHTML = '<p class="muted" style="font-size:13px">Equity curve, drawdown curve and monthly returns were not stored. Trade lists stay on the research machine. The numbers below are the published summaries.</p>'
+      + '<div class="table-wrap"><table class="mini"><thead><tr><th>Swing idea</th><th>State</th><th>Exit</th><th>Test trades</th><th>Test R</th><th>Win rate</th><th>Profit factor</th><th>Max drawdown R</th><th>2× slippage R</th><th>3× slippage R</th></tr></thead><tbody>'
+      + ideas.map(([sid, o]) => {
+        const t = o.test || {};
+        return '<tr><td>' + esc(o.name || sid) + '</td><td>' + esc(o.state || '—') + '</td><td>' + esc(o.picked_exit || '—') + '</td><td>' + (t.n ?? '—') + '</td><td class="' + ((t.expectancy_r || 0) > 0 ? 'up' : 'down') + '">' + f(t.expectancy_r, 3) + '</td><td>' + f(t.win_rate, 1) + '</td><td>' + f(t.profit_factor_r) + '</td><td>' + f(t.max_drawdown_r, 1) + '</td><td>' + f(t.expectancy_r_2x_slip, 3) + '</td><td>' + f(t.expectancy_r_3x_slip, 3) + '</td></tr>';
+      }).join('') + '</tbody></table></div>'
+      + ideas.map(([sid, o]) => '<div class="muted" style="font-size:12px;margin-top:6px"><b>' + esc(o.name || sid) + '</b>: ' + esc((o.reasons || []).join(' · ')) + '</div>').join('')
+      + '<h3 style="margin-top:12px">Intraday re-test</h3><div class="table-wrap"><table class="mini"><thead><tr><th>Family</th><th>Book</th><th>Research R</th><th>Hold-out R</th><th>Verdict</th></tr></thead><tbody>'
+      + books.map(b => '<tr><td>' + esc(b.label) + '</td><td>' + esc(b.book) + '</td><td>' + f(b.research && b.research.expectancy_r, 3) + '</td><td>' + f(b.holdout && b.holdout.expectancy_r, 3) + '</td><td>' + esc(b.verdict) + '</td></tr>').join('')
+      + '</tbody></table></div><p class="muted" style="font-size:12px">Version history is the frozen research file for each phase. Nothing here promotes a strategy.</p>';
+    return;
+  }
+  if (bldDashPage === 'calls') {
+    const trades = ((bldDash.paper && bldDash.paper.trades) || []).filter(t => t.status === 'open' || t.status === 'pending');
+    const buys = ((bldDash.signals && bldDash.signals.cards) || []).filter(c => c.status === 'BUY');
+    body.innerHTML = (trades.length || buys.length)
+      ? '<p class="muted">Open paper rows are listed in the paper-trading section below.</p>'
+      : '<p class="muted" style="font-size:13px">No active research calls. A BUY card needs a strategy at candidate or better, and none has reached that state. Current price and current R are not shown, because there is no open call and this page has no live price.</p>';
+    return;
+  }
+  if (bldDashPage === 'failures') {
+    const s = (bldDash.paper && bldDash.paper.summary) || {};
+    const rv = (bldDash.paper && bldDash.paper.backtest_review) || {};
+    const closed = s.closed || 0;
+    const losers = closed && s.wins != null ? closed - s.wins : null;
+    body.innerHTML = '<div class="tiles">'
+      + tile('Completed calls', String(closed), 'paper journal')
+      + tile('Losing calls', losers == null ? '—' : String(losers), closed ? '' : 'no completed calls')
+      + tile('Win rate', closed && s.wins != null ? f(100 * s.wins / closed, 1) + '%' : '—', 'paper')
+      + tile('Expectancy', s.expectancy_r == null ? '—' : f(s.expectancy_r, 3) + ' R', 'paper, after costs')
+      + tile('Validated improvements', 'none', 'hypotheses are not applied')
+      + tile('Suspended strategies', 'none', 'no strategy was promoted')
+      + '</div>';
+    const ideas = Object.entries(rv.ideas || {});
+    body.innerHTML += '<p class="muted" style="font-size:13px;margin-top:8px">The paper journal has no completed calls. The tables below are the test-period review of the rejected swing ideas, not paper calls. Profit factor for those reviews is in the validation section.</p>'
+      + ideas.map(([sid, o]) => {
+        const top = Object.entries(o.primary || {}).sort((a, b) => b[1] - a[1])[0];
+        return '<div style="margin-top:8px"><b>' + esc(o.name || sid) + '</b> — ' + o.trades + ' test trades, ' + o.losers + ' losers, ' + f(o.loss_r, 1) + ' R. Most common first reason: ' + esc(top ? top[0] + ' (' + top[1] + ')' : '—') + '.</div>';
+      }).join('')
+      + ((rv.patterns || []).length
+        ? '<ul>' + rv.patterns.map(p => '<li>' + esc(p.strategy) + ': ' + esc(p.category) + ' — ' + esc(p.hypothesis || p.status) + '</li>').join('') + '</ul>'
+        : '<p class="muted" style="font-size:13px">No recurring pattern passed the losers-versus-winners check. Proposed improvements stay empty.</p>');
+    return;
+  }
+  if (bldDashPage === 'report') {
+    const sig = rep.signals || {}, sw = rep.swing || {}, pp = rep.paper || {}, fail = rep.failures || {};
+    body.innerHTML = '<div class="muted" style="font-size:12px">Report for ' + esc(rep.asof || '—') + ', generated ' + esc((rep.generated || '').replace('T', ' ')) + '.</div>'
+      + '<div class="tiles">'
+      + tile('Regime', REG_NAME[ov.regime] || '—', '')
+      + tile('Stocks scanned', String((sw.eligible ?? '—')), (sw.excluded ?? 0) + ' excluded from the swing scan')
+      + tile('BUY signals', String(sig.buy ?? 0), Object.entries(sig.counts || {}).map(([k, v]) => k + ' ' + v).join(' · '))
+      + tile('Paper closed', String(pp.closed ?? 0), 'missed ' + (pp.missed ?? 0))
+      + '</div>'
+      + '<p style="font-size:13px"><b>Shortlists:</b> ' + Object.entries(sw.lists || {}).map(([k, v]) => esc(k) + ' ' + v).join(' · ') + '</p>'
+      + '<p style="font-size:13px"><b>Rejection reasons:</b> ' + ((sig.rejection_reasons || []).map(r => esc(r.reason) + ' (' + r.n + ')').join(' · ') || '—') + '</p>'
+      + '<p style="font-size:13px"><b>Failure patterns:</b> ' + (((fail.patterns || []).map(p => esc(p.strategy) + ' ' + esc(p.category) + ' — ' + esc(p.status || p.hypothesis || 'hypothesis only')).join(' · ')) || 'none passed the check') + '</p>'
+      + '<p style="font-size:13px"><b>Investigation:</b> ' + ((rep.investigation || []).map(esc).join(' ')) + '</p>'
+      + '<p style="font-size:13px"><b>Candidate improvements:</b> none.</p>'
+      + '<p style="font-size:13px"><b>Warnings:</b> ' + ((rep.warnings || []).map(esc).join(' ')) + '</p>';
+  }
+}
+async function loadBuilderDashStock(sym, page) {
+  const box = document.getElementById('bldDashStock');
+  if (!box) return;
+  try {
+    const [lv, cd] = await Promise.all([
+      api('/api/builder/levels/' + encodeURIComponent(sym)),
+      api('/api/builder/candles/' + encodeURIComponent(sym)),
+    ]);
+    if (!document.getElementById('bldDashStock')) return;
+    const card = dashCard(sym) || (lv && lv.card) || {};
+    const row = dashScanRow(sym) || {};
+    const prof = dashProfile(sym) || {};
+    const L = lv && lv.ok ? lv.levels : null;
+    const lines = [];
+    if (L) {
+      if (L.support && L.support[0]) lines.push({ price: L.support[0].lo, name: 'support', color: '#10b981' });
+      if (L.resistance && L.resistance[0]) lines.push({ price: L.resistance[0].lo, name: 'resistance', color: '#f43f5e' });
+      if (L.cpr && L.cpr.pivot != null) lines.push({ price: L.cpr.pivot, name: 'CPR', color: '#f59e0b' });
+      if (L.previous_session) {
+        lines.push({ price: L.previous_session.high, name: 'PDH', color: '#94a3b8' });
+        lines.push({ price: L.previous_session.low, name: 'PDL', color: '#94a3b8' });
+      }
+    }
+    const news = card.news || {};
+    const f = dashNum;
+    let html = '';
+    if (page === 'stock') {
+      html += '<div class="chart-box" id="bldDashChart"></div><div class="chart-legend">Daily candles, last ' + esc((cd && cd.sessions) || '—') + ' stored sessions. EMA 20, 50 and 200. VWAP and opening range are intraday and are not drawn on this daily chart. Breakout markers are omitted because no breakout strategy is validated.</div>';
+    }
+    html += '<div class="table-wrap"><table class="mini"><tbody>'
+      + '<tr><td>Status</td><td>' + esc(card.status || '—') + '</td><td>Best validated strategy</td><td>' + esc(prof.primary_strategy || 'none') + '</td></tr>'
+      + '<tr><td>Alternative</td><td>' + esc(prof.secondary_strategy || 'none') + '</td><td>Rejection</td><td>' + esc((card.reasons || []).join(' · ') || '—') + '</td></tr>'
+      + '<tr><td>Sector vs NIFTY 20 / 60</td><td>' + f(row.sector_rs20, 1) + ' / ' + f(row.sector_rs60, 1) + '</td><td>Market correlation</td><td>unavailable — not stored</td></tr>'
+      + '<tr><td>Data</td><td>' + (card.data_fresh ? 'fresh at the card date' : 'not marked fresh') + '</td><td>Historical signals</td><td>latest card only; earlier sessions are not on this page</td></tr>'
+      + '<tr><td>News</td><td colspan="3">' + (news.available ? ('last results ' + (news.days_since_results ?? '—') + ' days ago' + (news.announcements || []).map(a => ' · ' + esc(a.d) + ' ' + esc(a.text)).join('')) : 'no NSE filings stored') + '</td></tr>';
+    if (L) {
+      const R = L.reference || {};
+      html += '<tr><td>Previous close</td><td>' + f(L.close) + '</td><td>PDH / PDL</td><td>' + (L.previous_session ? f(L.previous_session.high) + ' / ' + f(L.previous_session.low) : '—') + '</td></tr>'
+        + '<tr><td>CPR pivot</td><td>' + f(L.cpr && L.cpr.pivot) + '</td><td>VWAP / opening range</td><td>unavailable until the session; see the Intraday tab for a completed session</td></tr>'
+        + '<tr><td>Support / resistance</td><td>' + ((L.support || []).map(z => f(z.lo)).join(', ') || '—') + ' / ' + ((L.resistance || []).map(z => f(z.lo)).join(', ') || '—') + '</td><td>Entry zone</td><td>' + (L.breakout_zone && L.breakout_zone.zone ? f(L.breakout_zone.zone[0]) + '–' + f(L.breakout_zone.zone[1]) : '—') + '</td></tr>'
+        + '<tr><td>Reference stop</td><td>' + f(R.stop) + '</td><td>Targets</td><td>' + ((R.targets || []).map(t => f(t.price)).join(' / ') || '—') + '</td></tr>'
+        + '<tr><td>Status</td><td colspan="3">' + esc(card.status || 'NO TRADE') + '. Reference levels are not a call.</td></tr>';
+    } else {
+      html += '<tr><td>Levels</td><td colspan="3">' + esc((lv && (lv.error || (lv.levels && lv.levels.error))) || 'unavailable') + '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+    if (page === 'stock' && !(cd && cd.ok)) html += '<p class="muted">' + esc((cd && cd.error) || 'Daily candles unavailable.') + '</p>';
+    box.innerHTML = html;
+    if (page === 'stock') drawDailyChart('bldDashChart', cd && cd.ok ? cd.candles : [], lines);
+  } catch (e) { if (box) box.innerHTML = '<p class="muted">' + esc(e.message || e) + '</p>'; }
+}
+async function loadBuilderDash() {
+  if (bldDashLoaded) return;
+  bldDashLoaded = true;
+  const st = document.getElementById('bldDashStatus');
+  try {
+    const [report, scan, signals, walk, paper, retest, regime] = await Promise.all([
+      api('/api/builder/report'), api('/api/builder/scan'), api('/api/builder/signals'),
+      api('/api/builder/walkforward'), api('/api/builder/paper'), api('/api/builder/intraday-retest'),
+      api('/api/builder/regime'),
+    ]);
+    if (!report.ok) { setStatus(st, esc(report.error), 'bad'); bldDashLoaded = false; return; }
+    bldDash = { report, scan: scan.ok ? scan : null, signals: signals.ok ? signals : null, walk: walk.ok ? walk : null, paper: paper.ok ? paper : null, retest: retest.ok ? retest : null, regime: regime.ok ? regime : null };
+    const missing = [];
+    if (!scan.ok) missing.push('swing scan');
+    if (!signals.ok) missing.push('signals');
+    if (!walk.ok) missing.push('validation');
+    setStatus(st, 'Dashboards for ' + (report.asof || 'the last report') + (missing.length ? '. Missing: ' + missing.join(', ') : '') + '. No active calls.', missing.length ? 'bad' : 'ok');
+    renderBuilderDash();
+  } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldDashLoaded = false; }
+}
+function loadBuilderAll() { loadBuilderDash(); loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); loadBuilderWalkforward(); loadBuilderSignals(); loadBuilderPaper(); loadBuilderRetest(); }
 document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') loadBuilderAll(); }));
 if (localStorage.getItem('mainView') === 'viewBuilder') loadBuilderAll();
 

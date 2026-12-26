@@ -75,6 +75,26 @@ def get_intraday_retest() -> dict:
     return dict(doc, ok=True)
 
 
+def get_report() -> dict:
+    doc = isvc._research_file("report_latest.json", "builder/report")
+    if not doc:
+        return {"ok": False, "error": "No daily report published yet (run `py -m builder.report`)."}
+    scan = isvc._research_file("intraday_scan.json", "builder/report")
+    return dict(doc, ok=True, intraday_scan=scan)
+
+
+def get_candles(symbol: str) -> dict:
+    sym = symbol.strip().upper()
+    doc = isvc._research_file("candles.json", "builder/report")
+    if not doc:
+        return {"ok": False, "error": "No daily candles published yet (run `py -m builder.report`)."}
+    rows = (doc.get("symbols") or {}).get(sym)
+    if not rows:
+        return {"ok": False, "error": "%s has no published daily candles" % sym}
+    return {"ok": True, "symbol": sym, "asof": doc.get("asof"), "sessions": doc.get("sessions"),
+            "candles": [{"time": d, "open": o, "high": h, "low": l, "close": c} for d, o, h, l, c in rows]}
+
+
 def get_scan() -> dict:
     doc = isvc._research_file("scan_latest.json", "builder/scan")
     if not doc:
