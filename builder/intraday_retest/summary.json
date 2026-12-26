@@ -1,0 +1,1525 @@
+{
+ "version": "intraday-retest-v1 2026-12-26",
+ "generated": "2026-12-26T22:56:51",
+ "period": {
+  "research": [
+   "2022-01-03",
+   "2026-06-21"
+  ],
+  "holdout_from": "2026-06-22"
+ },
+ "pre_registered": {
+  "families": [
+   {
+    "id": "volume_breakout",
+    "kind": "trend",
+    "params": {
+     "k": 2.0,
+     "n": 6
+    }
+   },
+   {
+    "id": "supertrend",
+    "kind": "trend",
+    "params": {
+     "mult": 2.0,
+     "vwap": false
+    }
+   },
+   {
+    "id": "cpr_breakout",
+    "kind": "trend",
+    "params": {
+     "narrow": false,
+     "vol": false
+    }
+   },
+   {
+    "id": "ema_trend",
+    "kind": "trend",
+    "params": {
+     "n": 3,
+     "adx": 0
+    }
+   },
+   {
+    "id": "mean_reversion",
+    "kind": "range",
+    "params": {
+     "k": 1.5,
+     "rsi": 30
+    }
+   }
+  ],
+  "timeframe": 30,
+  "exit": "hold_to_close",
+  "sides": [
+   "LONG",
+   "SHORT"
+  ],
+  "wide_stop_atr": [
+   1.0,
+   3.0
+  ],
+  "regime": {
+   "trend": "long only after a bull regime; short only after a bear regime; no trade after sideways",
+   "range": "either side only after a sideways regime",
+   "known": "previous session's close"
+  },
+  "sector": "sector index moved with the side from the open to the last bar closed by the signal",
+  "gates": {
+   "research_trades": 60,
+   "research_pf": 1.2,
+   "holdout_trades": 15,
+   "holdout_pf": 1.1
+  },
+  "books_judged": 25
+ },
+ "stocks": 97,
+ "skipped": [
+  {
+   "symbol": "TATACAP",
+   "skipped": "only 295 sessions"
+  },
+  {
+   "symbol": "TMCV",
+   "skipped": "only 276 sessions"
+  },
+  {
+   "symbol": "VAML",
+   "skipped": "only 132 sessions"
+  }
+ ],
+ "books": [
+  {
+   "id": "volume_breakout|baseline",
+   "family": "volume_breakout",
+   "label": "Volume expansion breakout",
+   "kind": "trend",
+   "params": {
+    "k": 2.0,
+    "n": 6
+   },
+   "book": "baseline",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 7947,
+    "expectancy_r": -0.118,
+    "gross_r": 0.077,
+    "profit_factor": 0.82,
+    "ci90_r": [
+     -0.146,
+     -0.092
+    ],
+    "win_rate": 39.8,
+    "net_rupees": -596907.97
+   },
+   "holdout": {
+    "n": 875,
+    "expectancy_r": -0.147,
+    "gross_r": 0.055,
+    "profit_factor": 0.71,
+    "ci90_r": [
+     -0.211,
+     -0.079
+    ],
+    "win_rate": 39.5,
+    "net_rupees": -87758.85
+   },
+   "research_2x_slippage": {
+    "n": 7947,
+    "expectancy_r": -0.198,
+    "gross_r": 0.077,
+    "profit_factor": 0.7,
+    "ci90_r": [
+     -0.227,
+     -0.172
+    ],
+    "win_rate": 37.5,
+    "net_rupees": -1063636.23
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "volume_breakout|regime",
+   "family": "volume_breakout",
+   "label": "Volume expansion breakout",
+   "kind": "trend",
+   "params": {
+    "k": 2.0,
+    "n": 6
+   },
+   "book": "regime",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 3710,
+    "expectancy_r": -0.12,
+    "gross_r": 0.075,
+    "profit_factor": 0.82,
+    "ci90_r": [
+     -0.166,
+     -0.077
+    ],
+    "win_rate": 39.5,
+    "net_rupees": -277974.52
+   },
+   "holdout": {
+    "n": 338,
+    "expectancy_r": -0.165,
+    "gross_r": 0.04,
+    "profit_factor": 0.68,
+    "ci90_r": [
+     -0.301,
+     -0.028
+    ],
+    "win_rate": 36.7,
+    "net_rupees": -41198.72
+   },
+   "research_2x_slippage": {
+    "n": 3710,
+    "expectancy_r": -0.2,
+    "gross_r": 0.075,
+    "profit_factor": 0.7,
+    "ci90_r": [
+     -0.247,
+     -0.157
+    ],
+    "win_rate": 37.2,
+    "net_rupees": -495896.97
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "volume_breakout|wide_stop",
+   "family": "volume_breakout",
+   "label": "Volume expansion breakout",
+   "kind": "trend",
+   "params": {
+    "k": 2.0,
+    "n": 6
+   },
+   "book": "wide_stop",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 10892,
+    "expectancy_r": -0.096,
+    "gross_r": 0.075,
+    "profit_factor": 0.84,
+    "ci90_r": [
+     -0.122,
+     -0.072
+    ],
+    "win_rate": 40.5,
+    "net_rupees": -765278.96
+   },
+   "holdout": {
+    "n": 1208,
+    "expectancy_r": -0.117,
+    "gross_r": 0.06,
+    "profit_factor": 0.76,
+    "ci90_r": [
+     -0.172,
+     -0.062
+    ],
+    "win_rate": 40.4,
+    "net_rupees": -101011.48
+   },
+   "research_2x_slippage": {
+    "n": 10892,
+    "expectancy_r": -0.167,
+    "gross_r": 0.075,
+    "profit_factor": 0.72,
+    "ci90_r": [
+     -0.192,
+     -0.142
+    ],
+    "win_rate": 38.4,
+    "net_rupees": -1397526.78
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "volume_breakout|sector",
+   "family": "volume_breakout",
+   "label": "Volume expansion breakout",
+   "kind": "trend",
+   "params": {
+    "k": 2.0,
+    "n": 6
+   },
+   "book": "sector",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 5867,
+    "expectancy_r": -0.105,
+    "gross_r": 0.088,
+    "profit_factor": 0.84,
+    "ci90_r": [
+     -0.139,
+     -0.073
+    ],
+    "win_rate": 40.6,
+    "net_rupees": -374612.52
+   },
+   "holdout": {
+    "n": 657,
+    "expectancy_r": -0.121,
+    "gross_r": 0.08,
+    "profit_factor": 0.74,
+    "ci90_r": [
+     -0.199,
+     -0.042
+    ],
+    "win_rate": 40.3,
+    "net_rupees": -56982.32
+   },
+   "research_2x_slippage": {
+    "n": 5867,
+    "expectancy_r": -0.185,
+    "gross_r": 0.088,
+    "profit_factor": 0.72,
+    "ci90_r": [
+     -0.218,
+     -0.152
+    ],
+    "win_rate": 38.3,
+    "net_rupees": -712216.81
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "volume_breakout|all_three",
+   "family": "volume_breakout",
+   "label": "Volume expansion breakout",
+   "kind": "trend",
+   "params": {
+    "k": 2.0,
+    "n": 6
+   },
+   "book": "all_three",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 3712,
+    "expectancy_r": -0.075,
+    "gross_r": 0.094,
+    "profit_factor": 0.9,
+    "ci90_r": [
+     -0.119,
+     -0.031
+    ],
+    "win_rate": 41.4,
+    "net_rupees": -154876.11
+   },
+   "holdout": {
+    "n": 342,
+    "expectancy_r": -0.089,
+    "gross_r": 0.091,
+    "profit_factor": 0.81,
+    "ci90_r": [
+     -0.223,
+     0.045
+    ],
+    "win_rate": 40.1,
+    "net_rupees": -23337.05
+   },
+   "research_2x_slippage": {
+    "n": 3712,
+    "expectancy_r": -0.144,
+    "gross_r": 0.094,
+    "profit_factor": 0.78,
+    "ci90_r": [
+     -0.187,
+     -0.099
+    ],
+    "win_rate": 39.1,
+    "net_rupees": -365038.47
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "supertrend|baseline",
+   "family": "supertrend",
+   "label": "Supertrend trend following",
+   "kind": "trend",
+   "params": {
+    "mult": 2.0,
+    "vwap": false
+   },
+   "book": "baseline",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 259,
+    "expectancy_r": -0.652,
+    "gross_r": -0.475,
+    "profit_factor": 0.44,
+    "ci90_r": [
+     -1.662,
+     -0.087
+    ],
+    "win_rate": 36.3,
+    "net_rupees": -115267.51
+   },
+   "holdout": {
+    "n": 23,
+    "expectancy_r": -0.173,
+    "gross_r": -0.01,
+    "profit_factor": 0.52,
+    "ci90_r": [
+     -0.57,
+     0.356
+    ],
+    "win_rate": 30.4,
+    "net_rupees": -6020.2
+   },
+   "research_2x_slippage": {
+    "n": 259,
+    "expectancy_r": -0.732,
+    "gross_r": -0.475,
+    "profit_factor": 0.39,
+    "ci90_r": [
+     -1.74,
+     -0.166
+    ],
+    "win_rate": 33.6,
+    "net_rupees": -132520.06
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "supertrend|regime",
+   "family": "supertrend",
+   "label": "Supertrend trend following",
+   "kind": "trend",
+   "params": {
+    "mult": 2.0,
+    "vwap": false
+   },
+   "book": "regime",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 111,
+    "expectancy_r": -0.148,
+    "gross_r": 0.025,
+    "profit_factor": 0.98,
+    "ci90_r": [
+     -0.312,
+     0.009
+    ],
+    "win_rate": 36.0,
+    "net_rupees": -841.26
+   },
+   "holdout": {
+    "n": 4,
+    "expectancy_r": 0.565,
+    "gross_r": 0.749,
+    "profit_factor": 1.55,
+    "ci90_r": [
+     -1.164,
+     2.314
+    ],
+    "win_rate": 25.0,
+    "net_rupees": 1276.08
+   },
+   "research_2x_slippage": {
+    "n": 111,
+    "expectancy_r": -0.228,
+    "gross_r": 0.025,
+    "profit_factor": 0.84,
+    "ci90_r": [
+     -0.396,
+     -0.067
+    ],
+    "win_rate": 34.2,
+    "net_rupees": -8339.62
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out trades"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "supertrend|wide_stop",
+   "family": "supertrend",
+   "label": "Supertrend trend following",
+   "kind": "trend",
+   "params": {
+    "mult": 2.0,
+    "vwap": false
+   },
+   "book": "wide_stop",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 6986,
+    "expectancy_r": -0.1,
+    "gross_r": 0.017,
+    "profit_factor": 0.77,
+    "ci90_r": [
+     -0.14,
+     -0.068
+    ],
+    "win_rate": 42.1,
+    "net_rupees": -660983.0
+   },
+   "holdout": {
+    "n": 835,
+    "expectancy_r": -0.091,
+    "gross_r": 0.03,
+    "profit_factor": 0.71,
+    "ci90_r": [
+     -0.135,
+     -0.046
+    ],
+    "win_rate": 42.8,
+    "net_rupees": -87882.29
+   },
+   "research_2x_slippage": {
+    "n": 6986,
+    "expectancy_r": -0.147,
+    "gross_r": 0.017,
+    "profit_factor": 0.67,
+    "ci90_r": [
+     -0.186,
+     -0.114
+    ],
+    "win_rate": 39.7,
+    "net_rupees": -1044330.05
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "supertrend|sector",
+   "family": "supertrend",
+   "label": "Supertrend trend following",
+   "kind": "trend",
+   "params": {
+    "mult": 2.0,
+    "vwap": false
+   },
+   "book": "sector",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 173,
+    "expectancy_r": -0.183,
+    "gross_r": -0.01,
+    "profit_factor": 0.83,
+    "ci90_r": [
+     -0.312,
+     -0.037
+    ],
+    "win_rate": 36.4,
+    "net_rupees": -12413.73
+   },
+   "holdout": {
+    "n": 15,
+    "expectancy_r": 0.037,
+    "gross_r": 0.195,
+    "profit_factor": 0.83,
+    "ci90_r": [
+     -0.552,
+     0.788
+    ],
+    "win_rate": 40.0,
+    "net_rupees": -1304.42
+   },
+   "research_2x_slippage": {
+    "n": 173,
+    "expectancy_r": -0.261,
+    "gross_r": -0.01,
+    "profit_factor": 0.71,
+    "ci90_r": [
+     -0.39,
+     -0.116
+    ],
+    "win_rate": 34.1,
+    "net_rupees": -23804.87
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "supertrend|all_three",
+   "family": "supertrend",
+   "label": "Supertrend trend following",
+   "kind": "trend",
+   "params": {
+    "mult": 2.0,
+    "vwap": false
+   },
+   "book": "all_three",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 1905,
+    "expectancy_r": -0.066,
+    "gross_r": 0.047,
+    "profit_factor": 0.86,
+    "ci90_r": [
+     -0.106,
+     -0.025
+    ],
+    "win_rate": 43.4,
+    "net_rupees": -106900.1
+   },
+   "holdout": {
+    "n": 180,
+    "expectancy_r": 0.052,
+    "gross_r": 0.168,
+    "profit_factor": 1.13,
+    "ci90_r": [
+     -0.084,
+     0.188
+    ],
+    "win_rate": 50.6,
+    "net_rupees": 7625.51
+   },
+   "research_2x_slippage": {
+    "n": 1905,
+    "expectancy_r": -0.11,
+    "gross_r": 0.047,
+    "profit_factor": 0.75,
+    "ci90_r": [
+     -0.151,
+     -0.07
+    ],
+    "win_rate": 40.6,
+    "net_rupees": -209440.04
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "cpr_breakout|baseline",
+   "family": "cpr_breakout",
+   "label": "CPR breakout",
+   "kind": "trend",
+   "params": {
+    "narrow": false,
+    "vol": false
+   },
+   "book": "baseline",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 39095,
+    "expectancy_r": -0.18,
+    "gross_r": 0.047,
+    "profit_factor": 0.74,
+    "ci90_r": [
+     -0.204,
+     -0.156
+    ],
+    "win_rate": 36.7,
+    "net_rupees": -4283112.42
+   },
+   "holdout": {
+    "n": 4252,
+    "expectancy_r": -0.166,
+    "gross_r": 0.066,
+    "profit_factor": 0.75,
+    "ci90_r": [
+     -0.221,
+     -0.108
+    ],
+    "win_rate": 37.7,
+    "net_rupees": -404408.92
+   },
+   "research_2x_slippage": {
+    "n": 39095,
+    "expectancy_r": -0.274,
+    "gross_r": 0.047,
+    "profit_factor": 0.63,
+    "ci90_r": [
+     -0.298,
+     -0.251
+    ],
+    "win_rate": 34.8,
+    "net_rupees": -6610087.58
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "cpr_breakout|regime",
+   "family": "cpr_breakout",
+   "label": "CPR breakout",
+   "kind": "trend",
+   "params": {
+    "narrow": false,
+    "vol": false
+   },
+   "book": "regime",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 15341,
+    "expectancy_r": -0.198,
+    "gross_r": 0.027,
+    "profit_factor": 0.72,
+    "ci90_r": [
+     -0.237,
+     -0.157
+    ],
+    "win_rate": 35.8,
+    "net_rupees": -1878226.93
+   },
+   "holdout": {
+    "n": 1370,
+    "expectancy_r": -0.078,
+    "gross_r": 0.153,
+    "profit_factor": 0.88,
+    "ci90_r": [
+     -0.219,
+     0.062
+    ],
+    "win_rate": 41.1,
+    "net_rupees": -61047.75
+   },
+   "research_2x_slippage": {
+    "n": 15341,
+    "expectancy_r": -0.291,
+    "gross_r": 0.027,
+    "profit_factor": 0.62,
+    "ci90_r": [
+     -0.331,
+     -0.25
+    ],
+    "win_rate": 34.1,
+    "net_rupees": -2794442.69
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "cpr_breakout|wide_stop",
+   "family": "cpr_breakout",
+   "label": "CPR breakout",
+   "kind": "trend",
+   "params": {
+    "narrow": false,
+    "vol": false
+   },
+   "book": "wide_stop",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 50378,
+    "expectancy_r": -0.163,
+    "gross_r": 0.04,
+    "profit_factor": 0.75,
+    "ci90_r": [
+     -0.184,
+     -0.141
+    ],
+    "win_rate": 38.0,
+    "net_rupees": -5536220.34
+   },
+   "holdout": {
+    "n": 5926,
+    "expectancy_r": -0.145,
+    "gross_r": 0.058,
+    "profit_factor": 0.77,
+    "ci90_r": [
+     -0.191,
+     -0.094
+    ],
+    "win_rate": 39.3,
+    "net_rupees": -539025.81
+   },
+   "research_2x_slippage": {
+    "n": 50378,
+    "expectancy_r": -0.247,
+    "gross_r": 0.04,
+    "profit_factor": 0.65,
+    "ci90_r": [
+     -0.268,
+     -0.225
+    ],
+    "win_rate": 36.1,
+    "net_rupees": -8502176.58
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "cpr_breakout|sector",
+   "family": "cpr_breakout",
+   "label": "CPR breakout",
+   "kind": "trend",
+   "params": {
+    "narrow": false,
+    "vol": false
+   },
+   "book": "sector",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 27099,
+    "expectancy_r": -0.166,
+    "gross_r": 0.059,
+    "profit_factor": 0.75,
+    "ci90_r": [
+     -0.197,
+     -0.135
+    ],
+    "win_rate": 37.0,
+    "net_rupees": -2757601.88
+   },
+   "holdout": {
+    "n": 2956,
+    "expectancy_r": -0.148,
+    "gross_r": 0.081,
+    "profit_factor": 0.76,
+    "ci90_r": [
+     -0.219,
+     -0.078
+    ],
+    "win_rate": 38.5,
+    "net_rupees": -260893.28
+   },
+   "research_2x_slippage": {
+    "n": 27099,
+    "expectancy_r": -0.259,
+    "gross_r": 0.059,
+    "profit_factor": 0.65,
+    "ci90_r": [
+     -0.289,
+     -0.227
+    ],
+    "win_rate": 35.0,
+    "net_rupees": -4339695.25
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "cpr_breakout|all_three",
+   "family": "cpr_breakout",
+   "label": "CPR breakout",
+   "kind": "trend",
+   "params": {
+    "narrow": false,
+    "vol": false
+   },
+   "book": "all_three",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 13857,
+    "expectancy_r": -0.169,
+    "gross_r": 0.027,
+    "profit_factor": 0.76,
+    "ci90_r": [
+     -0.212,
+     -0.124
+    ],
+    "win_rate": 37.6,
+    "net_rupees": -1545947.35
+   },
+   "holdout": {
+    "n": 1375,
+    "expectancy_r": -0.034,
+    "gross_r": 0.164,
+    "profit_factor": 0.97,
+    "ci90_r": [
+     -0.189,
+     0.121
+    ],
+    "win_rate": 43.9,
+    "net_rupees": -13997.64
+   },
+   "research_2x_slippage": {
+    "n": 13857,
+    "expectancy_r": -0.249,
+    "gross_r": 0.027,
+    "profit_factor": 0.66,
+    "ci90_r": [
+     -0.292,
+     -0.203
+    ],
+    "win_rate": 35.7,
+    "net_rupees": -2347129.08
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "ema_trend|baseline",
+   "family": "ema_trend",
+   "label": "EMA 20/50 trend continuation",
+   "kind": "trend",
+   "params": {
+    "n": 3,
+    "adx": 0
+   },
+   "book": "baseline",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 19899,
+    "expectancy_r": -0.168,
+    "gross_r": 0.036,
+    "profit_factor": 0.64,
+    "ci90_r": [
+     -0.185,
+     -0.15
+    ],
+    "win_rate": 37.7,
+    "net_rupees": -2251994.09
+   },
+   "holdout": {
+    "n": 2320,
+    "expectancy_r": -0.162,
+    "gross_r": 0.049,
+    "profit_factor": 0.62,
+    "ci90_r": [
+     -0.211,
+     -0.113
+    ],
+    "win_rate": 38.7,
+    "net_rupees": -236256.93
+   },
+   "research_2x_slippage": {
+    "n": 19899,
+    "expectancy_r": -0.25,
+    "gross_r": 0.036,
+    "profit_factor": 0.52,
+    "ci90_r": [
+     -0.267,
+     -0.232
+    ],
+    "win_rate": 34.2,
+    "net_rupees": -3363704.76
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "ema_trend|regime",
+   "family": "ema_trend",
+   "label": "EMA 20/50 trend continuation",
+   "kind": "trend",
+   "params": {
+    "n": 3,
+    "adx": 0
+   },
+   "book": "regime",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 9197,
+    "expectancy_r": -0.145,
+    "gross_r": 0.057,
+    "profit_factor": 0.68,
+    "ci90_r": [
+     -0.174,
+     -0.115
+    ],
+    "win_rate": 38.4,
+    "net_rupees": -934809.05
+   },
+   "holdout": {
+    "n": 912,
+    "expectancy_r": -0.085,
+    "gross_r": 0.122,
+    "profit_factor": 0.78,
+    "ci90_r": [
+     -0.186,
+     0.013
+    ],
+    "win_rate": 44.1,
+    "net_rupees": -49790.16
+   },
+   "research_2x_slippage": {
+    "n": 9197,
+    "expectancy_r": -0.226,
+    "gross_r": 0.057,
+    "profit_factor": 0.56,
+    "ci90_r": [
+     -0.256,
+     -0.196
+    ],
+    "win_rate": 34.9,
+    "net_rupees": -1449609.52
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "ema_trend|wide_stop",
+   "family": "ema_trend",
+   "label": "EMA 20/50 trend continuation",
+   "kind": "trend",
+   "params": {
+    "n": 3,
+    "adx": 0
+   },
+   "book": "wide_stop",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 42466,
+    "expectancy_r": -0.134,
+    "gross_r": 0.032,
+    "profit_factor": 0.68,
+    "ci90_r": [
+     -0.149,
+     -0.12
+    ],
+    "win_rate": 39.4,
+    "net_rupees": -4683140.28
+   },
+   "holdout": {
+    "n": 5152,
+    "expectancy_r": -0.134,
+    "gross_r": 0.038,
+    "profit_factor": 0.66,
+    "ci90_r": [
+     -0.171,
+     -0.091
+    ],
+    "win_rate": 39.4,
+    "net_rupees": -504644.67
+   },
+   "research_2x_slippage": {
+    "n": 42466,
+    "expectancy_r": -0.2,
+    "gross_r": 0.032,
+    "profit_factor": 0.56,
+    "ci90_r": [
+     -0.214,
+     -0.185
+    ],
+    "win_rate": 36.1,
+    "net_rupees": -7003545.22
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "ema_trend|sector",
+   "family": "ema_trend",
+   "label": "EMA 20/50 trend continuation",
+   "kind": "trend",
+   "params": {
+    "n": 3,
+    "adx": 0
+   },
+   "book": "sector",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 12961,
+    "expectancy_r": -0.156,
+    "gross_r": 0.047,
+    "profit_factor": 0.67,
+    "ci90_r": [
+     -0.177,
+     -0.135
+    ],
+    "win_rate": 38.2,
+    "net_rupees": -1328997.72
+   },
+   "holdout": {
+    "n": 1601,
+    "expectancy_r": -0.147,
+    "gross_r": 0.063,
+    "profit_factor": 0.65,
+    "ci90_r": [
+     -0.209,
+     -0.086
+    ],
+    "win_rate": 38.9,
+    "net_rupees": -147008.94
+   },
+   "research_2x_slippage": {
+    "n": 12961,
+    "expectancy_r": -0.236,
+    "gross_r": 0.047,
+    "profit_factor": 0.55,
+    "ci90_r": [
+     -0.258,
+     -0.215
+    ],
+    "win_rate": 34.7,
+    "net_rupees": -2046202.46
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "ema_trend|all_three",
+   "family": "ema_trend",
+   "label": "EMA 20/50 trend continuation",
+   "kind": "trend",
+   "params": {
+    "n": 3,
+    "adx": 0
+   },
+   "book": "all_three",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 12912,
+    "expectancy_r": -0.104,
+    "gross_r": 0.057,
+    "profit_factor": 0.75,
+    "ci90_r": [
+     -0.135,
+     -0.075
+    ],
+    "win_rate": 40.6,
+    "net_rupees": -1094541.09
+   },
+   "holdout": {
+    "n": 1412,
+    "expectancy_r": -0.037,
+    "gross_r": 0.13,
+    "profit_factor": 0.9,
+    "ci90_r": [
+     -0.131,
+     0.053
+    ],
+    "win_rate": 45.7,
+    "net_rupees": -38096.53
+   },
+   "research_2x_slippage": {
+    "n": 12912,
+    "expectancy_r": -0.167,
+    "gross_r": 0.057,
+    "profit_factor": 0.63,
+    "ci90_r": [
+     -0.198,
+     -0.139
+    ],
+    "win_rate": 37.4,
+    "net_rupees": -1791043.86
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "mean_reversion|baseline",
+   "family": "mean_reversion",
+   "label": "Mean reversion to VWAP",
+   "kind": "range",
+   "params": {
+    "k": 1.5,
+    "rsi": 30
+   },
+   "book": "baseline",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 7107,
+    "expectancy_r": -0.306,
+    "gross_r": -0.066,
+    "profit_factor": 0.51,
+    "ci90_r": [
+     -0.339,
+     -0.275
+    ],
+    "win_rate": 33.6,
+    "net_rupees": -1315483.92
+   },
+   "holdout": {
+    "n": 795,
+    "expectancy_r": -0.278,
+    "gross_r": -0.031,
+    "profit_factor": 0.54,
+    "ci90_r": [
+     -0.382,
+     -0.165
+    ],
+    "win_rate": 34.3,
+    "net_rupees": -118662.95
+   },
+   "research_2x_slippage": {
+    "n": 7107,
+    "expectancy_r": -0.402,
+    "gross_r": -0.066,
+    "profit_factor": 0.42,
+    "ci90_r": [
+     -0.435,
+     -0.371
+    ],
+    "win_rate": 30.6,
+    "net_rupees": -1714286.52
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "mean_reversion|regime",
+   "family": "mean_reversion",
+   "label": "Mean reversion to VWAP",
+   "kind": "range",
+   "params": {
+    "k": 1.5,
+    "rsi": 30
+   },
+   "book": "regime",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 875,
+    "expectancy_r": -0.277,
+    "gross_r": -0.042,
+    "profit_factor": 0.54,
+    "ci90_r": [
+     -0.386,
+     -0.171
+    ],
+    "win_rate": 35.0,
+    "net_rupees": -158142.27
+   },
+   "holdout": {
+    "n": 213,
+    "expectancy_r": -0.281,
+    "gross_r": -0.036,
+    "profit_factor": 0.54,
+    "ci90_r": [
+     -0.416,
+     -0.138
+    ],
+    "win_rate": 34.7,
+    "net_rupees": -31036.68
+   },
+   "research_2x_slippage": {
+    "n": 875,
+    "expectancy_r": -0.371,
+    "gross_r": -0.042,
+    "profit_factor": 0.45,
+    "ci90_r": [
+     -0.481,
+     -0.264
+    ],
+    "win_rate": 31.1,
+    "net_rupees": -207283.39
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "mean_reversion|wide_stop",
+   "family": "mean_reversion",
+   "label": "Mean reversion to VWAP",
+   "kind": "range",
+   "params": {
+    "k": 1.5,
+    "rsi": 30
+   },
+   "book": "wide_stop",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 7170,
+    "expectancy_r": -0.295,
+    "gross_r": -0.066,
+    "profit_factor": 0.52,
+    "ci90_r": [
+     -0.328,
+     -0.264
+    ],
+    "win_rate": 34.4,
+    "net_rupees": -1323028.54
+   },
+   "holdout": {
+    "n": 801,
+    "expectancy_r": -0.256,
+    "gross_r": -0.018,
+    "profit_factor": 0.55,
+    "ci90_r": [
+     -0.365,
+     -0.136
+    ],
+    "win_rate": 35.0,
+    "net_rupees": -116911.57
+   },
+   "research_2x_slippage": {
+    "n": 7170,
+    "expectancy_r": -0.387,
+    "gross_r": -0.066,
+    "profit_factor": 0.43,
+    "ci90_r": [
+     -0.42,
+     -0.355
+    ],
+    "win_rate": 31.3,
+    "net_rupees": -1723911.93
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "mean_reversion|sector",
+   "family": "mean_reversion",
+   "label": "Mean reversion to VWAP",
+   "kind": "range",
+   "params": {
+    "k": 1.5,
+    "rsi": 30
+   },
+   "book": "sector",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 1174,
+    "expectancy_r": -0.252,
+    "gross_r": -0.012,
+    "profit_factor": 0.57,
+    "ci90_r": [
+     -0.313,
+     -0.189
+    ],
+    "win_rate": 35.2,
+    "net_rupees": -184583.78
+   },
+   "holdout": {
+    "n": 98,
+    "expectancy_r": -0.395,
+    "gross_r": -0.152,
+    "profit_factor": 0.37,
+    "ci90_r": [
+     -0.547,
+     -0.223
+    ],
+    "win_rate": 26.5,
+    "net_rupees": -22499.95
+   },
+   "research_2x_slippage": {
+    "n": 1174,
+    "expectancy_r": -0.35,
+    "gross_r": -0.012,
+    "profit_factor": 0.47,
+    "ci90_r": [
+     -0.412,
+     -0.287
+    ],
+    "win_rate": 31.5,
+    "net_rupees": -253100.6
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "id": "mean_reversion|all_three",
+   "family": "mean_reversion",
+   "label": "Mean reversion to VWAP",
+   "kind": "range",
+   "params": {
+    "k": 1.5,
+    "rsi": 30
+   },
+   "book": "all_three",
+   "timeframe": 30,
+   "exit": "hold_to_close",
+   "research": {
+    "n": 162,
+    "expectancy_r": -0.222,
+    "gross_r": 0.005,
+    "profit_factor": 0.68,
+    "ci90_r": [
+     -0.44,
+     -0.019
+    ],
+    "win_rate": 36.4,
+    "net_rupees": -18667.09
+   },
+   "holdout": {
+    "n": 36,
+    "expectancy_r": -0.582,
+    "gross_r": -0.35,
+    "profit_factor": 0.24,
+    "ci90_r": [
+     -0.825,
+     -0.298
+    ],
+    "win_rate": 16.7,
+    "net_rupees": -12333.84
+   },
+   "research_2x_slippage": {
+    "n": 162,
+    "expectancy_r": -0.316,
+    "gross_r": 0.005,
+    "profit_factor": 0.57,
+    "ci90_r": [
+     -0.536,
+     -0.111
+    ],
+    "win_rate": 32.7,
+    "net_rupees": -28292.76
+   },
+   "failed": [
+    "research expectancy",
+    "research profit factor",
+    "2x slippage",
+    "hold-out expectancy",
+    "hold-out profit factor"
+   ],
+   "verdict": "rejected"
+  }
+ ],
+ "candidates": [],
+ "notes": [
+  "Rules were fixed before the run. No setting was chosen from these results.",
+  "Trades are pooled across the NIFTY 100. Same-day trades are one bootstrap cluster.",
+  "The hold-out starts 2026-06-22. These filtered books were not fitted on it, but the window itself was already seen in the Phase 4 study of other configurations.",
+  "25 books were judged. A single pass would still need paper trading; none is promoted automatically.",
+  "A pass is a research candidate only. No intraday calls are generated and no production strategy is changed.",
+  "Today's NIFTY 100 membership is used for the past (survivorship bias)."
+ ]
+}
