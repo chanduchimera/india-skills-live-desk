@@ -656,6 +656,11 @@ def builder_signals() -> dict[str, Any]:
     return builder_service.get_signals()
 
 
+@app.get("/api/builder/paper")
+def builder_paper() -> dict[str, Any]:
+    return builder_service.get_paper()
+
+
 @app.get("/api/builder/levels/{symbol}")
 def builder_levels(symbol: str) -> dict[str, Any]:
     return builder_service.get_levels(symbol)

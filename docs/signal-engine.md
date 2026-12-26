@@ -48,7 +48,7 @@ There is no Target 3. Nothing in the validation justified one.
 | WAIT FOR CONFIRMATION | It fired, but a risk or regulatory NSE filing came in the last 5 sessions: read it first |
 | WATCH | The strategy is a candidate, but there is no signal today |
 | NO TRADE | Any rejection rule below applies |
-| EXPIRED / INVALIDATED | Set by paper tracking (Phase 7): the next open broke the entry rules, or the stop was hit |
+| EXPIRED / INVALIDATED | A BUY card whose next open was at or below the stop, or more than 1 ATR above the signal close, is recorded as "missed" in the paper journal (Phase 7). The stored card is not edited. |
 
 ### Rejection rules (NO TRADE)
 

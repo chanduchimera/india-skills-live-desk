@@ -61,6 +61,13 @@ def get_size(entry: float, stop: float, capital: float | None = None, risk_pct: 
                         risk_pct if risk_pct is not None else signals.RISK["risk_pct"], value20)
 
 
+def get_paper() -> dict:
+    doc = isvc._research_file("summary.json", "builder/paper")
+    if not doc:
+        return {"ok": False, "error": "No swing paper journal published yet (run `py -m builder.paper`)."}
+    return dict(doc, ok=True, backtest_review=isvc._research_file("backtest_review.json", "builder/review"))
+
+
 def get_scan() -> dict:
     doc = isvc._research_file("scan_latest.json", "builder/scan")
     if not doc:

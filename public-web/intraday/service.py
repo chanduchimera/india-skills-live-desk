@@ -24,7 +24,9 @@ LOCAL = {"profiles": store.HERE.parent / "workspace" / "intraday" / "profiles",
          "builder/scan": store.HERE.parent / "workspace" / "builder" / "scan",
          "builder/backtest": store.HERE.parent / "workspace" / "builder" / "backtest",
          "builder/walkforward": store.HERE.parent / "workspace" / "builder" / "walkforward",
-         "builder/signals": store.HERE.parent / "workspace" / "builder" / "signals"}
+         "builder/signals": store.HERE.parent / "workspace" / "builder" / "signals",
+         "builder/paper": store.HERE.parent / "workspace" / "builder" / "paper",
+         "builder/review": store.HERE.parent / "workspace" / "builder" / "review"}
 JOURNAL_LOCAL = store.HERE.parent / "workspace" / "intraday" / "journal.json"
 JOURNAL_URL = os.environ.get(
     "INTRADAY_JOURNAL_URL",

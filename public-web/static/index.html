@@ -346,6 +346,13 @@ button.small { padding: 4px 10px; font-size: .76rem; }
     </div>
     <div id="bldSzOut" class="muted" style="font-size:13px">Capital comes from Trade history → Position sizing (default ₹1,00,000). Entry and stop fill from the stock's reference levels.</div>
     <details class="fold" style="margin-top:8px"><summary>Rejection rules, evidence score and risk limits</summary><div class="rules" id="bldSigRules"></div></details>
+    <h3>Paper trading and failure review (Phase 7)</h3>
+    <div class="sub">Every BUY card is followed from the next open to its exit with the backtest's own rules, sized at ₹1,00,000 and 0.5% risk, and limited by the portfolio rules. The calculator above does not change the journal. Missed entries and trades skipped by a limit are counted apart from losses. Each losing trade gets a structured review; hypotheses are never applied automatically.</div>
+    <div class="status" id="bldPpStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <div class="table-wrap" id="bldPpTrades"></div>
+    <h3 style="margin-top:12px">How the rejected ideas lost (test period, backtest trades)</h3>
+    <div id="bldRvIdeas"></div>
+    <details class="fold" style="margin-top:8px"><summary>Review method and limits</summary><div class="rules" id="bldRvRules"></div></details>
     <h3>Roadmap</h3>
     <div class="table-wrap"><table>
       <thead><tr><th>Phase</th><th>Work</th><th>Status</th></tr></thead>
@@ -357,7 +364,7 @@ button.small { padding: 4px 10px; font-size: .76rem; }
         <tr><td>4</td><td>Swing strategies (breakout, pullback, base, gap, relative strength, mean reversion, event) and a daily backtester</td><td>Done — 162 strategy configurations on the train period (144 with trades); 5 shortlisted (support reversal, gap + volume), all only slightly better than random entries (see above)</td></tr>
         <tr><td>5</td><td>Walk-forward discovery: universe → sector → stock, cost and slippage sensitivity</td><td>Done — neither shortlisted idea reached candidate; the gap + volume rule failed one gate (29% of test profit from one month). All stocks NO TRADE for swing (see above)</td></tr>
         <tr><td>6</td><td>Swing levels, risk-based sizing, signal cards with evidence score</td><td>Done — levels, CPR, zones and a reference stop for every stock; one card a day per stock (all NO TRADE until a strategy validates); sizing calculator (see above)</td></tr>
-        <tr><td>7</td><td>Paper trading and failure review</td><td>Planned</td></tr>
+        <tr><td>7</td><td>Paper trading and failure review</td><td>Done — paper journal for BUY cards (empty until a strategy validates); failure review of the rejected ideas' test trades: nothing known at entry separated their losers from their winners (see above)</td></tr>
         <tr><td>8</td><td>Intraday re-test of pre-registered ideas (regime filter, wider stops, sector confirmation)</td><td>Planned</td></tr>
         <tr><td>9</td><td>Builder dashboards: scanners, stock page with chart, strategy lab, levels, failures, daily report</td><td>Planned</td></tr>
       </tbody>
@@ -2081,7 +2088,49 @@ async function runBuilderSize() {
     out.innerHTML = `<b>${r.quantity} shares</b> of ${esc(out.dataset.sym || 'this stock')} · notional ${inr(r.notional)} (cash delivery) · risk budget ${inr(r.risk_budget)} · price risk ${inr(r.price_risk)} + estimated costs ${inr(r.estimated_costs)} = <b>estimated loss at the stop ${inr(r.estimated_loss_at_stop)}</b> · limit that set the size: ${esc(r.binding_limit)}${r.warnings.length ? ' · ' + r.warnings.map(esc).join(' · ') : ''}. ${esc(r.note)}.`;
   } catch (e) { out.innerHTML = esc(e.message || e); }
 }
-function loadBuilderAll() { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); loadBuilderWalkforward(); loadBuilderSignals(); }
+let bldPpLoaded = false;
+async function loadBuilderPaper() {
+  if (bldPpLoaded) return;
+  bldPpLoaded = true;
+  const st = document.getElementById('bldPpStatus');
+  try {
+    const r = await api('/api/builder/paper');
+    if (!r.ok) { setStatus(st, esc(r.error), 'bad'); bldPpLoaded = false; return; }
+    const s = r.summary || {}, f = (v, d = 2) => v == null ? '—' : (+v).toFixed(d);
+    const cls = v => v == null ? '' : (v > 0 ? 'up' : 'down');
+    setStatus(st, `Updated ${esc((r.updated || '').replace('T', ' '))} · closed ${s.closed ?? 0} · open ${s.open ?? 0} · missed ${s.missed ?? 0} · skipped by a limit ${s.skipped ?? 0} · not entered ${s.not_entered ?? 0}${s.closed ? ` · ${f(s.expectancy_r, 3)} R a trade, ₹${Math.round(s.net_rupees).toLocaleString('en-IN')} net` : ''}`, 'ok');
+    const trades = r.trades || [];
+    const health = Object.entries(s.strategy_health || {});
+    const pats = s.patterns || [];
+    const note = t => (t.skip_reason || t.note) ? '<div class="muted" style="font-size:11px">' + esc(t.skip_reason || t.note) + '</div>' : '';
+    const exitCell = t => t.exit != null ? f(t.exit) + ' (' + esc(t.reason) + ', ' + t.hold + ' d)' : (t.status === 'open' ? 'last ' + f(t.last) : '—');
+    const netR = t => t.net_r != null ? t.net_r : t.open_r;
+    const netRs = t => t.net != null ? Math.round(t.net) : (t.open_net != null ? Math.round(t.open_net) : '—');
+    const reviewCell = t => !t.review ? '' : '<b>' + esc(t.review.primary) + '</b> (' + esc(t.review.confidence) + ')' + (t.review.secondary ? ' · then ' + esc(t.review.secondary) : '') + '<div class="muted">' + (t.review.evidence || []).map(esc).join(' · ') + '</div>';
+    const ppRow = t => `<tr><td>${esc(t.signal_date)}</td><td>${esc(t.symbol)}</td><td>${esc(t.strategy || '')}</td><td>${esc(t.status)}${note(t)}</td><td>${f(t.fill)} / ${f(t.stop)}</td><td>${t.qty != null ? t.qty : '—'}</td><td>${exitCell(t)}</td><td class="${cls(netR(t))}">${f(netR(t), 3)}</td><td>${netRs(t)}</td><td style="font-size:11px">${reviewCell(t)}</td></tr>`;
+    const tradesHtml = trades.length
+      ? '<table class="mini"><thead><tr><th>Signal</th><th>Stock</th><th>Strategy</th><th>Status</th><th>Fill / stop</th><th>Qty</th><th>Exit</th><th>Net R</th><th>Net ₹</th><th>Review</th></tr></thead><tbody>' + trades.map(ppRow).join('') + '</tbody></table>'
+      : '<p class="muted" style="font-size:13px">No paper trades yet: a card says BUY only when a strategy has reached "candidate" in the out-of-sample validation, and none has. The journal fills itself once one does.</p>';
+    const healthRow = ([k, h]) => `<tr><td>${esc(k)}</td><td>${h.closed}</td><td>${f(h.expectancy_r, 3)}</td><td>${h.ci_low == null ? '—' : f(h.ci_low) + ' to ' + f(h.ci_high)}</td><td>${esc(h.verdict)}</td></tr>`;
+    const healthHtml = health.length ? '<table class="mini" style="margin-top:8px"><thead><tr><th>Strategy version</th><th>Closed</th><th>Net R / trade</th><th>90% interval</th><th>Verdict</th></tr></thead><tbody>' + health.map(healthRow).join('') + '</tbody></table>' : '';
+    const patsHtml = pats.length ? '<ul>' + pats.map(p => `<li>${esc(p.strategy)}: ${esc(p.category)} in ${p.losses} losses (${p.share_pct}%) — ${esc(p.hypothesis || p.status)}</li>`).join('') + '</ul>' : '';
+    document.getElementById('bldPpTrades').innerHTML = tradesHtml + healthHtml + patsHtml;
+    const rv = r.backtest_review;
+    if (rv) {
+      document.getElementById('bldRvIdeas').innerHTML = Object.entries(rv.ideas || {}).map(([sid, o]) => {
+        const cats = Object.entries(o.primary || {});
+        const br = o.base_rates || {};
+        const catRows = Object.entries(br.categories || {}).filter(([, v]) => v.losers_pct);
+        return `<div class="card" style="margin:10px 0;padding:12px"><b>${esc(o.name)}</b> <span class="muted">(${esc(sid)}, exit ${esc(o.exit)}, ${esc(o.state)})</span> — ${o.trades} test trades, ${o.losers} losers, ${f(o.loss_r, 1)} R lost
+        <div class="table-wrap"><table class="mini"><thead><tr><th>Main reason (first that applies)</th><th>Losers</th><th>R lost</th></tr></thead><tbody>${cats.map(([c, n]) => `<tr><td>${esc(c)}</td><td>${n}</td><td>${f(o.loss_r_by_primary?.[c], 1)}</td></tr>`).join('')}</tbody></table></div>
+        <details class="fold"><summary>Losers vs winners: does any reason actually separate them?</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Matched (during the trade)</th><th>Losers %</th><th>Winners %</th></tr></thead><tbody>${catRows.map(([c, v]) => `<tr><td>${esc(c)}</td><td>${f(v.losers_pct, 1)}</td><td>${v.winners_pct == null ? 'n/a (loss only)' : f(v.winners_pct, 1)}</td></tr>`).join('')}</tbody></table><table class="mini" style="margin-top:6px"><thead><tr><th>Known at entry</th><th>Losers %</th><th>Winners %</th></tr></thead><tbody>${Object.entries(br.entry_checks || {}).map(([c, v]) => `<tr><td>${esc(c)}</td><td>${f(v.losers_pct, 1)}</td><td>${f(v.winners_pct, 1)}</td></tr>`).join('')}</tbody></table></div></details>
+        <details class="fold"><summary>Worst losing trades with evidence</summary><div class="table-wrap"><table class="mini"><thead><tr><th>Stock</th><th>Signal</th><th>Net R</th><th>Reason</th><th>Evidence</th></tr></thead><tbody>${(o.examples || []).map(x => `<tr><td>${esc(x.symbol)}</td><td>${esc(x.date)}</td><td class="down">${f(x.net_r)}</td><td>${esc(x.primary)} (${esc(x.confidence)})</td><td style="font-size:11px">${(x.evidence || []).map(esc).join(' · ') || esc(x.alternative)}</td></tr>`).join('')}</tbody></table></div></details></div>`;
+      }).join('') + ((rv.patterns || []).length ? `<p style="font-size:13px"><b>Recurring patterns:</b> ${(rv.patterns || []).map(p => `${esc(p.strategy)} — ${esc(p.category)} (${p.losses} losses, ${p.share_pct}%): ${esc(p.hypothesis || p.status)}`).join(' · ')}</p>` : '<p class="muted" style="font-size:13px">No recurring pattern passed the losers-vs-winners check.</p>');
+      document.getElementById('bldRvRules').innerHTML = `<ul><li><b>Categories</b> (first that applies): data-quality issue, slippage (a gap more than 0.1R through the stop), excessive cost (profitable before costs), news impact (a non-routine filing on a 1.5 ATR+ down day), market-regime mismatch (regime turned bearish, or NIFTY −1% while open), false breakout, late entry (open 0.5 ATR+ above the signal close), stop placement (target reached within 10 sessions after a stop-out under 1.5 ATR), exit (was +1R, then lost), sector mismatch, stock selection, weak volume, entry timing. None of these and a loss within 1.3R: normal statistical loss; otherwise unknown.</li><li><b>Patterns</b> need 5+ losses and 30%+ of a strategy's losers, at least 10 points more common among losers than winners, and, for reasons measured during the trade, an entry-time check that also separates them. Otherwise they are "descriptive only".</li>${(rv.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+    }
+  } catch (e) { setStatus(st, esc(e.message || e), 'bad'); bldPpLoaded = false; }
+}
+function loadBuilderAll() { loadBuilderRegime(); loadBuilderScan(); loadBuilderBacktest(); loadBuilderWalkforward(); loadBuilderSignals(); loadBuilderPaper(); }
 document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'viewBuilder') loadBuilderAll(); }));
 if (localStorage.getItem('mainView') === 'viewBuilder') loadBuilderAll();
 
