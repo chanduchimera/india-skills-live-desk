@@ -2973,6 +2973,12 @@
  ],
  "runs": [
   {
+   "at": "2026-12-29 02:35 IST",
+   "log": [
+    "no change"
+   ]
+  },
+  {
    "at": "2026-12-28 16:04 IST",
    "log": [
     "replay added 1 trade(s)",
@@ -3107,7 +3113,7 @@
  ],
  "backfilled": "2026-12-18 16:56",
  "reconciled": "2026-12-28",
- "updated": "2026-12-28 16:04 IST",
+ "updated": "2026-12-29 02:35 IST",
  "swing_go_live": "2026-12-18",
  "swing": {
   "date": "2026-12-28",
