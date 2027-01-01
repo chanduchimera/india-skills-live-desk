@@ -3399,6 +3399,12 @@
  ],
  "runs": [
   {
+   "at": "2027-01-01 15:58 IST",
+   "log": [
+    "SWING equity BUY CIPLA @ 1482.1 (2027-01-01)"
+   ]
+  },
+  {
    "at": "2026-12-31 23:09 IST",
    "log": [
     "replay added 2 trade(s)",
@@ -3580,13 +3586,31 @@
   }
  ],
  "backfilled": "2026-12-18 16:56",
- "reconciled": "2026-12-31",
- "updated": "2026-12-31 23:09 IST",
+ "reconciled": "2027-01-01",
+ "updated": "2027-01-01 15:58 IST",
  "swing_go_live": "2026-12-18",
  "swing": {
-  "date": "2026-12-31",
-  "updated": "2026-12-31 23:09 IST",
+  "date": "2027-01-01",
+  "updated": "2027-01-01 15:58 IST",
   "trades": [
+   {
+    "side": "BUY",
+    "signal_date": "2027-01-01",
+    "entry": 1482.1,
+    "stop": 1292.46,
+    "stop_pct": 12.8,
+    "status": "open",
+    "rsi2": 3.5,
+    "exit_rule": "close above 10-day average or day 15",
+    "days": 0,
+    "now": 1482.1,
+    "ret_pct": -0.25,
+    "exit_avg": 1528.54,
+    "symbol": "CIPLA",
+    "segment": "equity",
+    "source": "paper",
+    "key": "equity|CIPLA|2027-01-01|BUY"
+   },
    {
     "side": "BUY",
     "signal_date": "2026-12-24",
@@ -3596,10 +3620,10 @@
     "status": "open",
     "rsi2": 2.6,
     "exit_rule": "close above 10-day average or day 15",
-    "days": 4,
-    "now": 581.85,
-    "ret_pct": -0.47,
-    "exit_avg": 588.6,
+    "days": 5,
+    "now": 575.0,
+    "ret_pct": -1.65,
+    "exit_avg": 585.7,
     "symbol": "HDFCLIFE",
     "segment": "equity",
     "source": "paper",
@@ -3614,10 +3638,10 @@
     "status": "open",
     "rsi2": 3.7,
     "exit_rule": "close above 10-day average or day 15",
-    "days": 4,
-    "now": 847.9,
-    "ret_pct": -1.63,
-    "exit_avg": 859.99,
+    "days": 5,
+    "now": 842.5,
+    "ret_pct": -2.26,
+    "exit_avg": 856.49,
     "symbol": "HDFCBANK",
     "segment": "equity",
     "source": "paper",
@@ -3632,10 +3656,10 @@
     "status": "open",
     "rsi2": 3.8,
     "exit_rule": "close above 10-day average or day 15",
-    "days": 4,
-    "now": 12878.0,
-    "ret_pct": -2.92,
-    "exit_avg": 13282.1,
+    "days": 5,
+    "now": 13000.0,
+    "ret_pct": -2.0,
+    "exit_avg": 13231.4,
     "symbol": "MARUTI",
     "segment": "equity",
     "source": "paper",
@@ -4229,66 +4253,21 @@
     "segment": "equity",
     "source": "replay",
     "key": "equity|BHARTIARTL|2026-01-07|BUY"
-   },
-   {
-    "side": "BUY",
-    "signal_date": "2025-12-31",
-    "entry": 795.45,
-    "stop": 735.79,
-    "stop_pct": 7.5,
-    "status": "closed",
-    "rsi2": 3.4,
-    "exit_rule": "close above 10-day average or day 15",
-    "exit_date": "2026-01-07",
-    "exit": 812.6,
-    "reason": "exit average",
-    "days": 5,
-    "ret_pct": 1.91,
-    "symbol": "TECHM",
-    "segment": "equity",
-    "source": "replay",
-    "key": "equity|TECHM|2025-12-31|BUY"
-   },
-   {
-    "side": "BUY",
-    "signal_date": "2025-12-31",
-    "entry": 1615.4,
-    "stop": 1480.69,
-    "stop_pct": 8.34,
-    "status": "closed",
-    "rsi2": 4.3,
-    "exit_rule": "close above 10-day average or day 15",
-    "exit_date": "2026-01-07",
-    "exit": 1639.0,
-    "reason": "exit average",
-    "days": 5,
-    "ret_pct": 1.21,
-    "symbol": "INFY",
-    "segment": "equity",
-    "source": "replay",
-    "key": "equity|INFY|2025-12-31|BUY"
    }
   ],
   "stats": {
    "equity": {
-    "trades": 22,
-    "win_rate": 59.1,
-    "avg_pct": 0.4,
-    "avg_win": 2.1,
+    "trades": 20,
+    "win_rate": 55.0,
+    "avg_pct": 0.28,
+    "avg_win": 2.2,
     "avg_loss": -2.05,
-    "profit_factor": 1.48,
-    "avg_days": 7.2,
+    "profit_factor": 1.31,
+    "avg_days": 7.4,
     "stops": 0,
-    "first_half_avg": 1.47,
-    "second_half_avg": -0.67,
+    "first_half_avg": 0.48,
+    "second_half_avg": 0.09,
     "years": [
-     {
-      "year": "2025",
-      "trades": 2,
-      "win_rate": 100.0,
-      "avg_pct": 1.56,
-      "sum_pct": 3.1
-     },
      {
       "year": "2026",
       "trades": 20,
@@ -4444,9 +4423,9 @@
   },
   "events": [],
   "seeded": true,
-  "updated": "2026-12-31 23:09"
+  "updated": "2027-01-01 15:58"
  },
- "lunch_gate_day": "2026-12-31",
+ "lunch_gate_day": "2027-01-01",
  "swing_archive": [
   {
    "rules": "v1: Nifty above 200-day average only, 3 ATR stop, no position cap",
