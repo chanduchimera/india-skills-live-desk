@@ -18,7 +18,9 @@ import index_signals
 import kite_client
 import live_runner
 import lunch_gate
+import option_test
 import momentum_engine
+import signal_calls
 import swing_signals
 from builder import service as builder_service
 from intraday import service as intraday_service
@@ -549,6 +551,16 @@ def runner_status() -> dict[str, Any]:
 _swing_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
+@app.get("/api/swing/commodity/history")
+def commodity_history() -> dict[str, Any]:
+    return swing_signals.commodity_history()
+
+
+@app.get("/api/chart/commodity/{symbol}")
+def commodity_chart(symbol: str, day: str | None = None, signal: str | None = None) -> dict[str, Any]:
+    return swing_signals.commodity_chart(symbol, day, signal)
+
+
 @app.get("/api/swing/{segment}")
 def swing_scan(segment: str) -> dict[str, Any]:
     import time
@@ -709,6 +721,36 @@ def calls_track(request: Request, body: TrackBody) -> dict[str, Any]:
 @app.get("/api/index-calls/backtest")
 def index_calls_backtest(sessions: int = 20) -> dict[str, Any]:
     return index_signals.backtest(sessions)
+
+
+@app.get("/api/option-test")
+def option_test_run(sessions: int = 55) -> dict[str, Any]:
+    return option_test.run(sessions)
+
+
+class SignalCallIn(BaseModel):
+    text: str = ""
+    paper: bool = True
+
+
+@app.get("/api/signal-calls")
+def signal_calls_book() -> dict[str, Any]:
+    return signal_calls.snapshot()
+
+
+@app.post("/api/signal-calls/parse")
+def signal_calls_parse(body: SignalCallIn) -> dict[str, Any]:
+    return {"ok": True, "results": signal_calls.parse_text(body.text), "live_orders": False}
+
+
+@app.post("/api/signal-calls/run")
+def signal_calls_run(body: SignalCallIn) -> dict[str, Any]:
+    return signal_calls.run(body.text, paper=True)
+
+
+@app.post("/api/signal-calls/reset")
+def signal_calls_reset() -> dict[str, Any]:
+    return signal_calls.reset()
 
 
 @app.get("/api/expiry-calls")

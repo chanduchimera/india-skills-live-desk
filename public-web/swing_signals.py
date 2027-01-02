@@ -420,6 +420,161 @@ def scan(segment: str) -> dict[str, Any]:
     }
 
 
+def _day_pct(prev: float, now: float) -> float | None:
+    if not prev:
+        return None
+    return round((now / prev - 1) * 100, 2)
+
+
+def trade_day_pcts(trade: dict[str, Any], bars: list[tuple], cost: float) -> dict[str, float]:
+    """Close-to-close percent of one commodity trade on each day it was held.
+
+    Entry is the signal day's close, so that day is 0. Later days use the previous mark.
+    The exit day uses the rule's exit price and deducts the round-trip cost.
+    """
+    dates = [str(b[0]) for b in bars]
+    try:
+        i = dates.index(trade["signal_date"])
+    except ValueError:
+        return {}
+    side = 1 if trade["side"] == "BUY" else -1
+    out = {trade["signal_date"]: 0.0}
+    prev = float(trade["entry"])
+    end = trade.get("exit_date") if trade.get("status") == "closed" else dates[-1]
+    for j in range(i + 1, len(bars)):
+        day = dates[j]
+        if end and day > end:
+            break
+        closed_here = trade.get("status") == "closed" and day == trade.get("exit_date")
+        mark = float(trade["exit"]) if closed_here else float(bars[j][4])
+        pct = side * (mark / prev - 1) * 100
+        if closed_here:
+            pct -= cost
+        out[day] = round(pct, 2)
+        prev = mark
+        if closed_here:
+            break
+    return out
+
+
+def _commodity_bars() -> dict[str, list]:
+    seg = SEGMENTS["commodity"]
+    return _fetch_many([c["yahoo"] for c in seg["instruments"].values()], "10y")
+
+
+def commodity_history(sessions: int = 260) -> dict[str, Any]:
+    """Day-by-day Gold and Natural gas percent, plus the rule trades for the history table."""
+    seg = SEGMENTS["commodity"]
+    data = _commodity_bars()
+    bt = backtest("commodity")
+    trades = [t for t in bt.get("all_trades") or [] if t.get("symbol") in seg["instruments"]]
+    by_sym = {name: data.get(cfg["yahoo"]) or [] for name, cfg in seg["instruments"].items()}
+    marks = {id(t): trade_day_pcts(t, by_sym.get(t["symbol"]) or [], seg["cost_pct"]) for t in trades}
+    closes: dict[str, dict[str, float]] = {}
+    pcts: dict[str, dict[str, float | None]] = {}
+    for name, bars in by_sym.items():
+        closes[name] = {str(b[0]): b[4] for b in bars}
+        pcts[name] = {}
+        for i, b in enumerate(bars):
+            pcts[name][str(b[0])] = None if i == 0 else _day_pct(bars[i - 1][4], b[4])
+    dates = sorted({d for series in closes.values() for d in series})
+    days = []
+    for day in dates[-sessions:]:
+        held = []
+        for t in trades:
+            mark = marks[id(t)].get(day)
+            if mark is None:
+                continue
+            held.append({"symbol": t["symbol"], "side": t["side"], "signal_date": t["signal_date"],
+                         "day_pct": mark,
+                         "state": "entry" if day == t["signal_date"] else (
+                             "exit" if t.get("exit_date") == day else "held")})
+        row = {"date": day, "trades": held}
+        for name, key in (("GOLD", "gold"), ("NATURALGAS", "ng")):
+            px = closes.get(name, {}).get(day)
+            row[f"{key}_close"] = round(px, 2) if px is not None else None
+            row[f"{key}_pct"] = pcts.get(name, {}).get(day)
+            mine = [h for h in held if h["symbol"] == name]
+            row[f"{key}_trade_pct"] = round(sum(h["day_pct"] for h in mine), 2) if mine else None
+        days.append(row)
+    days.reverse()
+    cutoff = days[-1]["date"] if days else ""
+    shown = []
+    for t in sorted(trades, key=lambda x: x["signal_date"], reverse=True):
+        if t.get("status") == "open" or t["signal_date"] >= cutoff or (t.get("exit_date") or "") >= cutoff:
+            shown.append({k: t.get(k) for k in (
+                "symbol", "side", "signal_date", "entry", "stop", "stop_pct", "status", "exit_date",
+                "exit", "reason", "days", "ret_pct", "now", "exit_rule")})
+    return {
+        "ok": True, "segment": "commodity", "sessions": len(days),
+        "period": f"{days[-1]['date']} to {days[0]['date']}" if days else "",
+        "days": days, "trades": shown,
+        "costs": f"{seg['cost_pct']}% round trip is deducted on the exit day",
+        "note": ("Gold % and Natural gas % are that day's close-to-close change on the COMEX / NYMEX daily bar. "
+                 "Trade day % is the open position's change that day. Prices are the US futures, not MCX."),
+    }
+
+
+def commodity_chart(symbol: str, day: str | None = None, signal: str | None = None,
+                    sessions: int = 260) -> dict[str, Any]:
+    """Daily candles for Gold or Natural gas, with the rule trades drawn on them."""
+    name = symbol.upper().replace(" ", "")
+    if name in ("NG", "NATGAS", "NATURAL GAS"):
+        name = "NATURALGAS"
+    cfg = SEGMENTS["commodity"]["instruments"].get(name)
+    if not cfg:
+        return {"ok": False, "error": f"Unknown commodity {symbol}"}
+    bars = fetch_daily(cfg["yahoo"], "10y")
+    if not bars:
+        return {"ok": False, "error": f"No daily bars for {name}"}
+    ind = _indicators(bars, cfg)
+    bt = backtest("commodity")
+    trades = [t for t in bt.get("all_trades") or [] if t.get("symbol") == name]
+    dates = [str(b[0]) for b in bars]
+    end = len(bars) - 1
+    if day:
+        if day not in dates:
+            return {"ok": False, "error": f"No {name} bar for {day}", "days": dates[-90:][::-1]}
+        end = dates.index(day)
+    start = max(0, end - sessions + 1)
+    focus = None
+    if signal:
+        hit = next((t for t in trades if t["signal_date"] == signal), None)
+        if hit:
+            focus = hit
+            i = dates.index(signal) if signal in dates else start
+            last = dates.index(hit["exit_date"]) if hit.get("exit_date") in dates else end
+            start = max(0, i - 40)
+            end = min(len(bars) - 1, max(last + 8, i + 12))
+    window = bars[start:end + 1]
+    candles = [{"time": str(b[0]), "open": round(b[1], 2), "high": round(b[2], 2),
+                "low": round(b[3], 2), "close": round(b[4], 2)} for b in window]
+    def line(series: list) -> list[dict[str, Any]]:
+        out = []
+        for k, b in enumerate(window):
+            val = series[start + k]
+            if val is not None:
+                out.append({"time": str(b[0]), "value": round(val, 2)})
+        return out
+    shown = []
+    first, last = str(window[0][0]), str(window[-1][0])
+    for t in trades:
+        exit_day = t.get("exit_date") or last
+        if t["signal_date"] > last or exit_day < first:
+            continue
+        shown.append({k: t.get(k) for k in (
+            "symbol", "side", "signal_date", "entry", "stop", "status", "exit_date", "exit",
+            "reason", "days", "ret_pct")})
+    return {
+        "ok": True, "symbol": name, "label": "Gold" if name == "GOLD" else "Natural gas",
+        "date": last, "days": dates[-90:][::-1], "candles": candles,
+        "trend_ma": line(ind["trend"]), "exit_ma": line(ind["exit"]),
+        "trades": shown, "focus": focus["signal_date"] if focus else None,
+        "source": f"Yahoo daily {cfg['yahoo']}",
+        "proxy": cfg.get("proxy"),
+    }
+
+
 def paper_trades(go_live: str, since: str) -> dict[str, Any]:
     """Backtest trades since `since` for both segments, marked as paper from the go-live date."""
     out = []

@@ -271,6 +271,8 @@ button.small { padding: 4px 10px; font-size: .76rem; }
   <nav class="nav" id="mainNav">
     <button data-view="viewIndex" class="active">Index option calls</button>
     <button data-view="viewExpiry" class="risk">⚡ Expiry-day risk trades</button>
+    <button data-view="viewOptionTest">Option Testing</button>
+    <button data-view="viewCallTest">Call testing</button>
     <button data-view="viewEquity" data-group="equity">Equity</button>
     <button data-view="viewCommodity">Gold &amp; Natural gas</button>
     <button data-view="viewJournal">📒 Trade history</button>
@@ -522,6 +524,19 @@ button.small { padding: 4px 10px; font-size: .76rem; }
     </details>
     <h3>Proven record (10-year backtest)</h3>
     <div id="segBt-commodity"><div class="ready-empty">Loading backtest…</div></div>
+    <h3>Chart</h3>
+    <div class="chart-bar" id="cmdtyChartBar">
+      <button class="ghost small on" data-cmdty="GOLD">Gold</button>
+      <button class="ghost small" data-cmdty="NATURALGAS">Natural gas</button>
+      <select id="cmdtyChartDay" title="Day"></select>
+    </div>
+    <div class="chart-box" id="cmdtyChart"><div class="ready-empty">Loading chart…</div></div>
+    <div class="chart-legend" id="cmdtyChartNote"></div>
+    <h3>Daily history</h3>
+    <div class="sub" id="cmdtyDayNote">Gold % and Natural gas % are that day’s close-to-close change. Trade day % is the open position’s change that day.</div>
+    <div class="table-wrap" id="cmdtyDayTable" style="max-height:340px"><div class="ready-empty">Loading daily history…</div></div>
+    <h3 id="cmdtyTradesTitle">Trade history</h3>
+    <div class="table-wrap" id="cmdtyTradeTable" style="max-height:420px"><div class="ready-empty">Loading trades…</div></div>
     <h3>Signals today</h3>
     <div id="segSig-commodity"><div class="ready-empty">Scanning…</div></div>
     <h3>Open positions (by the rules)</h3>
@@ -583,6 +598,55 @@ button.small { padding: 4px 10px; font-size: .76rem; }
     <h3>Market read</h3>
     <div id="marketBox"></div>
     <p class="note">Data: signals from exchange 5-minute index candles (Upstox public data, Yahoo only as a fallback); replays priced from the option's real traded candles; live index level, option premiums, OI and volume from Groww's free public data (no login). A connected broker takes priority. If Groww is unreachable, premiums are estimated from India VIX. Education and paper trading only.</p>
+  </section>
+  </div>
+
+  <div class="view" id="viewOptionTest">
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Option Testing</h2>
+        <div class="sub">Order-block retest on Nifty, Bank Nifty and Sensex. Research only. No orders are placed.</div>
+      </div>
+      <div class="toolbar">
+        <button id="btnOptionTest">Run test</button>
+      </div>
+    </div>
+    <div class="status" id="optStatus"><span class="dot"></span> Opens when you select this tab.</div>
+    <div id="optOverview"></div>
+    <details class="fold"><summary>Rules used for this test</summary>
+      <div class="rules" id="optRules"></div>
+    </details>
+    <div class="table-wrap" id="optTrades"></div>
+    <p class="note" id="optNote">Index points only. Option premium profit and loss is not estimated.</p>
+  </section>
+  </div>
+
+  <div class="view" id="viewCallTest">
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Call testing — pasted WhatsApp messages</h2>
+        <div class="sub">Paste index or stock option calls and the replies that follow. The desk reads CMP, SL and targets, then books a paper trade. It does not read WhatsApp and it does not place a Kite order.</div>
+      </div>
+      <div class="toolbar">
+        <button id="btnCallParse">Read messages</button>
+        <button id="btnCallPaper">Paper run</button>
+        <button class="secondary" id="btnCallReset">Clear paper book</button>
+      </div>
+    </div>
+    <div class="status" id="callTestStatus"><span class="dot"></span> Paste one message per line, then read or paper-run them.</div>
+    <textarea id="callTestText" rows="8" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:10px;font-family:var(--mono)">1.Polycab 7500 ce CMP-178 SL -130
+2.Add Nifty 25200 ce CMP-23.54 sl 10 and tgts 33/38/45+++
+3.Nifty 25350Pe@cmp 45/46 and sl 12 target 120 ++</textarea>
+    <p class="note">A reply must name the contract when more than one call is open, for example <b>trail sl to 18 Nifty 25200 ce</b>, <b>target 1 hit Nifty 25200 ce</b>, <b>exit Nifty 25350 pe</b>, or <b>wait Polycab 7500 ce</b>. A bare “exit” is refused if several calls are open.</p>
+    <h3>What was read</h3>
+    <div class="table-wrap" id="callTestRead"><div class="ready-empty">No messages read yet.</div></div>
+    <h3>Paper book</h3>
+    <div class="table-wrap" id="callTestBook"><div class="ready-empty">No paper calls yet.</div></div>
+    <h3>Message log</h3>
+    <div id="callTestLog" class="note">Nothing logged yet.</div>
+    <p class="note">Paper fill is the stated CMP. A 45/46 range is filled at 46, the higher buy price. Lot size is not resolved, so results stay in premium points. Live Kite execution is not part of this tab.</p>
   </section>
   </div>
 
@@ -845,8 +909,10 @@ function showView(id) {
   document.querySelectorAll('#eqNav button').forEach(b => b.classList.toggle('active', b.dataset.view === id));
   localStorage.setItem('mainView', id);
 }
-document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => { b.onclick = () => showView(b.dataset.view); });
+document.querySelectorAll('#mainNav button, #eqNav button').forEach(b => { b.onclick = () => { showView(b.dataset.view); if (b.dataset.view === 'viewOptionTest') loadOptionTest(); if (b.dataset.view === 'viewCallTest') loadCallTest(); }; });
 showView(localStorage.getItem('mainView') || 'viewIndex');
+if ((localStorage.getItem('mainView') || '') === 'viewOptionTest') loadOptionTest();
+if ((localStorage.getItem('mainView') || '') === 'viewCallTest') loadCallTest();
 document.getElementById('btnBrokerToggle').onclick = () => document.getElementById('brokerDrawer').classList.toggle('hidden');
 
 async function api(path, opts={}) {
@@ -1389,6 +1455,176 @@ function closeTradeChart() {
   document.getElementById('chartModal').classList.add('hidden');
   if (charts.tradeChart) { charts.tradeChart.remove(); delete charts.tradeChart; }
 }
+const CMDTY_LEGEND = '<b style="color:#10b981">▲</b> buy / <b style="color:#f43f5e">▼</b> sell at the signal close · ● exit · '
+  + 'blue line = 200-day average · amber line = exit average · dashed = entry · solid red = stop. Daily bars are COMEX / NYMEX, not MCX.';
+let cmdtyHist = null, cmdtyDay = null, cmdtyIx = 'GOLD';
+function drawCommodityChart(elId, d, focusSignal) {
+  const el = document.getElementById(elId);
+  if (charts[elId]) { charts[elId].remove(); delete charts[elId]; }
+  el.innerHTML = '';
+  const LC = window.LightweightCharts;
+  if (!LC) { el.innerHTML = '<div class="ready-empty">Chart library did not load.</div>'; return; }
+  if (!d.candles || !d.candles.length) { el.innerHTML = '<div class="ready-empty">No daily candles.</div>'; return; }
+  const chart = LC.createChart(el, {
+    autoSize: true,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: '#8b98b3', attributionLogo: true },
+    grid: { vertLines: { color: 'rgba(148,163,184,.06)' }, horzLines: { color: 'rgba(148,163,184,.06)' } },
+    rightPriceScale: { borderColor: '#2a3858' },
+    timeScale: { borderColor: '#2a3858', timeVisible: false, secondsVisible: false },
+    crosshair: { mode: LC.CrosshairMode.Normal },
+  });
+  charts[elId] = chart;
+  const s = chart.addSeries(LC.CandlestickSeries, {
+    upColor: '#10b981', downColor: '#f43f5e', borderVisible: false, wickUpColor: '#10b981', wickDownColor: '#f43f5e',
+  });
+  s.setData(d.candles);
+  [['trend_ma', '#38bdf8'], ['exit_ma', '#f59e0b']].forEach(([key, color]) => {
+    if (!(d[key] || []).length) return;
+    const line = chart.addSeries(LC.LineSeries, { color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+    line.setData(d[key]);
+  });
+  const times = new Set(d.candles.map(c => c.time));
+  const markers = [];
+  (d.trades || []).forEach(t => {
+    const long = t.side === 'BUY';
+    const focus = !focusSignal || t.signal_date === focusSignal;
+    if (times.has(t.signal_date)) markers.push({
+      time: t.signal_date, position: long ? 'belowBar' : 'aboveBar', color: long ? '#10b981' : '#f43f5e',
+      shape: long ? 'arrowUp' : 'arrowDown', size: focus ? 1.4 : 0.9,
+      text: focus ? `${t.side} @ ${t.entry}` : t.side,
+    });
+    if (t.exit_date && times.has(t.exit_date)) markers.push({
+      time: t.exit_date, position: long ? 'aboveBar' : 'belowBar', shape: 'circle', size: focus ? 1.2 : 0.8,
+      color: (t.ret_pct || 0) > 0 ? '#10b981' : ((t.ret_pct || 0) < 0 ? '#f43f5e' : '#8b98b3'),
+      text: focus ? `${t.reason || 'exit'} ${pct(t.ret_pct)}` : pct(t.ret_pct),
+    });
+    if (focus && times.has(t.signal_date)) {
+      const t1 = t.exit_date && times.has(t.exit_date) ? t.exit_date : d.candles[d.candles.length - 1].time;
+      [[t.entry, '#cbd5e1', LC.LineStyle.Dashed], [t.stop, '#f43f5e', LC.LineStyle.Solid]].forEach(([price, color, style]) => {
+        if (price == null) return;
+        const line = chart.addSeries(LC.LineSeries, {
+          color, lineWidth: 2, lineStyle: style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+        });
+        line.setData([{ time: t.signal_date, value: price }, { time: t1, value: price }]);
+      });
+    }
+  });
+  markers.sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  LC.createSeriesMarkers(s, markers);
+  chart.timeScale().fitContent();
+  let w = el.clientWidth;
+  new ResizeObserver(() => {
+    if (charts[elId] === chart && el.clientWidth && el.clientWidth !== w) { w = el.clientWidth; chart.timeScale().fitContent(); }
+  }).observe(el);
+}
+function cmdtyTradeLabel(h) {
+  return `${h.side} ${h.symbol} ${h.state}`;
+}
+function renderCommodityHistory() {
+  const d = cmdtyHist;
+  if (!d || !d.ok) return;
+  document.getElementById('cmdtyDayNote').textContent = `${d.note} ${d.costs}. ${d.period}.`;
+  const days = d.days || [];
+  document.getElementById('cmdtyDayTable').innerHTML = days.length ? `<table><thead><tr>
+      <th>Date</th><th>Gold</th><th>Gold %</th><th>Natural gas</th><th>NG %</th><th>Trade</th><th>Trade day %</th></tr></thead><tbody>${
+    days.map(x => {
+      const held = x.trades || [];
+      const label = held.length ? held.map(cmdtyTradeLabel).join(' · ') : '—';
+      const dayPct = held.length ? held.map(h => pct(h.day_pct)).join(' · ') : '—';
+      const dayCls = held.length === 1 ? pctCls(held[0].day_pct) : '';
+      return `<tr data-day="${esc(x.date)}" style="cursor:pointer${cmdtyDay === x.date ? ';background:rgba(59,130,246,.12)' : ''}">
+        <td><b>${esc(x.date)}</b></td>
+        <td style="font-family:var(--mono)">${x.gold_close ?? '—'}</td>
+        <td class="${pctCls(x.gold_pct)}" style="font-family:var(--mono)">${pct(x.gold_pct)}</td>
+        <td style="font-family:var(--mono)">${x.ng_close ?? '—'}</td>
+        <td class="${pctCls(x.ng_pct)}" style="font-family:var(--mono)">${pct(x.ng_pct)}</td>
+        <td>${esc(label)}</td>
+        <td class="${dayCls}" style="font-family:var(--mono)">${esc(dayPct)}</td></tr>`;
+    }).join('')}</tbody></table>` : '<div class="ready-empty">No daily history.</div>';
+  document.querySelectorAll('#cmdtyDayTable tr[data-day]').forEach(tr => {
+    tr.onclick = () => {
+      cmdtyDay = cmdtyDay === tr.dataset.day ? null : tr.dataset.day;
+      const row = (cmdtyHist.days || []).find(x => x.date === cmdtyDay);
+      if (row && row.trades && row.trades.length) cmdtyIx = row.trades[0].symbol;
+      document.querySelectorAll('#cmdtyChartBar button[data-cmdty]').forEach(b => b.classList.toggle('on', b.dataset.cmdty === cmdtyIx));
+      renderCommodityHistory();
+      loadCommodityChart(cmdtyDay);
+    };
+  });
+  const list = (d.trades || []).filter(t => !cmdtyDay || t.signal_date === cmdtyDay || t.exit_date === cmdtyDay
+    || (t.signal_date <= cmdtyDay && (t.status === 'open' || (t.exit_date || '9999') >= cmdtyDay)));
+  document.getElementById('cmdtyTradesTitle').textContent = cmdtyDay ? `Trades on ${cmdtyDay}` : 'Trade history (click a day above to filter)';
+  document.getElementById('cmdtyTradeTable').innerHTML = list.length ? `<table><thead><tr>
+      <th>Signal</th><th>Trade</th><th>Entry</th><th>Stop</th><th>Status</th><th>Exit</th><th>Days</th><th>Return</th><th></th></tr></thead><tbody>${
+    list.map((t, i) => `<tr><td>${esc(t.signal_date)}</td>
+      <td><span class="side ${t.side === 'BUY' ? 'ce' : 'pe'}">${esc(t.side)}</span> <b>${esc(t.symbol)}</b></td>
+      <td style="font-family:var(--mono)">${esc(t.entry)}</td><td style="font-family:var(--mono)">${esc(t.stop)}</td>
+      <td>${t.status === 'open' ? '<span class="chip ready">OPEN</span>' : '<span class="chip">CLOSED</span>'}</td>
+      <td>${t.status === 'open' ? 'now ' + esc(t.now) : esc(t.reason) + ' @ ' + esc(t.exit) + ' (' + esc(t.exit_date) + ')'}</td>
+      <td>${esc(t.days)}</td><td class="${pctCls(t.ret_pct)}" style="font-family:var(--mono)">${pct(t.ret_pct)}</td>
+      <td><button class="ghost small" data-cmdty-chart="${i}">Chart</button></td></tr>`).join('')}</tbody></table>`
+    : '<div class="ready-empty">No commodity trades for this day.</div>';
+  document.querySelectorAll('#cmdtyTradeTable button[data-cmdty-chart]').forEach(b => b.onclick = () => openCommodityChart(list[+b.dataset.cmdtyChart]));
+}
+async function loadCommodityChart(day) {
+  const sel = document.getElementById('cmdtyChartDay');
+  const want = day || (sel.dataset.user && !day ? sel.value : '') || cmdtyDay || '';
+  try {
+    const d = await api(`/api/chart/commodity/${encodeURIComponent(cmdtyIx)}` + (want ? '?day=' + encodeURIComponent(want) : ''));
+    if (d.days) {
+      sel.innerHTML = d.days.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+      sel.value = d.date || want || d.days[0];
+    }
+    if (!d.ok) {
+      document.getElementById('cmdtyChart').innerHTML = `<div class="ready-empty">${esc(d.error || 'No chart')}</div>`;
+      return;
+    }
+    drawCommodityChart('cmdtyChart', d);
+    const n = (d.trades || []).length;
+    document.getElementById('cmdtyChartNote').innerHTML = `${esc(d.label)} · through ${esc(d.date)} · daily candles from ${esc(d.source)} · `
+      + `${n ? n + ' rule trade' + (n > 1 ? 's' : '') : 'no rule trades'} in this window.<br/>` + CMDTY_LEGEND;
+  } catch (e) {
+    document.getElementById('cmdtyChart').innerHTML = `<div class="ready-empty">Chart failed: ${esc(e.message || e)}</div>`;
+  }
+}
+async function openCommodityChart(t) {
+  const modal = document.getElementById('chartModal');
+  modal.classList.remove('hidden');
+  document.getElementById('chartModalTitle').textContent = `${t.symbol} ${t.side} · ${t.signal_date} · ${t.status === 'open' ? 'open ' + pct(t.ret_pct) : (t.reason || '') + ' ' + pct(t.ret_pct)}`;
+  document.getElementById('tradeChart').innerHTML = '<div class="ready-empty">Loading chart…</div>';
+  document.getElementById('tradeChartNote').innerHTML = '';
+  try {
+    const d = await api(`/api/chart/commodity/${encodeURIComponent(t.symbol)}?signal=${encodeURIComponent(t.signal_date)}`);
+    if (!d.ok) { document.getElementById('tradeChart').innerHTML = `<div class="ready-empty">${esc(d.error || 'No chart')}</div>`; return; }
+    drawCommodityChart('tradeChart', d, t.signal_date);
+    document.getElementById('tradeChartNote').innerHTML = `Entry ${esc(t.entry)} · stop ${esc(t.stop)}`
+      + `${t.exit_date ? ' · exit ' + esc(t.reason) + ' @ ' + esc(t.exit) + ' on ' + esc(t.exit_date) : ' · still open'}`
+      + ` · return ${pct(t.ret_pct)} after costs. Other trades on this chart are shown smaller.<br/>` + CMDTY_LEGEND;
+  } catch (e) {
+    document.getElementById('tradeChart').innerHTML = `<div class="ready-empty">Chart failed: ${esc(e.message || e)}</div>`;
+  }
+}
+async function loadCommodityHistory(force) {
+  if (cmdtyHist && cmdtyHist.ok && !force) { renderCommodityHistory(); loadCommodityChart(cmdtyDay); return; }
+  document.getElementById('cmdtyDayTable').innerHTML = '<div class="ready-empty">Loading daily history…</div>';
+  document.getElementById('cmdtyTradeTable').innerHTML = '<div class="ready-empty">Loading trades…</div>';
+  try {
+    cmdtyHist = await api('/api/swing/commodity/history');
+    if (!cmdtyHist.ok) throw new Error(cmdtyHist.error || 'History failed');
+    renderCommodityHistory();
+    loadCommodityChart(cmdtyDay);
+  } catch (e) {
+    cmdtyHist = null;
+    document.getElementById('cmdtyDayTable').innerHTML = `<div class="ready-empty">Daily history failed: ${esc(e.message || e)}</div>`;
+    document.getElementById('cmdtyTradeTable').innerHTML = `<div class="ready-empty">Trade history failed: ${esc(e.message || e)}</div>`;
+  }
+}
+document.querySelectorAll('#cmdtyChartBar button[data-cmdty]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#cmdtyChartBar button[data-cmdty]').forEach(x => x.classList.toggle('on', x === b));
+  cmdtyIx = b.dataset.cmdty;
+  loadCommodityChart(cmdtyDay);
+});
+document.getElementById('cmdtyChartDay').onchange = e => { e.target.dataset.user = '1'; cmdtyDay = e.target.value; renderCommodityHistory(); loadCommodityChart(e.target.value); };
 document.getElementById('chartModalClose').onclick = closeTradeChart;
 document.getElementById('chartModal').onclick = e => { if (e.target.id === 'chartModal') closeTradeChart(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTradeChart(); });
@@ -1680,12 +1916,16 @@ function segSignalHtml(c, seg) {
   </div>`;
 }
 async function loadSegment(seg, force) {
-  if (segLoaded[seg] && !force) return;
+  if (segLoaded[seg] && !force) {
+    if (seg === 'commodity') loadCommodityHistory(false);
+    return;
+  }
   segLoaded[seg] = true;
   const st = document.getElementById('segStatus-' + seg);
   setStatus(st, 'Scanning…', 'busy');
   api(`/api/swing/${seg}/backtest`).then(b => { document.getElementById('segBt-' + seg).innerHTML = segBacktestHtml(b); })
     .catch(e => { document.getElementById('segBt-' + seg).innerHTML = `<div class="ready-empty">Backtest failed: ${esc(e.message || e)}</div>`; });
+  if (seg === 'commodity') loadCommodityHistory(force);
   try {
     const r = await api('/api/swing/' + seg);
     const mfOk = r.market_filter && (r.market_filter.ok ?? r.market_filter.above_200dma);
@@ -2870,6 +3110,102 @@ async function expBacktest(allDays, btn) {
 document.getElementById('btnExpBacktest').onclick = e => expBacktest(false, e.currentTarget);
 document.getElementById('btnExpBacktestAll').onclick = e => expBacktest(true, e.currentTarget);
 scheduleAuto();
+
+let optionTestLoaded = false;
+async function loadOptionTest() {
+  if (optionTestLoaded) return;
+  const st = document.getElementById('optStatus');
+  const btn = document.getElementById('btnOptionTest');
+  btn.disabled = true;
+  setStatus(st, 'Running the order-block retest on Nifty, Bank Nifty and Sensex…', 'busy');
+  try {
+    const d = await api('/api/option-test?sessions=55');
+    const s = d.summary || {};
+    const block = (title, x) => `<h3>${title}</h3><div class="tiles">
+      ${tile('Trades', x.trades ?? '—', `${x.calls || 0} call · ${x.puts || 0} put`)}
+      ${tile('Profit trades', x.profit_trades ?? '—', `${x.profit_points ?? '—'} pts`, 'tg')}
+      ${tile('Loss trades', x.loss_trades ?? '—', `${x.loss_points ?? '—'} pts`, 'sl')}
+      ${tile('Flat', x.flat_trades ?? '—', 'closed at entry')}
+      ${tile('Net points', x.net_points ?? '—', `avg ${x.avg_points ?? '—'}`, 'hl')}
+      ${tile('Target / stop / time', `${x.target_hit ?? 0} / ${x.stop_hit ?? 0} / ${x.time_exit ?? 0}`, `reached 1R ${x.reached_1r ?? 0} · 2R ${x.reached_2r ?? 0} · 3R ${x.reached_3r ?? 0}`)}
+    </div>`;
+    let html = `<h3>All three indices</h3><div class="tiles">
+      ${tile('Trades', s.trades ?? '—', `${s.calls || 0} call · ${s.puts || 0} put`)}
+      ${tile('Profit trades', s.profit_trades ?? '—', 'points listed per index', 'tg')}
+      ${tile('Loss trades', s.loss_trades ?? '—', 'points listed per index', 'sl')}
+      ${tile('Flat', s.flat_trades ?? '—', 'closed at entry')}
+      ${tile('Target / stop / time', `${s.target_hit ?? 0} / ${s.stop_hit ?? 0} / ${s.time_exit ?? 0}`, `reached 1R ${s.reached_1r ?? 0} · 2R ${s.reached_2r ?? 0} · 3R ${s.reached_3r ?? 0}`)}
+    </div>`;
+    for (const name of ['NIFTY', 'BANKNIFTY', 'SENSEX']) html += block(name, (d.by_index || {})[name] || {});
+    if ((d.errors || []).length) html += `<p class="note">${d.errors.map(esc).join(' · ')}</p>`;
+    document.getElementById('optOverview').innerHTML = html;
+    document.getElementById('optRules').innerHTML = '<ol>' + (d.rules || []).map(r => `<li>${esc(r)}</li>`).join('') + '</ol>';
+    const rows = d.trades || [];
+    document.getElementById('optTrades').innerHTML = rows.length
+      ? '<table><thead><tr><th>Date</th><th>Time</th><th>Index</th><th>Side</th><th>Option</th><th>Entry</th><th>Stop</th><th>Target</th><th>Exit</th><th>Result</th><th>Points</th><th>R</th></tr></thead><tbody>'
+        + rows.map(t => `<tr><td>${esc(t.date)}</td><td>${esc(t.time)}</td><td>${esc(t.index)}</td><td>${esc(t.direction)}</td><td>${esc(t.option)}</td><td>${t.entry}</td><td>${t.stop}</td><td>${t.target}</td><td>${esc(t.exit_time)} · ${t.exit}</td><td>${esc(t.result)}</td><td>${t.points}</td><td>${t.R}</td></tr>`).join('')
+        + '</tbody></table>'
+      : '<div class="ready-empty">No trades in this window.</div>';
+    const win = Object.entries(d.windows || {}).map(([k, w]) => `${k} ${w.from} to ${w.to} (${w.sessions} sessions, ${esc((d.sources || {})[k] || '')})`).join(' · ');
+    document.getElementById('optNote').textContent = `${win}. ${d.note || ''}`;
+    setStatus(st, `Test finished · ${s.trades || 0} trades · ${s.profit_trades || 0} profit · ${s.loss_trades || 0} loss · option rupee P&amp;L unavailable`);
+    optionTestLoaded = true;
+  } catch (e) {
+    setStatus(st, esc(e.message || e), 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+}
+document.getElementById('btnOptionTest').onclick = () => { optionTestLoaded = false; loadOptionTest(); };
+
+function renderCallTest(book, results) {
+  const read = results || [];
+  document.getElementById('callTestRead').innerHTML = read.length ? `<table><thead><tr><th>Message</th><th>Read as</th><th>Contract</th><th>CMP</th><th>SL</th><th>Targets</th><th>Result</th></tr></thead><tbody>${
+    read.map(r => `<tr><td>${esc(r.text)}</td><td>${esc(r.kind || '—')}</td><td>${esc(r.contract || [r.symbol, r.strike, r.side].filter(Boolean).join(' ') || '—')}</td>
+      <td>${r.cmp_low != null && r.cmp_high != null && r.cmp_low !== r.cmp_high ? esc(r.cmp_low) + ' / ' + esc(r.cmp_high) : esc(r.cmp ?? '—')}</td>
+      <td>${esc(r.sl ?? '—')}</td><td>${esc((r.targets || []).join(' / ') || '—')}</td>
+      <td>${r.ok ? esc(r.result || r.note || r.action || 'read') : '<span class="chip err">' + esc(r.error || 'not read') + '</span>'}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="ready-empty">No messages read yet.</div>';
+  const calls = (book && book.calls) || [];
+  document.getElementById('callTestBook').innerHTML = calls.length ? `<table><thead><tr><th>Contract</th><th>Status</th><th>Paper entry</th><th>SL</th><th>Targets left</th><th>Exit</th><th>Note</th></tr></thead><tbody>${
+    calls.map(c => `<tr><td><b>${esc(c.contract)}</b></td><td>${esc(c.status)}</td><td>${esc(c.entry ?? '—')}</td><td>${esc(c.sl ?? '—')}</td>
+      <td>${esc((c.targets || []).join(' / ') || '—')}</td><td>${esc(c.exit_reason || '—')}${c.exit != null ? ' @ ' + esc(c.exit) : ''}</td><td>${esc(c.note || '')}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="ready-empty">No paper calls yet.</div>';
+  document.getElementById('callTestLog').innerHTML = ((book && book.log) || []).map(x => `<b>${esc(x.at)}</b> · ${esc(x.text)} · ${esc(x.result)}`).join('<br/>')
+    || 'Nothing logged yet.';
+}
+async function loadCallTest() {
+  try {
+    renderCallTest(await api('/api/signal-calls'));
+  } catch (e) {
+    setStatus(document.getElementById('callTestStatus'), esc(e.message || e), 'bad');
+  }
+}
+async function runCallTest(paper) {
+  const st = document.getElementById('callTestStatus');
+  const text = document.getElementById('callTestText').value;
+  setStatus(st, paper ? 'Paper-running the pasted messages…' : 'Reading the pasted messages…', 'busy');
+  try {
+    if (paper) {
+      const book = await api('/api/signal-calls/run', { method: 'POST', body: JSON.stringify({ text, paper: true }) });
+      renderCallTest(book, book.results);
+      const bad = (book.results || []).filter(r => !r.ok).length;
+      setStatus(st, `Paper run finished · ${(book.results || []).length} messages · ${bad} not applied · no Kite order`, bad ? 'bad' : 'ok');
+    } else {
+      const parsed = await api('/api/signal-calls/parse', { method: 'POST', body: JSON.stringify({ text }) });
+      renderCallTest(await api('/api/signal-calls'), parsed.results);
+      setStatus(st, `Read ${(parsed.results || []).length} messages. Paper book was not changed.`);
+    }
+  } catch (e) {
+    setStatus(st, esc(e.message || e), 'bad');
+  }
+}
+document.getElementById('btnCallParse').onclick = () => runCallTest(false);
+document.getElementById('btnCallPaper').onclick = () => runCallTest(true);
+document.getElementById('btnCallReset').onclick = async () => {
+  renderCallTest(await api('/api/signal-calls/reset', { method: 'POST', body: '{}' }));
+  setStatus(document.getElementById('callTestStatus'), 'Paper book cleared.');
+};
 
 scanIndexCalls();
 scanExpiryCalls();
